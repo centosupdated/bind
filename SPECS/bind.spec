@@ -29,7 +29,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  14%{?PATCHVER}%{?PREVER}%{?dist}
+Release:  14%{?PATCHVER}%{?PREVER}%{?dist}.1
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -93,6 +93,7 @@ Patch140:bind99-ISC-Bugs-34870-v3.patch
 Patch141:bind99-ISC-Bugs-35073.patch
 Patch142:bind99-ISC-Bugs-35080.patch
 Patch143:bind99-CVE-2014-0591.patch
+Patch144:bind99-CVE-2014-8500.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -311,6 +312,7 @@ popd
 %patch141 -p1 -b .leak_35073
 %patch142 -p1 -b .rbt_crash
 %patch143 -p1 -b .CVE-2014-059
+%patch144 -p1 -b .CVE-2014-8500
 
 %if %{SDB}
 %patch101 -p1 -b .old-api
@@ -919,6 +921,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
+* Wed Dec 10 2014 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-14.1
+- Fix CVE-2014-8500 (#1171975)
+
 * Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 32:9.9.4-14
 - Mass rebuild 2014-01-24
 
