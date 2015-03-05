@@ -29,7 +29,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  14%{?PATCHVER}%{?PREVER}%{?dist}.1
+Release:  18%{?PATCHVER}%{?PREVER}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -93,7 +93,10 @@ Patch140:bind99-ISC-Bugs-34870-v3.patch
 Patch141:bind99-ISC-Bugs-35073.patch
 Patch142:bind99-ISC-Bugs-35080.patch
 Patch143:bind99-CVE-2014-0591.patch
-Patch144:bind99-CVE-2014-8500.patch
+Patch144:bind99-rh1067424.patch
+Patch145:bind99-rh1072379.patch
+Patch146:bind99-rh1098959.patch
+Patch147:bind99-CVE-2014-8500.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -103,6 +106,7 @@ Patch62: bind-9.5-sdb-sqlite-bld.patch
 # needs inpection
 Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
 Patch104: bind-96-dyndb.patch
+Patch105: bind-99-dyndb-rh1142150.patch
 
 # IDN paches
 Patch73: bind-9.5-libidn.patch
@@ -166,6 +170,7 @@ will have a label of "zone,zsk|ksk,xxx" and an id of the keytag in hex.
 Summary: BIND server with database backends and DLZ support
 Group:   System Environment/Daemons
 Requires: bind
+Requires: bind-libs = %{epoch}:%{version}-%{release}
 Requires: systemd-units
 
 %description sdb
@@ -210,6 +215,7 @@ Contains license of the BIND DNS suite.
 %package utils
 Summary: Utilities for querying DNS name servers
 Group:   Applications/System
+Requires: bind-libs = %{epoch}:%{version}-%{release}
 
 %description utils
 Bind-utils contains a collection of utilities for querying DNS (Domain
@@ -280,6 +286,7 @@ Based on the code from Jan "Yenya" Kasprzak <kas@fi.muni.cz>
 %patch10 -p1 -b .PIE
 %patch16 -p1 -b .redhat_doc
 %patch104 -p1 -b .dyndb
+%patch105 -p1 -b .dyndb_rh1142150
 %ifnarch alpha ia64
 %patch72 -p1 -b .64bit
 %endif
@@ -312,7 +319,10 @@ popd
 %patch141 -p1 -b .leak_35073
 %patch142 -p1 -b .rbt_crash
 %patch143 -p1 -b .CVE-2014-059
-%patch144 -p1 -b .CVE-2014-8500
+%patch144 -p1 -b .rh1067424
+%patch145 -p1 -b .rh1072379
+%patch146 -p1 -b .rh1098959
+%patch147 -p1 -b .CVE-2014-8500
 
 %if %{SDB}
 %patch101 -p1 -b .old-api
@@ -387,6 +397,7 @@ libtoolize -c -f; aclocal -I libtool.m4 --force; autoconf -f
   --with-pkcs11=%{_libdir}/pkcs11/PKCS11_API.so \
 %endif
 %if %{SDB}
+  --with-dlopen=yes \
   --with-dlz-ldap=yes \
   --with-dlz-postgres=yes \
   --with-dlz-mysql=yes \
@@ -627,7 +638,7 @@ if [ "$1" -gt 0 ]; then
 fi
 :;
 
-%triggerun -- bind < bind-9.9.0-0.6.rc1
+%triggerun -- bind < 32:9.9.0-0.6.rc1
 /sbin/chkconfig --del named >/dev/null 2>&1 || :
 /bin/systemctl try-restart named.service >/dev/null 2>&1 || :
 
@@ -638,6 +649,16 @@ fi
 %post libs-lite -p /sbin/ldconfig
 
 %postun libs-lite -p /sbin/ldconfig
+
+%pre chroot
+# updating
+if [ "$1" -gt 1 ]; then
+    # if %%{chroot_prefix}/var/run is a directory, remove it
+    # fix for Bug #1091341
+    if [ -d %{chroot_prefix}/var/run ]; then
+        rm -rf %{chroot_prefix}/var/run
+    fi
+fi
 
 %post chroot
 %systemd_post named-chroot.service
@@ -921,8 +942,23 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
-* Wed Dec 10 2014 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-14.1
-- Fix CVE-2014-8500 (#1171975)
+* Wed Dec 10 2014 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-18
+- Fix CVE-2014-8500 (#1171976)
+
+* Thu Sep 18 2014 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-17
+- Fix error in dyndb API that can cause named to freeze on shutdown (#1142150)
+- Fix error in triggerun scriptlet (#1143033)
+- Remove /var/named/chroot/var/run on bind-chroot update if it is a directory (#1091341)
+
+* Thu Aug 21 2014 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-16
+- Add versioned requires on bind-libs to bind-utils and bind-sdb
+
+* Wed Aug 20 2014 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-15
+- Use /dev/urandom when generating rndc.key file (#1107568)
+- Allow authentication using TSIG in allow-notify configuration statement (#1067424)
+- Fix race condition when destroying a resolver fetch object (#1072379)
+- Increase defaults for lwresd workers and make workers and client objects number configurable (#1098959)
+- Configure BIND with --with-dlopen=yes to support dynamically loadable DLZ drivers (#1096688)
 
 * Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 32:9.9.4-14
 - Mass rebuild 2014-01-24
