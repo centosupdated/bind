@@ -29,7 +29,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  18%{?PATCHVER}%{?PREVER}%{?dist}.5
+Release:  18%{?PATCHVER}%{?PREVER}%{?dist}.4
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -102,7 +102,6 @@ Patch149:bind99-CVE-2015-4620.patch
 Patch150:bind99-CVE-2015-5477.patch
 Patch151:bind99-rh1215687-limits.patch
 Patch152:bind-99-socket-maxevents.patch
-Patch153:bind99-CVE-2015-5722.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -334,7 +333,6 @@ popd
 %patch150 -p1 -b .CVE-2015-5477
 %patch151 -p1 -b .rh1215687-limits
 %patch152 -p1 -b .sock-maxevent
-%patch153 -p1 -b .CVE-2015-5722
 
 %if %{SDB}
 %patch101 -p1 -b .old-api
@@ -954,9 +952,6 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
-* Wed Sep 02 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-18.5
-- Fix CVE-2015-5722
-
 * Thu Aug 06 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-18.4
 - DNS resolution failure in high load environment with SERVFAIL and "out of memory/success" in the log (#1221180)
 - Increase ISC_SOCKET_MAXEVENTS to 2048 (#1250561)
