@@ -13,11 +13,7 @@
 %{?!bind_uid:  %global bind_uid  25}
 %{?!bind_gid:  %global bind_gid  25}
 %{?!GSSTSIG:   %global GSSTSIG   1}
-%if 0%{?rhel}
-%{?!PKCS11:    %global PKCS11    0}
-%else
 %{?!PKCS11:    %global PKCS11    1}
-%endif
 %{?!DEVEL:     %global DEVEL     1}
 %global        bind_dir          /var/named
 %global        chroot_prefix     %{bind_dir}/chroot
@@ -29,7 +25,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  18%{?PATCHVER}%{?PREVER}%{?dist}.4
+Release:  29%{?PATCHVER}%{?PREVER}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -43,7 +39,7 @@ Source7:  bind-9.3.1rc1-sdb_tools-Makefile.in
 Source8:  dnszone.schema
 Source12: README.sdb_pgsql
 Source25: named.conf.sample
-Source28: config-12.tar.bz2
+Source28: config-13.tar.bz2
 Source30: ldap2zone.c
 Source31: ldap2zone.1
 Source32: named-sdb.8
@@ -61,6 +57,7 @@ Source43: named.rwtab
 Source44: named-chroot-setup.service
 Source45: named-sdb-chroot-setup.service
 Source46: named-setup-rndc.service
+Source47: named-pkcs11.service
 
 # Common patches
 Patch5:  bind-nonexec.patch
@@ -71,7 +68,6 @@ Patch87: bind-9.5-parallel-build.patch
 Patch101:bind-96-old-api.patch
 Patch102:bind-95-rh452060.patch
 Patch106:bind93-rh490837.patch
-Patch107:bind97-dist-pkcs11.patch
 Patch109:bind97-rh478718.patch
 Patch110:bind97-rh570851.patch
 Patch111:bind97-exportlib.patch
@@ -98,10 +94,19 @@ Patch145:bind99-rh1072379.patch
 Patch146:bind99-rh1098959.patch
 Patch147:bind99-CVE-2014-8500.patch
 Patch148:bind99-CVE-2015-1349.patch
-Patch149:bind99-CVE-2015-4620.patch
-Patch150:bind99-CVE-2015-5477.patch
-Patch151:bind99-rh1215687-limits.patch
-Patch152:bind-99-socket-maxevents.patch
+Patch149:bind99-rh1215687-limits.patch
+Patch154:bind99-rh1215164.patch
+Patch155:bind99-rh1214827.patch
+Patch156:bind99-CVE-2015-4620.patch
+Patch157:bind99-CVE-2015-5477.patch
+Patch158:bind-99-socket-maxevents.patch
+Patch159:bind99-CVE-2015-5722.patch
+
+# Native PKCS#11 functionality from 9.10
+Patch150:bind-9.9-allow_external_dnskey.patch
+Patch151:bind-9.9-native-pkcs11.patch
+Patch152:bind-9.9-dist-native-pkcs11.patch
+Patch153:bind99-coverity-fixes.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -159,15 +164,45 @@ tools for verifying that the DNS server is operating properly.
 
 %if %{PKCS11}
 %package pkcs11
-Summary: Bind PKCS#11 tools for using DNSSEC
+Summary: Bind with native PKCS#11 functionality for crypto
 Group:   System Environment/Daemons
-Requires: engine_pkcs11 opensc
-#BuildRequires: opensc-devel
+Requires: bind = %{epoch}:%{version}-%{release}
+Requires: bind-pkcs11-libs = %{epoch}:%{version}-%{release}
 
 %description pkcs11
+This is a version of BIND server built with native PKCS#11 functionality.
+It is important to have SoftHSM v2+ installed and some token initialized.
+For other supported HSM modules please check the BIND documentation.
+This version of BIND binary is supported only in setup with the IPA server.
+
+%package pkcs11-utils
+Summary: Bind tools with native PKCS#11 for using DNSSEC
+Group:   System Environment/Daemons
+Requires: bind-pkcs11-libs = %{epoch}:%{version}-%{release}
+
+%description pkcs11-utils
 This is a set of PKCS#11 utilities that when used together create rsa
-keys in a PKCS11 keystore, such as provided by opencryptoki. The keys
-will have a label of "zone,zsk|ksk,xxx" and an id of the keytag in hex.
+keys in a PKCS11 keystore. Also utilities for working with DNSSEC
+compiled with native PKCS#11 functionality are included.
+
+%package pkcs11-libs
+Summary: Bind libraries compiled with native PKCS#11
+Group:   System Environment/Daemons
+Requires: bind-license = %{epoch}:%{version}-%{release}
+Requires: bind-libs = %{epoch}:%{version}-%{release}
+
+%description pkcs11-libs
+This is a set of BIND libraries (dns, isc) compiled with native PKCS#11
+functionality.
+
+%package pkcs11-devel
+Summary: Development files for Bind libraries compiled with native PKCS#11
+Group:   System Environment/Daemons
+Requires: bind-pkcs11-libs = %{epoch}:%{version}-%{release}
+
+%description pkcs11-devel
+This a set of development files for BIND libraries (dns, isc) compiled
+with native PKCS#11 functionality.
 %endif
 
 %if %{SDB}
@@ -303,7 +338,6 @@ Based on the code from Jan "Yenya" Kasprzak <kas@fi.muni.cz>
 
 %patch102 -p1 -b .rh452060
 %patch106 -p0 -b .rh490837
-%patch107 -p1 -b .dist-pkcs11
 %patch109 -p1 -b .rh478718
 %patch110 -p1 -b .rh570851
 %patch111 -p1 -b .exportlib
@@ -329,10 +363,28 @@ popd
 %patch146 -p1 -b .rh1098959
 %patch147 -p1 -b .CVE-2014-8500
 %patch148 -p1 -b .CVE-2015-1349
-%patch149 -p1 -b .CVE-2015-4620
-%patch150 -p1 -b .CVE-2015-5477
-%patch151 -p1 -b .rh1215687-limits
-%patch152 -p1 -b .sock-maxevent
+%patch149 -p1 -b .rh1215687-limits
+
+%patch150 -p1 -b .external_key
+%patch151 -p1 -b .native_pkcs11
+# http://cov01.lab.eng.brq.redhat.com/covscanhub/waiving/9377/
+%patch153 -p1 -b .coverity_9377
+%patch154 -p1 -b .rh1215164
+%patch155 -p1 -b .nsupdate_realm
+%patch156 -p1 -b .CVE-2015-4620
+%patch157 -p1 -b .CVE-2015-5477
+%patch158 -p1 -b .sock-maxevents
+%patch159 -p1 -b .CVE-2015-5722
+
+%if %{PKCS11}
+cp -r bin/named{,-pkcs11}
+cp -r bin/dnssec{,-pkcs11}
+cp -r lib/isc{,-pkcs11}
+cp -r lib/dns{,-pkcs11}
+cp -r lib/export/isc{,-pkcs11}
+cp -r lib/export/dns{,-pkcs11}
+%patch152 -p1 -b .dist_pkcs11
+%endif
 
 %if %{SDB}
 %patch101 -p1 -b .old-api
@@ -404,7 +456,8 @@ libtoolize -c -f; aclocal -I libtool.m4 --force; autoconf -f
   --with-export-includedir=%{_includedir} \
   --includedir=%{_includedir}/bind9 \
 %if %{PKCS11}
-  --with-pkcs11=%{_libdir}/pkcs11/PKCS11_API.so \
+  --enable-native-pkcs11 \
+  --with-pkcs11=%{_libdir}/pkcs11/libsofthsm2.so \
 %endif
 %if %{SDB}
   --with-dlopen=yes \
@@ -477,12 +530,9 @@ popd
 mkdir -p ${RPM_BUILD_ROOT}/%{chroot_prefix}/etc/{pki/dnssec-keys,named}
 mkdir -p ${RPM_BUILD_ROOT}/%{chroot_prefix}/%{_libdir}/bind
 # these are required to prevent them being erased during upgrade of previous
-# versions that included them (bug #130121):
 touch ${RPM_BUILD_ROOT}/%{chroot_prefix}/dev/null
 touch ${RPM_BUILD_ROOT}/%{chroot_prefix}/dev/random
 touch ${RPM_BUILD_ROOT}/%{chroot_prefix}/dev/zero
-touch ${RPM_BUILD_ROOT}/%{chroot_prefix}/etc/localtime
-
 touch ${RPM_BUILD_ROOT}/%{chroot_prefix}/etc/named.conf
 #end chroot
 
@@ -499,12 +549,9 @@ popd
 mkdir -p ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}/etc/{pki/dnssec-keys,named}
 mkdir -p ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}/%{_libdir}/bind
 # these are required to prevent them being erased during upgrade of previous
-# versions that included them (bug #130121):
 touch ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}/dev/null
 touch ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}/dev/random
 touch ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}/dev/zero
-touch ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}/etc/localtime
-
 touch ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}/etc/named.conf
 %endif
 #end sdb-chroot
@@ -525,6 +572,9 @@ install -m 644 %{SOURCE46} ${RPM_BUILD_ROOT}%{_unitdir}
 install -m 644 %{SOURCE39} ${RPM_BUILD_ROOT}%{_unitdir}
 install -m 644 %{SOURCE40} ${RPM_BUILD_ROOT}%{_unitdir}
 install -m 644 %{SOURCE45} ${RPM_BUILD_ROOT}%{_unitdir}
+%endif
+%if %{PKCS11}
+install -m 644 %{SOURCE47} ${RPM_BUILD_ROOT}%{_unitdir}
 %endif
 
 mkdir -p ${RPM_BUILD_ROOT}%{_libexecdir}
@@ -569,6 +619,22 @@ install -m 644 %{SOURCE33} ${RPM_BUILD_ROOT}%{_mandir}/man1/zonetodb.1
 install -m 644 %{SOURCE34} ${RPM_BUILD_ROOT}%{_mandir}/man1/zone2sqlite.1
 %endif
 
+# PKCS11 versions manpages
+%if %{PKCS11}
+pushd ${RPM_BUILD_ROOT}%{_mandir}/man8
+ln -s named.8.gz named-pkcs11.8.gz
+ln -s dnssec-checkds.8.gz dnssec-checkds-pkcs11.8.gz
+ln -s dnssec-coverage.8.gz dnssec-coverage-pkcs11.8.gz
+ln -s dnssec-dsfromkey.8.gz dnssec-dsfromkey-pkcs11.8.gz
+ln -s dnssec-keyfromlabel.8.gz dnssec-keyfromlabel-pkcs11.8.gz
+ln -s dnssec-keygen.8.gz dnssec-keygen-pkcs11.8.gz
+ln -s dnssec-revoke.8.gz dnssec-revoke-pkcs11.8.gz
+ln -s dnssec-settime.8.gz dnssec-settime-pkcs11.8.gz
+ln -s dnssec-signzone.8.gz dnssec-signzone-pkcs11.8.gz
+ln -s dnssec-verify.8.gz dnssec-verify-pkcs11.8.gz
+popd
+%endif
+
 # Ghost config files:
 touch ${RPM_BUILD_ROOT}%{_localstatedir}/log/named.log
 
@@ -593,8 +659,8 @@ for f in my.internal.zone.db slaves/my.slave.internal.zone.db slaves/my.ddns.int
 done
 :;
 
-mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/tmpfiles.d
-install -m 644 %{SOURCE35} ${RPM_BUILD_ROOT}%{_sysconfdir}/tmpfiles.d/named.conf
+mkdir -p ${RPM_BUILD_ROOT}%{_tmpfilesdir}
+install -m 644 %{SOURCE35} ${RPM_BUILD_ROOT}%{_tmpfilesdir}/named.conf
 
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/rwtab.d
 install -m 644 %{SOURCE43} ${RPM_BUILD_ROOT}%{_sysconfdir}/rwtab.d/named
@@ -641,6 +707,20 @@ fi
 %systemd_postun_with_restart named-sdb.service
 %endif
 
+%if %{PKCS11}
+%post pkcs11
+# Initial installation
+%systemd_post named-pkcs11.service
+
+%preun pkcs11
+# Package removal, not upgrade
+%systemd_preun named-pkcs11.service
+
+%postun pkcs11
+# Package upgrade, not uninstall
+%systemd_postun_with_restart named-pkcs11.service
+%endif
+
 %triggerpostun -n bind -- bind <= 32:9.5.0-20.b1
 if [ "$1" -gt 0 ]; then
   [ -e /etc/rndc.key ] && chown root:named /etc/rndc.key
@@ -679,8 +759,6 @@ if [ "$1" -gt 0 ]; then
     /bin/mknod %{chroot_prefix}/dev/zero c 1 5
   [ -e %{chroot_prefix}/dev/null ] || \
     /bin/mknod %{chroot_prefix}/dev/null c 1 3
-  rm -f %{chroot_prefix}/etc/localtime
-  cp /etc/localtime %{chroot_prefix}/etc/localtime
 fi;
 :;
 
@@ -695,7 +773,6 @@ fi;
 if [ "$1" -eq 0 ]; then
   # Package removal, not upgrade
   rm -f %{chroot_prefix}/dev/{random,zero,null}
-  rm -f %{chroot_prefix}/etc/localtime
 fi
 :;
 
@@ -715,8 +792,6 @@ if [ "$1" -gt 0 ]; then
     /bin/mknod %{chroot_sdb_prefix}/dev/zero c 1 5
   [ -e %{chroot_sdb_prefix}/dev/null ] || \
     /bin/mknod %{chroot_sdb_prefix}/dev/null c 1 3
-  rm -f %{chroot_sdb_prefix}/etc/localtime
-  cp /etc/localtime %{chroot_sdb_prefix}/etc/localtime
 fi;
 :;
 
@@ -731,7 +806,6 @@ fi;
 if [ "$1" -eq 0 ]; then
   # Package removal, not upgrade
   rm -f %{chroot_sdb_prefix}/dev/{random,zero,null}
-  rm -f %{chroot_sdb_prefix}/etc/localtime
 fi
 :;
 
@@ -751,7 +825,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %config(noreplace) %verify(not md5 size mtime) %{_sysconfdir}/sysconfig/named
 %config(noreplace) %attr(0644,root,named) %{_sysconfdir}/named.iscdlv.key
 %config(noreplace) %attr(0644,root,named) %{_sysconfdir}/named.root.key
-%{_sysconfdir}/tmpfiles.d/named.conf
+%{_tmpfilesdir}/named.conf
 %{_sysconfdir}/rwtab.d/named
 %{_unitdir}/named.service
 %{_unitdir}/named-setup-rndc.service
@@ -762,6 +836,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_sbindir}/named-journalprint
 %{_sbindir}/nsec3hash
 %{_sbindir}/dnssec*
+%exclude %{_sbindir}/dnssec*pkcs11
 %{_sbindir}/named-check*
 %{_sbindir}/lwresd
 %{_sbindir}/named
@@ -776,6 +851,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_mandir}/man8/named.8*
 %{_mandir}/man8/lwresd.8*
 %{_mandir}/man8/dnssec*.8*
+%exclude %{_mandir}/man8/dnssec*-pkcs11.8*
 %{_mandir}/man8/named-checkconf.8*
 %{_mandir}/man8/named-checkzone.8*
 %{_mandir}/man8/named-compilezone.8*
@@ -840,10 +916,13 @@ rm -rf ${RPM_BUILD_ROOT}
 %defattr(-,root,root,-)
 %{_libdir}/*so.*
 %exclude %{_libdir}/*export.so.*
+%exclude %{_libdir}/*pkcs11.so.*
+%exclude %{_libdir}/*pkcs11-export.so.*
 
 %files libs-lite
 %defattr(-,root,root,-)
 %{_libdir}/*export.so.*
+%exclude %{_libdir}/*pkcs11-export.so.*
 
 %files license
 %defattr(-,root,root,-)
@@ -866,7 +945,11 @@ rm -rf ${RPM_BUILD_ROOT}
 %defattr(-,root,root,-)
 %{_libdir}/*so
 %exclude %{_libdir}/*export.so
+%exclude %{_libdir}/*pkcs11.so
+%exclude %{_libdir}/*pkcs11-export.so
 %{_includedir}/bind9
+%exclude %{_includedir}/bind9/pkcs11
+%exclude %{_includedir}/bind9/pk11
 %{_mandir}/man1/isc-config.sh.1*
 %{_mandir}/man3/lwres*
 %{_bindir}/isc-config.sh
@@ -875,6 +958,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %files lite-devel
 %defattr(-,root,root,-)
 %{_libdir}/*export.so
+%exclude %{_libdir}/*pkcs11-export.so
 %{_includedir}/dns
 %{_includedir}/dst
 %{_includedir}/irs
@@ -889,7 +973,6 @@ rm -rf ${RPM_BUILD_ROOT}
 %ghost %{chroot_prefix}/dev/null
 %ghost %{chroot_prefix}/dev/random
 %ghost %{chroot_prefix}/dev/zero
-%ghost %{chroot_prefix}/etc/localtime
 %defattr(0640,root,named,0750)
 %dir %{chroot_prefix}
 %dir %{chroot_prefix}/dev
@@ -919,7 +1002,6 @@ rm -rf ${RPM_BUILD_ROOT}
 %ghost %{chroot_sdb_prefix}/dev/null
 %ghost %{chroot_sdb_prefix}/dev/random
 %ghost %{chroot_sdb_prefix}/dev/zero
-%ghost %{chroot_sdb_prefix}/etc/localtime
 %defattr(0640,root,named,0750)
 %dir %{chroot_sdb_prefix}
 %dir %{chroot_sdb_prefix}/dev
@@ -944,23 +1026,72 @@ rm -rf ${RPM_BUILD_ROOT}
 %if %{PKCS11}
 %files pkcs11
 %defattr(-,root,root,-)
-%doc COPYRIGHT
+%{_sbindir}/named-pkcs11
+%{_unitdir}/named-pkcs11.service
+%{_mandir}/man8/named-pkcs11.8*
+
+%files pkcs11-utils
+%defattr(-,root,root,-)
+%{_sbindir}/dnssec*pkcs11
 %{_sbindir}/pkcs11-destroy
 %{_sbindir}/pkcs11-keygen
 %{_sbindir}/pkcs11-list
-%{_mandir}/man8/pkcs11*
+%{_sbindir}/pkcs11-tokens
+%{_mandir}/man8/pkcs11*.8*
+%{_mandir}/man8/dnssec*-pkcs11.8*
+
+%files pkcs11-libs
+%defattr(-,root,root,-)
+%{_libdir}/*pkcs11.so.*
+%{_libdir}/*pkcs11-export.so.*
+
+%files pkcs11-devel
+%defattr(-,root,root,-)
+%{_includedir}/bind9/pk11
+%{_includedir}/bind9/pkcs11
+%{_libdir}/*pkcs11.so
+%{_libdir}/*pkcs11-export.so
+
 %endif
 
 %changelog
-* Thu Aug 06 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-18.4
-- DNS resolution failure in high load environment with SERVFAIL and "out of memory/success" in the log (#1221180)
-- Increase ISC_SOCKET_MAXEVENTS to 2048 (#1250561)
+* Wed Sep 02 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-29
+- Fix CVE-2015-5722
 
-* Mon Jul 27 2015 Florian Weimer <fweimer@redhat.com> - 32:9.9.4-18.3
+* Wed Aug 05 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-28
+- Increase ISC_SOCKET_MAXEVENTS to 2048 (#1235609)
+
+* Tue Jul 28 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-27
 - Fix CVE-2015-5477
 
-* Wed Jul 08 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-18.2
+* Wed Jul 08 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-26
 - Fix CVE-2015-4620
+
+* Tue Jul 07 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-25
+- Fixed nsupdate realm auto-detection (#1214827)
+
+* Mon Jun 29 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-24
+- Reintroduce the DISABLE_ZONE_CHECKING into /etc/sysconfig/named (#1236475)
+
+* Mon Jun 01 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-23
+- Don't copy /etc/localtime on -chroot package installation (#1186773)
+- Fix SPF resource records check to comply with RFC7208 (#1215164)
+- Don't use ISC's DLV by default (#1223336)
+
+* Fri May 22 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-22
+- Add version specific requires on bind for bind-pkcs11 (Related: #1097753)
+- Resolve issues found by static analysis (Related: #1097753)
+
+* Thu May 21 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-21
+- Added native PKCS#11 functionality (#1097753)
+
+* Wed May 20 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-20
+- DNS resolution failure in high load environment with SERVFAIL and "out of memory/success" in the log (#1221180)
+
+* Thu May 14 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-19
+- Install config for tmpfiles under %%{_tmpfilesdir} (#1180976)
+- Fixed systemctl path in logrotate configuration (#1164264)
+- remove information about system-config-bind from named.8 man page (#1152066)
 
 * Mon Mar 02 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-18.1
 - Fix CVE-2015-1349
