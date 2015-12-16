@@ -25,7 +25,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  29%{?PATCHVER}%{?PREVER}%{?dist}
+Release:  29%{?PATCHVER}%{?PREVER}%{?dist}.1
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -101,6 +101,7 @@ Patch156:bind99-CVE-2015-4620.patch
 Patch157:bind99-CVE-2015-5477.patch
 Patch158:bind-99-socket-maxevents.patch
 Patch159:bind99-CVE-2015-5722.patch
+Patch160:bind99-CVE-2015-8000.patch
 
 # Native PKCS#11 functionality from 9.10
 Patch150:bind-9.9-allow_external_dnskey.patch
@@ -375,6 +376,7 @@ popd
 %patch157 -p1 -b .CVE-2015-5477
 %patch158 -p1 -b .sock-maxevents
 %patch159 -p1 -b .CVE-2015-5722
+%patch160 -p1 -b .CVE-2015-8000
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1055,6 +1057,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
+* Mon Dec 14 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-29.1
+- Fix CVE-2015-8000
+
 * Wed Sep 02 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-29
 - Fix CVE-2015-5722
 
