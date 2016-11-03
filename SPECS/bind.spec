@@ -25,7 +25,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  37%{?PATCHVER}%{?PREVER}%{?dist}
+Release:  38%{?PATCHVER}%{?PREVER}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -112,6 +112,7 @@ Patch165:bind99-rh1306610.patch
 Patch166:bind99-rh1220594-geoip.patch
 Patch167:bind99-automatic-interface-scanning-rh1294506.patch
 patch168:bind99-CVE-2016-2776.patch
+patch169:bind99-CVE-2016-8864.patch
 
 # Native PKCS#11 functionality from 9.10
 Patch150:bind-9.9-allow_external_dnskey.patch
@@ -400,6 +401,7 @@ tar -xf %{SOURCE48} -C bin/tests/system/geoip/data
 
 %patch167 -p1 -b .rh1294506
 %patch168 -p1 -b .CVE-2016-2776
+%patch169 -p1 -b .CVE-2016-8864
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1079,6 +1081,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
+* Mon Oct 31 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-38
+- Fix CVE-2016-8864
+
 * Fri Sep 23 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-37
 - Fix CVE-2016-2776
 
