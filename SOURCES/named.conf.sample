@@ -2,10 +2,8 @@
  Sample named.conf BIND DNS server 'named' configuration file
  for the Red Hat BIND distribution.
 
- See the BIND Administrator's Reference Manual (ARM) for details, in:
-   file:///usr/share/doc/bind-{version}/arm/Bv9ARM.html
- Also see the BIND Configuration GUI : /usr/bin/system-config-bind and 
- its manual.
+ See the BIND Administrator's Reference Manual (ARM) for details about the
+ configuration located in /usr/share/doc/bind-{version}/Bv9ARM.html
 */
 
 options

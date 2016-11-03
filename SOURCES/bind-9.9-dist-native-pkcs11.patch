@@ -1,26 +1,3 @@
-From 28f61b8a12da4a8dd10dccaefe8e50fc8605b87e Mon Sep 17 00:00:00 2001
-From: Tomas Hozza <thozza@redhat.com>
-Date: Mon, 22 Sep 2014 16:44:29 +0200
-Subject: [PATCH] Distributing native PKCS#11 BIND and utils
-
-Signed-off-by: Tomas Hozza <thozza@redhat.com>
----
- bin/Makefile.in                   |  2 +-
- bin/dnssec-pkcs11/Makefile.in     | 40 +++++++++++------------
- bin/dnssec/Makefile.in            |  2 +-
- bin/named-pkcs11/Makefile.in      | 40 +++++++++--------------
- bin/named/Makefile.in             |  2 +-
- bin/pkcs11/Makefile.in            |  6 ++--
- configure.in                      | 68 +++++++++++++++++++++++++++++++--------
- lib/Makefile.in                   |  2 +-
- lib/dns-pkcs11/Makefile.in        | 24 +++++++-------
- lib/export/Makefile.in            |  2 +-
- lib/export/dns-pkcs11/Makefile.in | 26 +++++++--------
- lib/export/isc-pkcs11/Makefile.in | 18 +++++------
- lib/isc-pkcs11/Makefile.in        | 24 +++++++-------
- make/includes.in                  | 10 ++++++
- 14 files changed, 154 insertions(+), 112 deletions(-)
-
 diff --git a/bin/Makefile.in b/bin/Makefile.in
 index 87ca5b2..187ec23 100644
 --- a/bin/Makefile.in
@@ -157,7 +134,7 @@ index 64e1846..cfb5628 100644
  CWARNINGS =
  
 diff --git a/bin/named-pkcs11/Makefile.in b/bin/named-pkcs11/Makefile.in
-index cd65777..be791ca 100644
+index 3a54437..32c5242 100644
 --- a/bin/named-pkcs11/Makefile.in
 +++ b/bin/named-pkcs11/Makefile.in
 @@ -47,26 +47,26 @@ DLZDRIVER_INCLUDES =	@DLZ_DRIVER_INCLUDES@
@@ -211,9 +188,9 @@ index cd65777..be791ca 100644
 -TARGETS =	named@EXEEXT@ lwresd@EXEEXT@
 +TARGETS =	named-pkcs11@EXEEXT@
  
- OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
- 		controlconf.@O@ interfacemgr.@O@ \
-@@ -92,8 +92,7 @@ OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
+ GEOIPLINKOBJS = geoip.@O@
+ 
+@@ -94,8 +94,7 @@ OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
  		tkeyconf.@O@ tsigconf.@O@ update.@O@ xfrout.@O@ \
  		zoneconf.@O@ \
  		lwaddr.@O@ lwresd.@O@ lwdclient.@O@ lwderror.@O@ lwdgabn.@O@ \
@@ -223,7 +200,7 @@ index cd65777..be791ca 100644
  
  UOBJS =		unix/os.@O@ unix/dlz_dlopen_driver.@O@
  
-@@ -106,8 +105,7 @@ SRCS =		builtin.c client.c config.c control.c \
+@@ -110,8 +109,7 @@ SRCS =		builtin.c client.c config.c control.c \
  		tkeyconf.c tsigconf.c update.c xfrout.c \
  		zoneconf.c \
  		lwaddr.c lwresd.c lwdclient.c lwderror.c lwdgabn.c \
@@ -233,7 +210,7 @@ index cd65777..be791ca 100644
  
  MANPAGES =	named.8 lwresd.8 named.conf.5
  
-@@ -142,7 +140,7 @@ config.@O@: config.c bind.keys.h
+@@ -146,7 +144,7 @@ config.@O@: config.c bind.keys.h
  		-DNS_SYSCONFDIR=\"${sysconfdir}\" \
  		-c ${srcdir}/config.c
  
@@ -242,7 +219,7 @@ index cd65777..be791ca 100644
  	export MAKE_SYMTABLE="yes"; \
  	export BASEOBJS="${OBJS} ${UOBJS}"; \
  	${FINALBUILDCMD}
-@@ -173,15 +171,9 @@ statschannel.@O@: bind9.xsl.h bind9.ver3.xsl.h
+@@ -177,15 +175,9 @@ statschannel.@O@: bind9.xsl.h bind9.ver3.xsl.h
  
  installdirs:
  	$(SHELL) ${top_srcdir}/mkinstalldirs ${DESTDIR}${sbindir}
@@ -262,7 +239,7 @@ index cd65777..be791ca 100644
  @DLZ_DRIVER_RULES@
  
 diff --git a/bin/named/Makefile.in b/bin/named/Makefile.in
-index cd65777..a5d46b6 100644
+index 3a54437..bc5be2a 100644
 --- a/bin/named/Makefile.in
 +++ b/bin/named/Makefile.in
 @@ -51,7 +51,7 @@ CINCLUDES =	-I${srcdir}/include -I${srcdir}/unix/include -I. \
@@ -296,7 +273,7 @@ index 15d3fb5..32cc753 100644
  DEPLIBS =	${ISCDEPLIBS}
  
 diff --git a/configure.in b/configure.in
-index d4dc6fd..2fbcfcb 100644
+index 5b56172..9bb9a2a 100644
 --- a/configure.in
 +++ b/configure.in
 @@ -656,10 +656,10 @@ AC_ARG_WITH(pkcs11,
@@ -374,7 +351,7 @@ index d4dc6fd..2fbcfcb 100644
  AC_SUBST(PKCS11_ECDSA)
  AC_SUBST(PKCS11_GOST)
  AC_SUBST(PKCS11_TEST)
-@@ -1435,12 +1437,13 @@ AC_SUBST(USE_GSSAPI)
+@@ -1528,12 +1530,13 @@ AC_SUBST(USE_GSSAPI)
  AC_SUBST(DST_GSSAPI_INC)
  AC_SUBST(DNS_GSSAPI_LIBS)
  DNS_CRYPTO_LIBS="$DNS_GSSAPI_LIBS $DNS_CRYPTO_LIBS"
@@ -389,7 +366,7 @@ index d4dc6fd..2fbcfcb 100644
  
  #
  # was --with-randomdev specified?
-@@ -3918,7 +3921,10 @@ AC_CONFIG_FILES([
+@@ -4010,7 +4013,10 @@ AC_CONFIG_FILES([
  	bin/confgen/unix/Makefile
  	bin/dig/Makefile
  	bin/dnssec/Makefile
@@ -400,7 +377,7 @@ index d4dc6fd..2fbcfcb 100644
  	bin/named/unix/Makefile
  	bin/nsupdate/Makefile
  	bin/pkcs11/Makefile
-@@ -3998,11 +4004,19 @@ AC_CONFIG_FILES([
+@@ -4091,11 +4097,19 @@ AC_CONFIG_FILES([
  	lib/dns/include/dns/Makefile
  	lib/dns/include/dst/Makefile
  	lib/dns/tests/Makefile
@@ -420,7 +397,7 @@ index d4dc6fd..2fbcfcb 100644
  	lib/export/irs/Makefile
  	lib/export/irs/include/Makefile
  	lib/export/irs/include/irs/Makefile
-@@ -4016,6 +4030,16 @@ AC_CONFIG_FILES([
+@@ -4109,6 +4123,16 @@ AC_CONFIG_FILES([
  	lib/export/isc/unix/Makefile
  	lib/export/isc/unix/include/Makefile
  	lib/export/isc/unix/include/isc/Makefile
@@ -437,7 +414,7 @@ index d4dc6fd..2fbcfcb 100644
  	lib/export/isccfg/Makefile
  	lib/export/isccfg/include/Makefile
  	lib/export/isccfg/include/isccfg/Makefile
-@@ -4044,6 +4068,24 @@ AC_CONFIG_FILES([
+@@ -4137,6 +4161,24 @@ AC_CONFIG_FILES([
  	lib/isc/unix/include/Makefile
  	lib/isc/unix/include/isc/Makefile
  	lib/isc/unix/include/pkcs11/Makefile
@@ -476,7 +453,7 @@ index 8dc1d38..8e48d5e 100644
  
  @BIND9_MAKE_RULES@
 diff --git a/lib/dns-pkcs11/Makefile.in b/lib/dns-pkcs11/Makefile.in
-index 41fac95..7d88424 100644
+index 0cc82f1..cb830db 100644
 --- a/lib/dns-pkcs11/Makefile.in
 +++ b/lib/dns-pkcs11/Makefile.in
 @@ -27,16 +27,16 @@ top_srcdir =	@top_srcdir@
@@ -500,7 +477,7 @@ index 41fac95..7d88424 100644
  
  LIBS =		@LIBS@
  
-@@ -132,27 +132,27 @@ dynamic_db.@O@: dynamic_db.c
+@@ -136,27 +136,27 @@ dynamic_db.@O@: dynamic_db.c
  	-DDYNDB_LIBDIR=\"@libdir@/bind/\" \
  	-c ${srcdir}/dynamic_db.c
  
@@ -535,7 +512,7 @@ index 41fac95..7d88424 100644
  	rm -f gen code.h include/dns/enumtype.h include/dns/enumclass.h
  	rm -f include/dns/rdatastruct.h
  
-@@ -182,7 +182,7 @@ code.h:	gen
+@@ -186,7 +186,7 @@ code.h:	gen
  	./gen -s ${srcdir} > code.h
  
  gen: gen.c
@@ -558,7 +535,7 @@ index 1fd7216..a8a1342 100644
  
  @BIND9_MAKE_RULES@
 diff --git a/lib/export/dns-pkcs11/Makefile.in b/lib/export/dns-pkcs11/Makefile.in
-index e10bf59..669509f 100644
+index 54e4e39..71c6b25 100644
 --- a/lib/export/dns-pkcs11/Makefile.in
 +++ b/lib/export/dns-pkcs11/Makefile.in
 @@ -15,7 +15,7 @@
@@ -592,7 +569,7 @@ index e10bf59..669509f 100644
  
  LIBS =		@LIBS@
  
-@@ -116,29 +116,29 @@ version.@O@: ${srcdir}/version.c
+@@ -114,29 +114,29 @@ version.@O@: ${srcdir}/version.c
  		-DLIBAGE=${LIBAGE} \
  		-c ${srcdir}/version.c
  
@@ -630,7 +607,7 @@ index e10bf59..669509f 100644
  	rm -f include/dns/rdatastruct.h
  
 diff --git a/lib/export/isc-pkcs11/Makefile.in b/lib/export/isc-pkcs11/Makefile.in
-index e12dffb..926e000 100644
+index a5f8bd0..7655a9b 100644
 --- a/lib/export/isc-pkcs11/Makefile.in
 +++ b/lib/export/isc-pkcs11/Makefile.in
 @@ -15,7 +15,7 @@
@@ -688,7 +665,7 @@ index e12dffb..926e000 100644
 -	rm -f libisc-export.@A@ libisc-export.la timestamp
 +	rm -f libisc-pkcs11-export.@A@ libisc-pkcs11-export.la timestamp
 diff --git a/lib/isc-pkcs11/Makefile.in b/lib/isc-pkcs11/Makefile.in
-index 801ab35..d326786 100644
+index df62ec9..d9f0107 100644
 --- a/lib/isc-pkcs11/Makefile.in
 +++ b/lib/isc-pkcs11/Makefile.in
 @@ -31,8 +31,8 @@ CINCLUDES =	-I${srcdir}/unix/include \
@@ -766,6 +743,3 @@ index f2f1b3f..639477c 100644
 +
 +DNS_PKCS11_INCLUDES = @BIND9_DNS_BUILDINCLUDE@ \
 +	-I${top_srcdir}/lib/dns-pkcs11/include
--- 
-1.9.3
-

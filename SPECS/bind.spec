@@ -25,21 +25,20 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  29%{?PATCHVER}%{?PREVER}%{?dist}.4
+Release:  37%{?PATCHVER}%{?PREVER}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 Group:    System Environment/Daemons
 #
-Source:   ftp://ftp.isc.org/isc/bind9/%{VERSION}/bind-%{VERSION}.tar.gz
+Source:   https://ftp.isc.org/isc/bind9/%{VERSION}/bind-%{VERSION}.tar.gz
 Source1:  named.sysconfig
 Source3:  named.logrotate
-Source4:  named.NetworkManager
 Source7:  bind-9.3.1rc1-sdb_tools-Makefile.in
 Source8:  dnszone.schema
 Source12: README.sdb_pgsql
 Source25: named.conf.sample
-Source28: config-13.tar.bz2
+Source28: config-14.tar.bz2
 Source30: ldap2zone.c
 Source31: ldap2zone.1
 Source32: named-sdb.8
@@ -58,6 +57,9 @@ Source44: named-chroot-setup.service
 Source45: named-sdb-chroot-setup.service
 Source46: named-setup-rndc.service
 Source47: named-pkcs11.service
+# added due to GeoIP functionality tests
+# patch tool does not support binary patches
+Source48: geoip-testing-data.tar.xz
 
 # Common patches
 Patch5:  bind-nonexec.patch
@@ -104,7 +106,12 @@ Patch159:bind99-CVE-2015-5722.patch
 Patch160:bind99-CVE-2015-8000.patch
 Patch161:bind99-CVE-2015-8704.patch
 Patch162:bind99-CVE-2016-1285-CVE-2016-1286.patch
-patch163:bind99-CVE-2016-2776.patch
+Patch163:bind99-rh1291185.patch
+Patch164:bind99-rh1259514.patch
+Patch165:bind99-rh1306610.patch
+Patch166:bind99-rh1220594-geoip.patch
+Patch167:bind99-automatic-interface-scanning-rh1294506.patch
+patch168:bind99-CVE-2016-2776.patch
 
 # Native PKCS#11 functionality from 9.10
 Patch150:bind-9.9-allow_external_dnskey.patch
@@ -144,7 +151,7 @@ Provides:       caching-nameserver = 31:9.4.1-7.fc8
 Obsoletes:      dnssec-conf < 1.27-2
 Provides:       dnssec-conf = 1.27-1
 BuildRequires:  openssl-devel, libtool, autoconf, pkgconfig, libcap-devel
-BuildRequires:  libidn-devel, libxml2-devel
+BuildRequires:  libidn-devel, libxml2-devel, GeoIP-devel
 BuildRequires:  systemd-units
 %if %{SDB}
 BuildRequires:  openldap-devel, postgresql-devel, sqlite-devel, mysql-devel
@@ -382,7 +389,17 @@ popd
 %patch160 -p1 -b .CVE-2015-8000
 %patch161 -p1 -b .CVE-2015-8704
 %patch162 -p1 -b .CVE-2016-1285-CVE-2016-1286
-%patch163 -p1 -b .CVE-2016-2776
+%patch163 -p1 -b .rh1291185
+%patch164 -p1 -b .rh1259514
+%patch165 -p1 -b .rh1306610-caa
+
+# GeoIP support
+%patch166 -p1 -b .rh1220594-geoip
+# extract the binary testing data
+tar -xf %{SOURCE48} -C bin/tests/system/geoip/data
+
+%patch167 -p1 -b .rh1294506
+%patch168 -p1 -b .CVE-2016-2776
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -453,6 +470,7 @@ libtoolize -c -f; aclocal -I libtool.m4 --force; autoconf -f
   --with-libtool \
   --localstatedir=/var \
   --enable-threads \
+  --with-geoip \
   --enable-ipv6 \
   --enable-filter-aaaa \
   --enable-rrl \
@@ -519,7 +537,7 @@ else
 rm -rf ${RPM_BUILD_ROOT}
 
 # Build directory hierarchy
-mkdir -p ${RPM_BUILD_ROOT}/etc/{logrotate.d,NetworkManager/dispatcher.d}
+mkdir -p ${RPM_BUILD_ROOT}/etc/logrotate.d
 mkdir -p ${RPM_BUILD_ROOT}%{_libdir}/bind
 mkdir -p ${RPM_BUILD_ROOT}/var/named/{slaves,data,dynamic}
 mkdir -p ${RPM_BUILD_ROOT}%{_mandir}/{man1,man5,man8}
@@ -590,7 +608,6 @@ install -m 755 %{SOURCE41} ${RPM_BUILD_ROOT}%{_libexecdir}/setup-named-chroot.sh
 install -m 755 %{SOURCE42} ${RPM_BUILD_ROOT}%{_libexecdir}/generate-rndc-key.sh
 
 install -m 644 %SOURCE3 ${RPM_BUILD_ROOT}/etc/logrotate.d/named
-install -m 755 %SOURCE4 ${RPM_BUILD_ROOT}/etc/NetworkManager/dispatcher.d/13-named
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
 install -m 644 %{SOURCE1} ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/named
 %if %{SDB}
@@ -837,7 +854,6 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_sysconfdir}/rwtab.d/named
 %{_unitdir}/named.service
 %{_unitdir}/named-setup-rndc.service
-%{_sysconfdir}/NetworkManager/dispatcher.d/13-named
 %{_sbindir}/arpaname
 %{_sbindir}/ddns-confgen
 %{_sbindir}/genrandom
@@ -1063,16 +1079,33 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
-* Fri Sep 23 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-29.4
+* Fri Sep 23 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-37
 - Fix CVE-2016-2776
 
-* Tue Mar 08 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-29.3
+* Wed May 11 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-36
+- Added automatic interface scan functionality (#1294506)
+- Removed NetworkManager dispatcher script since it is not needed any more (#1294506)
+
+* Wed Apr 13 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-35
+- Added GeoIP support (#1220594)
+
+* Fri Apr 01 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-34
+- Added support for CAA records (#1306610)
+- Use HTTPS URL instead of FTP for upstream sources (#1319280)
+
+* Tue Mar 22 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-33
+- Fix excessive queries caused by DS chasing with stub zones when DNSSEC is not used (#1291185)
+- Fix error in internal test suite (#1259514)
+- Fix named-checkconf call in *-chroot.service files (#1278082)
+- Fix incorrect path in BIND sample configuration and added comment to default configuration (#1247502)
+
+* Tue Mar 08 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-32
 - Fix CVE-2016-1285 and CVE-2016-1286
 
-* Mon Jan 18 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-29.2
+* Mon Jan 18 2016 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-31
 - Fix CVE-2015-8704
 
-* Mon Dec 14 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-29.1
+* Mon Dec 14 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-30
 - Fix CVE-2015-8000
 
 * Wed Sep 02 2015 Tomas Hozza <thozza@redhat.com> - 32:9.9.4-29
