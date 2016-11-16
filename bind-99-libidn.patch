@@ -167,7 +167,7 @@ index 3ca7cb9..f11884e 100644
  #else
  	if (lookup->origin != NULL) {
  		debug("trying origin %s", lookup->origin->origin);
-@@ -2348,6 +2387,13 @@ setup_lookup(dig_lookup_t *lookup) {
+@@ -2372,6 +2411,13 @@ setup_lookup(dig_lookup_t *lookup) {
  			result = dns_name_fromtext(lookup->name, &b,
  						   dns_rootname, 0,
  						   &lookup->namebuf);
@@ -179,7 +179,7 @@ index 3ca7cb9..f11884e 100644
 +						   dns_rootname, 0,
 +						   &lookup->namebuf);
  #else
- 			len = strlen(lookup->textname);
+			len = (unsigned int) strlen(lookup->textname);
  			isc_buffer_init(&b, lookup->textname, len);
 @@ -4227,7 +4273,7 @@ destroy_libs(void) {
  	void * ptr;
