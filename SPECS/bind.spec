@@ -25,7 +25,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  38%{?PATCHVER}%{?PREVER}%{?dist}.1
+Release:  38%{?PATCHVER}%{?PREVER}%{?dist}.2
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -117,6 +117,10 @@ patch170:bind99-CVE-2016-9131.patch
 patch171:bind99-CVE-2016-9147.patch
 Patch172:bind99-CVE-2016-9444.patch
 Patch173:bind99-rt43779.patch
+# ISC 4557
+Patch174:bind99-CVE-2017-3135.patch
+# ISC 4558
+Patch175:bind99-rt44318.patch
 
 # Native PKCS#11 functionality from 9.10
 Patch150:bind-9.9-allow_external_dnskey.patch
@@ -410,6 +414,8 @@ tar -xf %{SOURCE48} -C bin/tests/system/geoip/data
 %patch171 -p1 -b .CVE-2016-9147
 %patch172 -p1 -b .CVE-2016-9444
 %patch173 -p1 -b .rt43779
+%patch174 -p1 -b .CVE-2017-3135
+%patch175 -p1 -b .rt44318
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1089,6 +1095,10 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
+* Wed Feb 08 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-38.2
+- Fix CVE-2017-3135 (ISC change 4557)
+- Fix and test caching CNAME before DNAME (ISC change 4558)
+
 * Mon Jan 09 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-38.1
 - Fix CVE-2016-9131 (ISC change 4508)
 - Fix CVE-2016-9147 (ISC change 4510)
