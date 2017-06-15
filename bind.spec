@@ -79,8 +79,6 @@ Patch136:bind-9.10-dist-native-pkcs11.patch
 # [ISC-Bugs #42525] non-portable use of strlcat in contrib/sdb/ldap/zone2ldap.c
 # introduced by https://source.isc.org/cgi-bin/gitweb.cgi?p=bind9.git;a=commit;h=fc9f0ac5778f78003a7acc957a23711811fec122
 Patch137:bind-9.10-use-of-strlcat.patch
-Patch138:bind-9.10-openssl-1.1.patch
-Patch139:bind-9.11-docbook-xsl.patch
 Patch140:bind-9.11-rh1410433.patch
 Patch141:bind-9.11-rh1236087.patch
 
@@ -320,8 +318,6 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch119 -p1 -b .rh693982
 %patch130 -p1 -b .libdb
 %patch131 -p1 -b .multlib-conflict
-%patch138 -p1 -b .rh1390238
-%patch139 -p1 -b .rh1397186
 %patch140 -p1 -b .rh1410433
 %patch141 -p1 -b .rh1236087
 

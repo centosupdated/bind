@@ -1,8 +1,8 @@
 diff --git a/bin/Makefile.in b/bin/Makefile.in
-index 7654169..b4c9c03 100644
+index 7d21984..015ff45 100644
 --- a/bin/Makefile.in
 +++ b/bin/Makefile.in
-@@ -19,8 +19,8 @@ srcdir =	@srcdir@
+@@ -10,8 +10,8 @@ srcdir =	@srcdir@
  VPATH =		@srcdir@
  top_srcdir =	@top_srcdir@
  
@@ -14,10 +14,10 @@ index 7654169..b4c9c03 100644
  
  @BIND9_MAKE_RULES@
 diff --git a/bin/named-sdb/Makefile.in b/bin/named-sdb/Makefile.in
-index ba5ec3c..d7ac259 100644
+index 9c14b73..36e7916 100644
 --- a/bin/named-sdb/Makefile.in
 +++ b/bin/named-sdb/Makefile.in
-@@ -34,10 +34,10 @@ top_srcdir =	@top_srcdir@
+@@ -23,10 +23,10 @@ VERSION=@BIND9_VERSION@
  #
  # Add database drivers here.
  #
@@ -31,7 +31,7 @@ index ba5ec3c..d7ac259 100644
  
  DLZ_DRIVER_DIR =	${top_srcdir}/contrib/dlz/drivers
  
-@@ -83,7 +83,7 @@ NOSYMLIBS =	${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
+@@ -72,7 +72,7 @@ NOSYMLIBS =	${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
  
  SUBDIRS =	unix
  
@@ -40,39 +40,46 @@ index ba5ec3c..d7ac259 100644
  
  GEOIPLINKOBJS = geoip.@O@
  
-@@ -144,7 +144,7 @@ server.@O@: server.c
+@@ -139,7 +139,7 @@ server.@O@: server.c
  		-DPRODUCT=\"${PRODUCT}\" \
  		-DVERSION=\"${VERSION}\" -c ${srcdir}/server.c
-
+ 
 -named@EXEEXT@: ${OBJS} ${UOBJS} ${DEPLIBS}
 +named-sdb@EXEEXT@: ${OBJS} ${UOBJS} ${DEPLIBS}
  	export MAKE_SYMTABLE="yes"; \
  	export BASEOBJS="${OBJS} ${UOBJS}"; \
  	${FINALBUILDCMD}
-@@ -171,15 +171,9 @@ statschannel.@O@: bind9.xsl.h
+@@ -166,22 +166,12 @@ statschannel.@O@: bind9.xsl.h
  
  installdirs:
  	$(SHELL) ${top_srcdir}/mkinstalldirs ${DESTDIR}${sbindir}
 -	$(SHELL) ${top_srcdir}/mkinstalldirs ${DESTDIR}${mandir}/man5
 -	$(SHELL) ${top_srcdir}/mkinstalldirs ${DESTDIR}${mandir}/man8
--
+ 
 -install:: named@EXEEXT@ lwresd@EXEEXT@ installdirs
 -	${LIBTOOL_MODE_INSTALL} ${INSTALL_PROGRAM} named@EXEEXT@ ${DESTDIR}${sbindir}
 -	(cd ${DESTDIR}${sbindir}; rm -f lwresd@EXEEXT@; @LN@ named@EXEEXT@ lwresd@EXEEXT@)
 -	${INSTALL_DATA} ${srcdir}/named.8 ${DESTDIR}${mandir}/man8
 -	${INSTALL_DATA} ${srcdir}/lwresd.8 ${DESTDIR}${mandir}/man8
 -	${INSTALL_DATA} ${srcdir}/named.conf.5 ${DESTDIR}${mandir}/man5
-+
 +install:: named-sdb@EXEEXT@ installdirs
 +	${LIBTOOL_MODE_INSTALL} ${INSTALL_PROGRAM} named-sdb@EXEEXT@ ${DESTDIR}${sbindir}
+ 
+ uninstall::
+-	rm -f ${DESTDIR}${mandir}/man5/named.conf.5
+-	rm -f ${DESTDIR}${mandir}/man8/lwresd.8
+-	rm -f ${DESTDIR}${mandir}/man8/named.8
+-	rm -f ${DESTDIR}${sbindir}/lwresd@EXEEXT@
+-	${LIBTOOL_MODE_UNINSTALL} rm -f ${DESTDIR}${sbindir}/named@EXEEXT@
++	${LIBTOOL_MODE_UNINSTALL} rm -f ${DESTDIR}${sbindir}/named-sdb@EXEEXT@
  
  @DLZ_DRIVER_RULES@
  
 diff --git a/bin/named-sdb/main.c b/bin/named-sdb/main.c
-index 306295f..a7f3327 100644
+index 00002a9..cb9b5f5 100644
 --- a/bin/named-sdb/main.c
 +++ b/bin/named-sdb/main.c
-@@ -91,6 +91,10 @@
+@@ -88,6 +88,10 @@
   * Include header files for database drivers here.
   */
  /* #include "xxdb.h" */
@@ -83,7 +90,7 @@ index 306295f..a7f3327 100644
  
  #ifdef CONTRIB_DLZ
  /*
-@@ -985,6 +989,11 @@ setup(void) {
+@@ -1052,6 +1056,11 @@ setup(void) {
  		ns_main_earlyfatal("isc_app_start() failed: %s",
  				   isc_result_totext(result));
  
@@ -95,7 +102,7 @@ index 306295f..a7f3327 100644
  	isc_log_write(ns_g_lctx, NS_LOGCATEGORY_GENERAL, NS_LOGMODULE_MAIN,
  		      ISC_LOG_NOTICE, "starting %s %s%s%s <id:%s>",
  		      ns_g_product, ns_g_version,
-@@ -1099,6 +1108,75 @@ setup(void) {
+@@ -1173,6 +1182,75 @@ setup(void) {
  				   isc_result_totext(result));
  #endif
  
@@ -171,7 +178,7 @@ index 306295f..a7f3327 100644
  	ns_server_create(ns_g_mctx, &ns_g_server);
  
  #ifdef HAVE_LIBSECCOMP
-@@ -1138,6 +1216,11 @@ cleanup(void) {
+@@ -1215,6 +1293,11 @@ cleanup(void) {
  
  	dns_name_destroy();
  
@@ -184,10 +191,10 @@ index 306295f..a7f3327 100644
  		      ISC_LOG_NOTICE, "exiting");
  	ns_log_shutdown();
 diff --git a/bin/named/Makefile.in b/bin/named/Makefile.in
-index ba5ec3c..2c88f46 100644
+index 9c14b73..08318a2 100644
 --- a/bin/named/Makefile.in
 +++ b/bin/named/Makefile.in
-@@ -49,9 +49,9 @@ DLZDRIVER_LIBS =	@DLZ_DRIVER_LIBS@
+@@ -38,9 +38,9 @@ DLZDRIVER_LIBS =	@DLZ_DRIVER_LIBS@
  CINCLUDES =	-I${srcdir}/include -I${srcdir}/unix/include -I. \
  		${LWRES_INCLUDES} ${DNS_INCLUDES} ${BIND9_INCLUDES} \
  		${ISCCFG_INCLUDES} ${ISCCC_INCLUDES} ${ISC_INCLUDES} \
@@ -199,7 +206,7 @@ index ba5ec3c..2c88f46 100644
  
  CWARNINGS =
  
-@@ -75,11 +75,11 @@ DEPLIBS =	${LWRESDEPLIBS} ${DNSDEPLIBS} ${BIND9DEPLIBS} \
+@@ -64,11 +64,11 @@ DEPLIBS =	${LWRESDEPLIBS} ${DNSDEPLIBS} ${BIND9DEPLIBS} \
  
  LIBS =		${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
  		${ISCCFGLIBS} ${ISCCCLIBS} ${ISCLIBS} \
@@ -213,7 +220,7 @@ index ba5ec3c..2c88f46 100644
  
  SUBDIRS =	unix
  
-@@ -94,8 +94,7 @@ OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
+@@ -83,8 +83,7 @@ OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
  		tkeyconf.@O@ tsigconf.@O@ update.@O@ xfrout.@O@ \
  		zoneconf.@O@ \
  		lwaddr.@O@ lwresd.@O@ lwdclient.@O@ lwderror.@O@ lwdgabn.@O@ \
@@ -223,7 +230,7 @@ index ba5ec3c..2c88f46 100644
  
  UOBJS =		unix/os.@O@ unix/dlz_dlopen_driver.@O@
  
-@@ -110,8 +109,7 @@ SRCS =		builtin.c client.c config.c control.c \
+@@ -99,8 +98,7 @@ SRCS =		builtin.c client.c config.c control.c \
  		tkeyconf.c tsigconf.c update.c xfrout.c \
  		zoneconf.c \
  		lwaddr.c lwresd.c lwdclient.c lwderror.c lwdgabn.c \
@@ -233,16 +240,16 @@ index ba5ec3c..2c88f46 100644
  
  MANPAGES =	named.8 lwresd.8 named.conf.5
  
-@@ -181,7 +179,5 @@ install:: named@EXEEXT@ lwresd@EXEEXT@ installdirs
- 	${INSTALL_DATA} ${srcdir}/lwresd.8 ${DESTDIR}${mandir}/man8
- 	${INSTALL_DATA} ${srcdir}/named.conf.5 ${DESTDIR}${mandir}/man5
+@@ -183,7 +181,5 @@ uninstall::
+ 	rm -f ${DESTDIR}${sbindir}/lwresd@EXEEXT@
+ 	${LIBTOOL_MODE_UNINSTALL} rm -f ${DESTDIR}${sbindir}/named@EXEEXT@
  
 -@DLZ_DRIVER_RULES@
 -
  named-symtbl.@O@: named-symtbl.c
  	${LIBTOOL_MODE_COMPILE} ${CC} ${ALL_CFLAGS} -c named-symtbl.c
 diff --git a/bin/sdb_tools/Makefile.in b/bin/sdb_tools/Makefile.in
-index 7f3c5e2..b1bca66 100644
+index c7e0868..95ab742 100644
 --- a/bin/sdb_tools/Makefile.in
 +++ b/bin/sdb_tools/Makefile.in
 @@ -32,11 +32,11 @@ DEPLIBS =	${LWRESDEPLIBS} ${DNSDEPLIBS} ${BIND9DEPLIBS} \
@@ -277,10 +284,10 @@ index 7f3c5e2..b1bca66 100644
 +	${LIBTOOL_MODE_INSTALL} ${INSTALL_PROGRAM} zone2sqlite@EXEEXT@ ${DESTDIR}${sbindir}
  	${INSTALL_DATA} ${srcdir}/zone2ldap.1 ${DESTDIR}${mandir}/man1/zone2ldap.1
 diff --git a/configure.in b/configure.in
-index 6dab9dc..f84d161 100644
+index 6435274..5e614a7 100644
 --- a/configure.in
 +++ b/configure.in
-@@ -4686,30 +4686,33 @@ AC_CONFIG_FILES([
+@@ -5125,6 +5125,8 @@ AC_CONFIG_FILES([
  	bin/named/unix/Makefile
  	bin/named-pkcs11/Makefile
  	bin/named-pkcs11/unix/Makefile
@@ -289,24 +296,7 @@ index 6dab9dc..f84d161 100644
  	bin/nsupdate/Makefile
  	bin/pkcs11/Makefile
  	bin/python/Makefile
- 	bin/python/isc/Makefile
- 	bin/python/isc/utils.py
- 	bin/python/isc/tests/Makefile
- 	bin/python/dnssec-checkds.py
- 	bin/python/dnssec-coverage.py
- 	bin/python/dnssec-keymgr.py
- 	bin/python/isc/__init__.py
- 	bin/python/isc/checkds.py
- 	bin/python/isc/coverage.py
- 	bin/python/isc/dnskey.py
- 	bin/python/isc/eventlist.py
- 	bin/python/isc/keydict.py
- 	bin/python/isc/keyevent.py
- 	bin/python/isc/keymgr.py
- 	bin/python/isc/keyseries.py
- 	bin/python/isc/keyzone.py
- 	bin/python/isc/policy.py
- 	bin/python/isc/rndc.py
+@@ -5149,6 +5151,7 @@ AC_CONFIG_FILES([
  	bin/python/isc/tests/dnskey_test.py
  	bin/python/isc/tests/policy_test.py
  	bin/rndc/Makefile
