@@ -838,9 +838,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 %files libs-lite
 %defattr(-,root,root,-)
-%{_libdir}/libdns.so.166*
+%{_libdir}/libdns.so.168*
 %{_libdir}/libirs.so.160*
-%{_libdir}/libisc.so.160*
+%{_libdir}/libisc.so.166*
 %{_libdir}/libisccfg.so.160*
 
 %files license
@@ -1003,8 +1003,8 @@ rm -rf ${RPM_BUILD_ROOT}
 
 %files pkcs11-libs
 %defattr(-,root,root,-)
-%{_libdir}/libdns-pkcs11.so.166*
-%{_libdir}/libisc-pkcs11.so.160*
+%{_libdir}/libdns-pkcs11.so.168*
+%{_libdir}/libisc-pkcs11.so.166*
 
 %files pkcs11-devel
 %defattr(-,root,root,-)
