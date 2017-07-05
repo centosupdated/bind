@@ -25,7 +25,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  38%{?PATCHVER}%{?PREVER}%{?dist}.3
+Release:  50%{?PATCHVER}%{?PREVER}%{?dist}.1
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -38,7 +38,10 @@ Source7:  bind-9.3.1rc1-sdb_tools-Makefile.in
 Source8:  dnszone.schema
 Source12: README.sdb_pgsql
 Source25: named.conf.sample
-Source28: config-14.tar.bz2
+Source28: config-15.tar.bz2
+# Up-to-date bind.keys from upstream
+# Fetch a new one from page https://www.isc.org/bind-keys
+Source29: bind.keys
 Source30: ldap2zone.c
 Source31: ldap2zone.1
 Source32: named-sdb.8
@@ -125,6 +128,8 @@ Patch175:bind99-rt44318.patch
 Patch176:bind99-CVE-2017-3136.patch
 # ISC 4578
 Patch177:bind99-CVE-2017-3137.patch
+# ISC 4643
+Patch178: bind99-CVE-2017-3142+3143.patch
 
 # Native PKCS#11 functionality from 9.10
 Patch150:bind-9.9-allow_external_dnskey.patch
@@ -422,6 +427,10 @@ tar -xf %{SOURCE48} -C bin/tests/system/geoip/data
 %patch175 -p1 -b .rt44318
 %patch176 -p1 -b .CVE-2017-3136
 %patch177 -p1 -b .CVE-2017-3137
+%patch178 -p1 -b .CVE-2017-3142+3143
+
+# Override upstream builtin keys
+cp -fp %{SOURCE29} bind.keys
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1101,6 +1110,15 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
+* Fri Jun 30 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-50.1
+- Bump again above RHEL-7.4
+
+* Thu Jun 29 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-38.5
+- Fix CVE-2017-3142 and CVE-2017-3143
+
+* Thu Jun 01 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-38.4
+- Update root servers and trust anchor (#1459649)
+
 * Wed Apr 12 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-38.3
 - Fix CVE-2017-3136 (ISC change 4575)
 - Fix CVE-2017-3137 (ISC change 4578)
