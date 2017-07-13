@@ -15,6 +15,7 @@
 # due to extensive changes to Makefiles
 %{?!PKCS11:    %global PKCS11    1}
 %{?!DEVEL:     %global DEVEL     1}
+%{?!DLZ:       %global DLZ       0}
 %global        bind_dir          /var/named
 %global        chroot_prefix     %{bind_dir}/chroot
 %if %{SDB}
@@ -68,7 +69,6 @@ Patch106:bind93-rh490837.patch
 Patch109:bind97-rh478718.patch
 Patch112:bind97-rh645544.patch
 Patch119:bind97-rh693982.patch
-Patch123:bind98-rh735103.patch
 Patch130:bind-9.9.1-P2-dlz-libdb.patch
 Patch131:bind-9.9.1-P2-multlib-conflict.patch
 Patch133:bind99-rh640538.patch
@@ -82,6 +82,7 @@ Patch137:bind-9.10-use-of-strlcat.patch
 Patch140:bind-9.11-rh1410433.patch
 Patch141:bind-9.11-rh1236087.patch
 Patch142: bind-9.11-dlz-mysql.patch
+Patch143: bind-9.11-dlz-mysql-modules.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -292,6 +293,58 @@ chroot(2) jail for the named-sdb(8) program from the BIND package.
 Based on the code from Jan "Yenya" Kasprzak <kas@fi.muni.cz>
 %endif
 
+
+%if %{DLZ}
+%package dlz-bdb
+Summary: BIND server bdb DLZ module
+Group:   System Environment/Libraries
+Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+
+%description dlz-bdb
+Dynamic Loadable Zones module for BIND server.
+
+%package dlz-filesystem
+Summary: BIND server filesystem DLZ module
+Group:   System Environment/Libraries
+Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+
+%description dlz-filesystem
+Dynamic Loadable Zones module for BIND server.
+
+%package dlz-ldap
+Summary: BIND server ldap DLZ module
+Group:   System Environment/Libraries
+Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+
+%description dlz-ldap
+Dynamic Loadable Zones module for BIND server.
+
+%package dlz-mysql
+Summary: BIND server mysql DLZ module
+Group:   System Environment/Libraries
+Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+
+%description dlz-mysql
+Dynamic Loadable Zones module for BIND server.
+
+%package dlz-mysqldyn
+Summary: BIND server mysqldyn DLZ module
+Group:   System Environment/Libraries
+Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+
+%description dlz-mysqldyn
+Dynamic Loadable Zones module for BIND server.
+
+%package dlz-sqlite3
+Summary: BIND server sqlite3 DLZ module
+Group:   System Environment/Libraries
+Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+
+%description dlz-sqlite3
+Dynamic Loadable Zones module for BIND server.
+%endif
+
+
 %package -n python3-bind
 Summary:	A module allowing rndc commands to be sent from Python programs
 Group:		Applications/System
@@ -324,6 +377,7 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch140 -p1 -b .rh1410433
 %patch141 -p1 -b .rh1236087
 %patch142 -p1 -b .mysql_config
+%patch143 -p1 -b .mysql_modules
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -426,6 +480,19 @@ popd
 pushd bin/python
 make man
 popd
+
+%if %{DLZ}
+  pushd contrib/dlz
+  pushd bin/dlzbdb
+    make
+  popd
+  pushd modules
+  for DIR in bdbhpt filesystem ldap mysql mysqldyn sqlite3; do
+    make -C $DIR
+  done
+  popd
+  popd
+%endif
 
 %if %{test}
 %check
@@ -534,6 +601,20 @@ install -m 644 %{SOURCE1} ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/named
 mkdir -p ${RPM_BUILD_ROOT}/etc/openldap/schema
 install -m 644 %{SOURCE8} ${RPM_BUILD_ROOT}/etc/openldap/schema/dnszone.schema
 install -m 644 %{SOURCE12} contrib/sdb/pgsql/
+%endif
+
+%if %{DLZ}
+  pushd contrib/dlz
+  pushd bin/dlzbdb
+  make DESTDIR=${RPM_BUILD_ROOT} install
+  popd
+  pushd modules
+  for DIR in bdbhpt filesystem ldap mysql mysqldyn sqlite3; do
+    make -C $DIR DESTDIR=${RPM_BUILD_ROOT} libdir=%{_libdir}/bind install
+  done
+  mv mysqldyn/testing/README mysqldyn/testing/README.testing
+  popd
+  popd
 %endif
 
 # Install isc/errno2result.h header
@@ -1017,6 +1098,34 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_includedir}/bind9/pkcs11
 %{_libdir}/libdns-pkcs11.so
 %{_libdir}/libisc-pkcs11.so
+%endif
+
+%if %{DLZ}
+%files dlz-bdb
+%{_sbindir}/dlzbdb
+%{_libdir}/bind/dlz_bdbhpt_dynamic.so
+%doc contrib/dlz/modules/bdbhpt/testing/*
+
+%files dlz-filesystem
+%{_libdir}/bind/dlz_filesystem_dynamic.so
+
+%files dlz-mysql
+%{_libdir}/bind/dlz_mysql_dynamic.so
+%doc contrib/dlz/modules/mysql/testing/*
+
+%files dlz-mysqldyn
+%{_libdir}/bind/dlz_mysqldyn_mod.so
+%doc contrib/dlz/modules/mysqldyn/testing/*
+%doc contrib/dlz/modules/mysqldyn/README
+
+%files dlz-ldap
+%{_libdir}/bind/dlz_ldap_dynamic.so
+%doc contrib/dlz/modules/ldap/testing/*
+
+%files dlz-sqlite3
+%{_libdir}/bind/dlz_sqlite3_dynamic.so
+%doc contrib/dlz/modules/sqlite3/testing/*
+
 %endif
 
 %files -n python3-bind
