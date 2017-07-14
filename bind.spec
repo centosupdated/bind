@@ -488,7 +488,7 @@ popd
   popd
   pushd modules
   for DIR in bdbhpt filesystem ldap mysql mysqldyn sqlite3; do
-    make -C $DIR
+    make -C $DIR CFLAGS="-fPIC -I../include $CFLAGS $LDFLAGS"
   done
   popd
   popd
