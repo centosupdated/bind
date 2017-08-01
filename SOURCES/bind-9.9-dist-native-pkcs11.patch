@@ -134,10 +134,10 @@ index 64e1846..cfb5628 100644
  CWARNINGS =
  
 diff --git a/bin/named-pkcs11/Makefile.in b/bin/named-pkcs11/Makefile.in
-index 3a54437..32c5242 100644
+index 8b9e87a..5b7d939 100644
 --- a/bin/named-pkcs11/Makefile.in
 +++ b/bin/named-pkcs11/Makefile.in
-@@ -47,26 +47,26 @@ DLZDRIVER_INCLUDES =	@DLZ_DRIVER_INCLUDES@
+@@ -45,26 +45,26 @@ DLZDRIVER_INCLUDES =	@DLZ_DRIVER_INCLUDES@
  DLZDRIVER_LIBS =	@DLZ_DRIVER_LIBS@
  
  CINCLUDES =	-I${srcdir}/include -I${srcdir}/unix/include -I. \
@@ -171,7 +171,7 @@ index 3a54437..32c5242 100644
  LWRESDEPLIBS =	../../lib/lwres/liblwres.@A@
  BIND9DEPLIBS =	../../lib/bind9/libbind9.@A@
  
-@@ -75,15 +75,15 @@ DEPLIBS =	${LWRESDEPLIBS} ${DNSDEPLIBS} ${BIND9DEPLIBS} \
+@@ -73,15 +73,15 @@ DEPLIBS =	${LWRESDEPLIBS} ${DNSDEPLIBS} ${BIND9DEPLIBS} \
  
  LIBS =		${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
  		${ISCCFGLIBS} ${ISCCCLIBS} ${ISCLIBS} \
@@ -190,7 +190,7 @@ index 3a54437..32c5242 100644
  
  GEOIPLINKOBJS = geoip.@O@
  
-@@ -94,8 +94,7 @@ OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
+@@ -92,8 +92,7 @@ OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
  		tkeyconf.@O@ tsigconf.@O@ update.@O@ xfrout.@O@ \
  		zoneconf.@O@ \
  		lwaddr.@O@ lwresd.@O@ lwdclient.@O@ lwderror.@O@ lwdgabn.@O@ \
@@ -200,7 +200,7 @@ index 3a54437..32c5242 100644
  
  UOBJS =		unix/os.@O@ unix/dlz_dlopen_driver.@O@
  
-@@ -110,8 +109,7 @@ SRCS =		builtin.c client.c config.c control.c \
+@@ -108,8 +107,7 @@ SRCS =		builtin.c client.c config.c control.c \
  		tkeyconf.c tsigconf.c update.c xfrout.c \
  		zoneconf.c \
  		lwaddr.c lwresd.c lwdclient.c lwderror.c lwdgabn.c \
@@ -210,7 +210,7 @@ index 3a54437..32c5242 100644
  
  MANPAGES =	named.8 lwresd.8 named.conf.5
  
-@@ -146,7 +144,7 @@ config.@O@: config.c bind.keys.h
+@@ -145,7 +143,7 @@ config.@O@: config.c bind.keys.h
  		-DNS_SYSCONFDIR=\"${sysconfdir}\" \
  		-c ${srcdir}/config.c
  
@@ -219,7 +219,7 @@ index 3a54437..32c5242 100644
  	export MAKE_SYMTABLE="yes"; \
  	export BASEOBJS="${OBJS} ${UOBJS}"; \
  	${FINALBUILDCMD}
-@@ -177,15 +175,9 @@ statschannel.@O@: bind9.xsl.h bind9.ver3.xsl.h
+@@ -176,15 +174,9 @@ statschannel.@O@: bind9.xsl.h bind9.ver3.xsl.h
  
  installdirs:
  	$(SHELL) ${top_srcdir}/mkinstalldirs ${DESTDIR}${sbindir}
@@ -239,10 +239,10 @@ index 3a54437..32c5242 100644
  @DLZ_DRIVER_RULES@
  
 diff --git a/bin/named/Makefile.in b/bin/named/Makefile.in
-index 3a54437..bc5be2a 100644
+index 8b9e87a..5ba3f56 100644
 --- a/bin/named/Makefile.in
 +++ b/bin/named/Makefile.in
-@@ -51,7 +51,7 @@ CINCLUDES =	-I${srcdir}/include -I${srcdir}/unix/include -I. \
+@@ -49,7 +49,7 @@ CINCLUDES =	-I${srcdir}/include -I${srcdir}/unix/include -I. \
  		${ISCCFG_INCLUDES} ${ISCCC_INCLUDES} ${ISC_INCLUDES} \
  		${DLZDRIVER_INCLUDES} ${DBDRIVER_INCLUDES} @DST_OPENSSL_INC@
  
@@ -273,10 +273,10 @@ index 15d3fb5..32cc753 100644
  DEPLIBS =	${ISCDEPLIBS}
  
 diff --git a/configure.in b/configure.in
-index 5b56172..9bb9a2a 100644
+index 5c79d6d..6c08de9 100644
 --- a/configure.in
 +++ b/configure.in
-@@ -656,10 +656,10 @@ AC_ARG_WITH(pkcs11,
+@@ -659,10 +659,10 @@ AC_ARG_WITH(pkcs11,
  openssldirs="/usr /usr/local /usr/local/ssl /usr/pkg /usr/sfw"
  if test "$use_openssl" = "auto"
  then
@@ -291,7 +291,7 @@ index 5b56172..9bb9a2a 100644
  	    for d in $openssldirs
      	do
  	    	if test -f $d/include/openssl/opensslv.h
-@@ -668,7 +668,7 @@ then
+@@ -671,7 +671,7 @@ then
      			break
  		    fi
      	done
@@ -300,7 +300,7 @@ index 5b56172..9bb9a2a 100644
  fi
  OPENSSL_ECDSA=""
  OPENSSL_GOST=""
-@@ -727,11 +727,11 @@ case "$use_openssl" in
+@@ -730,11 +730,11 @@ case "$use_openssl" in
  If you don't want OpenSSL, use --without-openssl])
  		;;
  	*)
@@ -317,7 +317,7 @@ index 5b56172..9bb9a2a 100644
  		if test "$use_openssl" = "yes"
  		then
  			# User did not specify a path - guess it
-@@ -1011,6 +1011,7 @@ AC_SUBST(OPENSSL_ECDSA)
+@@ -1014,6 +1014,7 @@ AC_SUBST(OPENSSL_ECDSA)
  AC_SUBST(OPENSSL_GOST)
  
  DNS_CRYPTO_LIBS="$DNS_CRYPTO_LIBS $DNS_OPENSSL_LIBS"
@@ -325,7 +325,7 @@ index 5b56172..9bb9a2a 100644
  
  #
  # Use OpenSSL for hash functions
-@@ -1192,7 +1193,7 @@ case "$use_pkcs11" in
+@@ -1195,7 +1196,7 @@ case "$use_pkcs11" in
  esac
  AC_SUBST(PKCS11_PROVIDER)
  
@@ -334,7 +334,7 @@ index 5b56172..9bb9a2a 100644
  PKCS11_ECDSA=""
  PKCS11_GOST=""
  AC_MSG_CHECKING(for native PKCS11)
-@@ -1200,7 +1201,7 @@ AC_MSG_CHECKING(for native PKCS11)
+@@ -1203,7 +1204,7 @@ AC_MSG_CHECKING(for native PKCS11)
  case "$want_native_pkcs11" in
  	yes)
  		AC_MSG_RESULT(using native PKCS11 crypto)
@@ -343,7 +343,7 @@ index 5b56172..9bb9a2a 100644
  		PKCS11LINKOBJS='${PKCS11LINKOBJS}'
  		PKCS11LINKSRCS='${PKCS11LINKSRCS}'
                  PKCS11_TEST=pkcs11
-@@ -1237,6 +1238,7 @@ esac
+@@ -1240,6 +1241,7 @@ esac
  AC_SUBST(PKCS11LINKOBJS)
  AC_SUBST(PKCS11LINKSRCS)
  AC_SUBST(CRYPTO)
@@ -351,7 +351,7 @@ index 5b56172..9bb9a2a 100644
  AC_SUBST(PKCS11_ECDSA)
  AC_SUBST(PKCS11_GOST)
  AC_SUBST(PKCS11_TEST)
-@@ -1528,12 +1530,13 @@ AC_SUBST(USE_GSSAPI)
+@@ -1531,12 +1533,13 @@ AC_SUBST(USE_GSSAPI)
  AC_SUBST(DST_GSSAPI_INC)
  AC_SUBST(DNS_GSSAPI_LIBS)
  DNS_CRYPTO_LIBS="$DNS_GSSAPI_LIBS $DNS_CRYPTO_LIBS"
@@ -366,7 +366,7 @@ index 5b56172..9bb9a2a 100644
  
  #
  # was --with-randomdev specified?
-@@ -4010,7 +4013,10 @@ AC_CONFIG_FILES([
+@@ -4014,7 +4017,10 @@ AC_CONFIG_FILES([
  	bin/confgen/unix/Makefile
  	bin/dig/Makefile
  	bin/dnssec/Makefile
@@ -377,7 +377,7 @@ index 5b56172..9bb9a2a 100644
  	bin/named/unix/Makefile
  	bin/nsupdate/Makefile
  	bin/pkcs11/Makefile
-@@ -4091,11 +4097,19 @@ AC_CONFIG_FILES([
+@@ -4097,11 +4103,19 @@ AC_CONFIG_FILES([
  	lib/dns/include/dns/Makefile
  	lib/dns/include/dst/Makefile
  	lib/dns/tests/Makefile
@@ -397,7 +397,7 @@ index 5b56172..9bb9a2a 100644
  	lib/export/irs/Makefile
  	lib/export/irs/include/Makefile
  	lib/export/irs/include/irs/Makefile
-@@ -4109,6 +4123,16 @@ AC_CONFIG_FILES([
+@@ -4115,6 +4129,16 @@ AC_CONFIG_FILES([
  	lib/export/isc/unix/Makefile
  	lib/export/isc/unix/include/Makefile
  	lib/export/isc/unix/include/isc/Makefile
@@ -414,7 +414,7 @@ index 5b56172..9bb9a2a 100644
  	lib/export/isccfg/Makefile
  	lib/export/isccfg/include/Makefile
  	lib/export/isccfg/include/isccfg/Makefile
-@@ -4137,6 +4161,24 @@ AC_CONFIG_FILES([
+@@ -4143,6 +4167,24 @@ AC_CONFIG_FILES([
  	lib/isc/unix/include/Makefile
  	lib/isc/unix/include/isc/Makefile
  	lib/isc/unix/include/pkcs11/Makefile
@@ -453,7 +453,7 @@ index 8dc1d38..8e48d5e 100644
  
  @BIND9_MAKE_RULES@
 diff --git a/lib/dns-pkcs11/Makefile.in b/lib/dns-pkcs11/Makefile.in
-index 0cc82f1..cb830db 100644
+index ae316c5..1a79768 100644
 --- a/lib/dns-pkcs11/Makefile.in
 +++ b/lib/dns-pkcs11/Makefile.in
 @@ -27,16 +27,16 @@ top_srcdir =	@top_srcdir@
@@ -477,9 +477,9 @@ index 0cc82f1..cb830db 100644
  
  LIBS =		@LIBS@
  
-@@ -136,27 +136,27 @@ dynamic_db.@O@: dynamic_db.c
- 	-DDYNDB_LIBDIR=\"@libdir@/bind/\" \
- 	-c ${srcdir}/dynamic_db.c
+@@ -131,24 +131,24 @@ version.@O@: version.c
+ 		-DLIBAGE=${LIBAGE} \
+ 		-c ${srcdir}/version.c
  
 -libdns.@SA@: ${OBJS}
 +libdns-pkcs11.@SA@: ${OBJS}
@@ -492,8 +492,7 @@ index 0cc82f1..cb830db 100644
 -		${CC} ${ALL_CFLAGS} ${LDFLAGS} -o libdns.la -rpath ${libdir} \
 +		${CC} ${ALL_CFLAGS} ${LDFLAGS} -o libdns-pkcs11.la -rpath ${libdir} \
  		-version-info ${LIBINTERFACE}:${LIBREVISION}:${LIBAGE} \
--		${OBJS} ${ISCLIBS} @DNS_CRYPTO_LIBS@ ${LIBS}
-+		${OBJS} ${ISCLIBS} @DNS_CRYPTO_PK11_LIBS@ ${LIBS}
+ 		${OBJS} ${ISCLIBS} @DNS_CRYPTO_LIBS@ ${LIBS}
  
 -timestamp: libdns.@A@
 +timestamp: libdns-pkcs11.@A@
@@ -507,12 +506,8 @@ index 0cc82f1..cb830db 100644
 +	${LIBTOOL_MODE_INSTALL} ${INSTALL_PROGRAM} libdns-pkcs11.@A@ ${DESTDIR}${libdir}
  
  clean distclean::
--	rm -f libdns.@A@ timestamp
-+	rm -f libdns-pkcs11.@A@ timestamp
- 	rm -f gen code.h include/dns/enumtype.h include/dns/enumclass.h
- 	rm -f include/dns/rdatastruct.h
- 
-@@ -186,7 +186,7 @@ code.h:	gen
+ 	rm -f libdns.@A@ timestamp
+@@ -181,7 +181,7 @@ code.h:	gen
  	./gen -s ${srcdir} > code.h
  
  gen: gen.c
@@ -535,7 +530,7 @@ index 1fd7216..a8a1342 100644
  
  @BIND9_MAKE_RULES@
 diff --git a/lib/export/dns-pkcs11/Makefile.in b/lib/export/dns-pkcs11/Makefile.in
-index 54e4e39..71c6b25 100644
+index 887acb9..0f8abd3 100644
 --- a/lib/export/dns-pkcs11/Makefile.in
 +++ b/lib/export/dns-pkcs11/Makefile.in
 @@ -15,7 +15,7 @@
@@ -569,7 +564,7 @@ index 54e4e39..71c6b25 100644
  
  LIBS =		@LIBS@
  
-@@ -114,29 +114,29 @@ version.@O@: ${srcdir}/version.c
+@@ -118,29 +118,29 @@ version.@O@: ${srcdir}/version.c
  		-DLIBAGE=${LIBAGE} \
  		-c ${srcdir}/version.c
  
@@ -607,7 +602,7 @@ index 54e4e39..71c6b25 100644
  	rm -f include/dns/rdatastruct.h
  
 diff --git a/lib/export/isc-pkcs11/Makefile.in b/lib/export/isc-pkcs11/Makefile.in
-index a5f8bd0..7655a9b 100644
+index 4f4a9f7..f8224e7 100644
 --- a/lib/export/isc-pkcs11/Makefile.in
 +++ b/lib/export/isc-pkcs11/Makefile.in
 @@ -15,7 +15,7 @@

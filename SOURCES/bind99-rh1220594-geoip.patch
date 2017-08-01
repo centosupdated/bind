@@ -1,4 +1,4 @@
-From 7af058d28da052c9fb03083f6c4de1f9af564d08 Mon Sep 17 00:00:00 2001
+From 34c87ea385ff013ca2f2058b884f53886065a4a3 Mon Sep 17 00:00:00 2001
 From: Tomas Hozza <thozza@redhat.com>
 Date: Wed, 13 Apr 2016 09:57:31 +0200
 Subject: [PATCH] Added support for GeoIP
@@ -11,7 +11,7 @@ Signed-off-by: Tomas Hozza <thozza@redhat.com>
  bin/named/include/named/globals.h             |   5 +
  bin/named/interfacemgr.c                      |   3 +
  bin/named/server.c                            |  38 +-
- bin/tests/system/Makefile.in                  |   3 +-
+ bin/tests/system/Makefile.in                  |   2 +-
  bin/tests/system/conf.sh.in                   |   2 +-
  bin/tests/system/geoip/Makefile.in            |  55 ++
  bin/tests/system/geoip/clean.sh               |  23 +
@@ -54,16 +54,16 @@ Signed-off-by: Tomas Hozza <thozza@redhat.com>
  lib/dns/Makefile.in                           |   8 +-
  lib/dns/acl.c                                 |  23 +-
  lib/dns/geoip.c                               | 820 ++++++++++++++++++++++++++
- lib/dns/include/dns/Makefile.in               |   2 +-
+ lib/dns/include/dns/Makefile.in               |   6 +-
  lib/dns/include/dns/acl.h                     |  24 +-
  lib/dns/include/dns/geoip.h                   | 119 ++++
  lib/dns/tests/Makefile.in                     |   9 +-
  lib/dns/tests/geoip_test.c                    | 694 ++++++++++++++++++++++
- lib/export/dns/Makefile.in                    |  18 +-
+ lib/export/dns/Makefile.in                    |   6 +-
  lib/isccfg/aclconf.c                          | 361 +++++++++++-
  lib/isccfg/include/isccfg/aclconf.h           |   6 +
  lib/isccfg/namedconf.c                        | 129 +++-
- 58 files changed, 4673 insertions(+), 40 deletions(-)
+ 58 files changed, 4671 insertions(+), 33 deletions(-)
  create mode 100644 bin/named/geoip.c
  create mode 100644 bin/named/include/named/geoip.h
  create mode 100644 bin/tests/system/geoip/Makefile.in
@@ -106,10 +106,10 @@ Signed-off-by: Tomas Hozza <thozza@redhat.com>
  create mode 100644 lib/dns/tests/geoip_test.c
 
 diff --git a/bin/named/Makefile.in b/bin/named/Makefile.in
-index cd65777..3a54437 100644
+index 8ec9ad7..8b9e87a 100644
 --- a/bin/named/Makefile.in
 +++ b/bin/named/Makefile.in
-@@ -85,8 +85,10 @@ SUBDIRS =	unix
+@@ -83,8 +83,10 @@ SUBDIRS =	unix
  
  TARGETS =	named@EXEEXT@ lwresd@EXEEXT@
  
@@ -121,7 +121,7 @@ index cd65777..3a54437 100644
  		listenlist.@O@ log.@O@ logconf.@O@ main.@O@ notify.@O@ \
  		query.@O@ server.@O@ sortlist.@O@ statschannel.@O@ \
  		tkeyconf.@O@ tsigconf.@O@ update.@O@ xfrout.@O@ \
-@@ -99,8 +101,10 @@ UOBJS =		unix/os.@O@ unix/dlz_dlopen_driver.@O@
+@@ -97,8 +99,10 @@ UOBJS =		unix/os.@O@ unix/dlz_dlopen_driver.@O@
  
  SYMOBJS =	symtbl.@O@
  
@@ -362,10 +362,10 @@ index 9206ebb..4f6b0f3 100644
  	mgr->references = 1;
  	mgr->magic = IFMGR_MAGIC;
 diff --git a/bin/named/server.c b/bin/named/server.c
-index 5e94660..24b31c3 100644
+index 6260f8f..e3ffc2e 100644
 --- a/bin/named/server.c
 +++ b/bin/named/server.c
-@@ -98,6 +98,7 @@
+@@ -99,6 +99,7 @@
  #include <named/client.h>
  #include <named/config.h>
  #include <named/control.h>
@@ -373,7 +373,7 @@ index 5e94660..24b31c3 100644
  #include <named/interfacemgr.h>
  #include <named/log.h>
  #include <named/logconf.h>
-@@ -113,6 +114,9 @@
+@@ -114,6 +115,9 @@
  #include <named/ns_smf_globals.h>
  #include <stdlib.h>
  #endif
@@ -383,7 +383,7 @@ index 5e94660..24b31c3 100644
  
  #ifndef PATH_MAX
  #define PATH_MAX 1024
-@@ -3841,6 +3845,10 @@ create_view(const cfg_obj_t *vconfig, dns_viewlist_t *viewlist,
+@@ -3795,6 +3799,10 @@ create_view(const cfg_obj_t *vconfig, dns_viewlist_t *viewlist,
  	if (result != ISC_R_SUCCESS)
  		return (result);
  
@@ -394,7 +394,7 @@ index 5e94660..24b31c3 100644
  	ISC_LIST_APPEND(*viewlist, view, link);
  	dns_view_attach(view, viewp);
  	return (ISC_R_SUCCESS);
-@@ -5164,6 +5172,24 @@ load_configuration(const char *filename, ns_server_t *server,
+@@ -5122,6 +5130,24 @@ load_configuration(const char *filename, ns_server_t *server,
  	}
  	isc__socketmgr_setreserved(ns_g_socketmgr, reserved);
  
@@ -419,7 +419,7 @@ index 5e94660..24b31c3 100644
  	/*
  	 * Configure various server options.
  	 */
-@@ -6176,6 +6202,10 @@ shutdown_server(isc_task_t *task, isc_event_t *event) {
+@@ -6134,6 +6160,10 @@ shutdown_server(isc_task_t *task, isc_event_t *event) {
  	if (server->blackholeacl != NULL)
  		dns_acl_detach(&server->blackholeacl);
  
@@ -430,7 +430,7 @@ index 5e94660..24b31c3 100644
  	dns_db_detach(&server->in_roothints);
  
  	isc_task_endexclusive(server->task);
-@@ -6197,7 +6227,6 @@ ns_server_create(isc_mem_t *mctx, ns_server_t **serverp) {
+@@ -6155,7 +6185,6 @@ ns_server_create(isc_mem_t *mctx, ns_server_t **serverp) {
  	server->task = NULL;
  
  	/* Initialize configuration data with default values. */
@@ -438,7 +438,7 @@ index 5e94660..24b31c3 100644
  	result = isc_quota_init(&server->xfroutquota, 10);
  	RUNTIME_CHECK(result == ISC_R_SUCCESS);
  	result = isc_quota_init(&server->tcpquota, 10);
-@@ -6205,9 +6234,16 @@ ns_server_create(isc_mem_t *mctx, ns_server_t **serverp) {
+@@ -6163,9 +6192,16 @@ ns_server_create(isc_mem_t *mctx, ns_server_t **serverp) {
  	result = isc_quota_init(&server->recursionquota, 100);
  	RUNTIME_CHECK(result == ISC_R_SUCCESS);
  
@@ -456,21 +456,20 @@ index 5e94660..24b31c3 100644
  	server->zonemgr = NULL;
  	server->interfacemgr = NULL;
 diff --git a/bin/tests/system/Makefile.in b/bin/tests/system/Makefile.in
-index 1479824..5e3c63e 100644
+index af8b82c..0c7fdff 100644
 --- a/bin/tests/system/Makefile.in
 +++ b/bin/tests/system/Makefile.in
-@@ -21,8 +21,7 @@ top_srcdir =	@top_srcdir@
+@@ -21,7 +21,7 @@ top_srcdir =	@top_srcdir@
  
  @BIND9_MAKE_INCLUDES@
  
--SUBDIRS =	filter-aaaa lwresd rpz rrl \
--		rsabigexponent tkey tsiggss
-+SUBDIRS =	filter-aaaa geoip lwresd rpz rrl rsabigexponent tkey tsiggss
+-SUBDIRS =	dlzexternal dyndb filter-aaaa lwresd rpz rrl \
++SUBDIRS =	dlzexternal dyndb filter-aaaa geoip lwresd rpz rrl \
+ 		rsabigexponent tkey tsiggss
  TARGETS =
  
- @BIND9_MAKE_RULES@
 diff --git a/bin/tests/system/conf.sh.in b/bin/tests/system/conf.sh.in
-index c40e8f1..c3beac1 100644
+index eb02236..6df4734 100644
 --- a/bin/tests/system/conf.sh.in
 +++ b/bin/tests/system/conf.sh.in
 @@ -65,7 +65,7 @@ SUBDIRS="acl additional allow_query addzone autosign builtin
@@ -2800,7 +2799,7 @@ index f2eb59a..6ed8381 100644
  #undef HAVE_GSSAPI_GSSAPI_H
  
 diff --git a/configure.in b/configure.in
-index 24eafb7..5b56172 100644
+index e8c68fc..71e90c1 100644
 --- a/configure.in
 +++ b/configure.in
 @@ -1252,6 +1252,99 @@ if test "$have_clock_gt" = "yes"; then
@@ -2903,8 +2902,8 @@ index 24eafb7..5b56172 100644
  AC_MSG_CHECKING(for GSSAPI library)
  AC_ARG_WITH(gssapi,
  [  --with-gssapi=PATH      Specify path for system-supplied GSSAPI [[default=yes]]],
-@@ -3962,6 +4055,7 @@ AC_CONFIG_FILES([
- 	bin/tests/system/dlzexternal/ns1/named.conf
+@@ -3965,6 +4058,7 @@ AC_CONFIG_FILES([
+ 	bin/tests/system/dyndb/driver/Makefile
  	bin/tests/system/ecdsa/prereq.sh
  	bin/tests/system/filter-aaaa/Makefile
 +	bin/tests/system/geoip/Makefile
@@ -2912,10 +2911,10 @@ index 24eafb7..5b56172 100644
  	bin/tests/system/lwresd/Makefile
  	bin/tests/system/rpz/Makefile
 diff --git a/doc/arm/Bv9ARM-book.xml b/doc/arm/Bv9ARM-book.xml
-index bd42e11..92c7b72 100644
+index 16b50a3..b79bfa0 100644
 --- a/doc/arm/Bv9ARM-book.xml
 +++ b/doc/arm/Bv9ARM-book.xml
-@@ -3410,6 +3410,62 @@ $ORIGIN 0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa.
+@@ -3412,6 +3412,62 @@ $ORIGIN 0.0.0.0.0.0.0.0.8.b.d.0.1.0.0.2.ip6.arpa.
            </tgroup>
          </informaltable>
  
@@ -2978,7 +2977,7 @@ index bd42e11..92c7b72 100644
        </sect2>
        <sect2>
          <title><command>controls</command> Statement Grammar</title>
-@@ -4690,6 +4746,7 @@ badresp:1,adberr:0,findfail:0,valfail:0]
+@@ -4692,6 +4748,7 @@ badresp:1,adberr:0,findfail:0,valfail:0]
      <optional> hostname <replaceable>hostname_string</replaceable>; </optional>
      <optional> server-id <replaceable>server_id_string</replaceable>; </optional>
      <optional> directory <replaceable>path_name</replaceable>; </optional>
@@ -2986,7 +2985,7 @@ index bd42e11..92c7b72 100644
      <optional> key-directory <replaceable>path_name</replaceable>; </optional>
      <optional> managed-keys-directory <replaceable>path_name</replaceable>; </optional>
      <optional> named-xfer <replaceable>path_name</replaceable>; </optional>
-@@ -5046,6 +5103,21 @@ badresp:1,adberr:0,findfail:0,valfail:0]
+@@ -5048,6 +5105,21 @@ badresp:1,adberr:0,findfail:0,valfail:0]
            </varlistentry>
  
            <varlistentry>
@@ -3009,7 +3008,7 @@ index bd42e11..92c7b72 100644
              <listitem>
                <para>
 diff --git a/lib/dns/Makefile.in b/lib/dns/Makefile.in
-index 41fac95..0cc82f1 100644
+index 2efcc5a..ae316c5 100644
 --- a/lib/dns/Makefile.in
 +++ b/lib/dns/Makefile.in
 @@ -56,6 +56,8 @@ DSTOBJS =	@DST_EXTRA_OBJS@ @OPENSSLLINKOBJS@ @PKCS11LINKOBJS@ \
@@ -3945,18 +3944,22 @@ index 0000000..5387ebb
 +#endif
 +}
 diff --git a/lib/dns/include/dns/Makefile.in b/lib/dns/include/dns/Makefile.in
-index 56172e9..1836fa3 100644
+index a37b35e..2fcbd1e 100644
 --- a/lib/dns/include/dns/Makefile.in
 +++ b/lib/dns/include/dns/Makefile.in
-@@ -23,7 +23,7 @@ top_srcdir =	@top_srcdir@
+@@ -23,9 +23,9 @@ top_srcdir =	@top_srcdir@
  
  HEADERS =	acl.h adb.h byaddr.h cache.h callbacks.h cert.h compress.h \
- 		clientinfo.h db.h dbiterator.h dbtable.h diff.h dispatch.h dynamic_db.h \
--		dlz.h dnssec.h ds.h events.h fixedname.h iptable.h journal.h \
-+		dlz.h dnssec.h ds.h events.h fixedname.h geoip.h iptable.h journal.h \
- 		keyflags.h keytable.h keyvalues.h lib.h log.h \
- 		master.h masterdump.h message.h name.h ncache.h nsec.h \
+ 		clientinfo.h db.h dbiterator.h dbtable.h diff.h dispatch.h \
+-		dlz.h dyndb.h dnssec.h ds.h events.h fixedname.h iptable.h \
+-		journal.h keyflags.h keytable.h keyvalues.h lib.h log.h \
+-		master.h masterdump.h message.h name.h ncache.h nsec.h \
++		dlz.h dyndb.h dnssec.h ds.h events.h fixedname.h geoip.h \
++		iptable.h journal.h keyflags.h keytable.h keyvalues.h lib.h \
++		log.h master.h masterdump.h message.h name.h ncache.h nsec.h \
  		peer.h portlist.h private.h rbt.h rcode.h \
+ 		rdata.h rdataclass.h rdatalist.h rdataset.h rdatasetiter.h \
+ 		rdataslab.h rdatatype.h request.h resolver.h result.h \
 diff --git a/lib/dns/include/dns/acl.h b/lib/dns/include/dns/acl.h
 index f4fc4a3..2c3bb37 100644
 --- a/lib/dns/include/dns/acl.h
@@ -4885,10 +4888,10 @@ index 0000000..ad983b0
 +}
 +
 diff --git a/lib/export/dns/Makefile.in b/lib/export/dns/Makefile.in
-index e10bf59..54e4e39 100644
+index e10bf59..887acb9 100644
 --- a/lib/export/dns/Makefile.in
 +++ b/lib/export/dns/Makefile.in
-@@ -67,8 +65,9 @@ DNSOBJS =	acl.@O@ adb.@O@ byaddr.@O@ \
+@@ -67,8 +67,9 @@ DNSOBJS =	acl.@O@ adb.@O@ byaddr.@O@ \
  		tcpmsg.@O@ time.@O@ tsec.@O@ tsig.@O@ ttl.@O@ \
  		validator.@O@ version.@O@ view.@O@
  PORTDNSOBJS =	ecdb.@O@
@@ -4899,7 +4902,7 @@ index e10bf59..54e4e39 100644
  
  # Alphabetically
  
-@@ -96,8 +93,9 @@ DNSSRCS =	acl.c adb.c byaddr.c \
+@@ -96,8 +97,9 @@ DNSSRCS =	acl.c adb.c byaddr.c \
  		tcpmsg.c time.c tsec.c tsig.c ttl.c \
  		validator.c version.c view.c
  PORTDNSSRCS =	ecdb.c
@@ -5350,7 +5353,7 @@ index 38ab9f6..3fb66f9 100644
  } cfg_aclconfctx_t;
  
 diff --git a/lib/isccfg/namedconf.c b/lib/isccfg/namedconf.c
-index acaef2b..f5ff8e3 100644
+index 62fcc96..1867506 100644
 --- a/lib/isccfg/namedconf.c
 +++ b/lib/isccfg/namedconf.c
 @@ -82,6 +82,17 @@ doc_keyvalue(cfg_printer_t *pctx, const cfg_type_t *type);
@@ -5381,7 +5384,7 @@ index acaef2b..f5ff8e3 100644
  	{ "has-old-clients", &cfg_type_boolean, CFG_CLAUSEFLAG_OBSOLETE },
  	{ "heartbeat-interval", &cfg_type_uint32, 0 },
  	{ "host-statistics", &cfg_type_boolean, CFG_CLAUSEFLAG_NOTIMP },
-@@ -2126,6 +2140,102 @@ static cfg_type_t cfg_type_optional_keyref = {
+@@ -2108,6 +2122,102 @@ static cfg_type_t cfg_type_optional_keyref = {
  	doc_optional_keyvalue, &cfg_rep_string, &key_kw
  };
  
@@ -5484,7 +5487,7 @@ index acaef2b..f5ff8e3 100644
  /*%
   * A "controls" statement is represented as a map with the multivalued
   * "inet" and "unix" clauses.
-@@ -2269,7 +2379,9 @@ static cfg_type_t cfg_type_statschannels = {
+@@ -2251,7 +2361,9 @@ static cfg_type_t cfg_type_statschannels = {
   * An optional class, as used in view and zone statements.
   */
  static isc_result_t
@@ -5495,7 +5498,7 @@ index acaef2b..f5ff8e3 100644
  	isc_result_t result;
  	UNUSED(type);
  	CHECK(cfg_peektoken(pctx, 0));
-@@ -2392,6 +2504,16 @@ parse_addrmatchelt(cfg_parser_t *pctx, const cfg_type_t *type, cfg_obj_t **ret)
+@@ -2374,6 +2486,16 @@ parse_addrmatchelt(cfg_parser_t *pctx, const cfg_type_t *type, cfg_obj_t **ret)
  		if (pctx->token.type == isc_tokentype_string &&
  		    (strcasecmp(TOKEN_STRING(pctx), "key") == 0)) {
  			CHECK(cfg_parse_obj(pctx, &cfg_type_keyref, ret));
@@ -5512,7 +5515,7 @@ index acaef2b..f5ff8e3 100644
  		} else {
  			if (cfg_lookingat_netaddr(pctx, CFG_ADDR_V4OK |
  						  CFG_ADDR_V4PREFIXOK |
-@@ -2405,7 +2527,8 @@ parse_addrmatchelt(cfg_parser_t *pctx, const cfg_type_t *type, cfg_obj_t **ret)
+@@ -2387,7 +2509,8 @@ parse_addrmatchelt(cfg_parser_t *pctx, const cfg_type_t *type, cfg_obj_t **ret)
  	} else if (pctx->token.type == isc_tokentype_special) {
  		if (pctx->token.value.as_char == '{') {
  			/* Nested match list. */
@@ -5522,7 +5525,7 @@ index acaef2b..f5ff8e3 100644
  		} else if (pctx->token.value.as_char == '!') {
  			CHECK(cfg_gettoken(pctx, 0)); /* read "!" */
  			CHECK(cfg_parse_obj(pctx, &cfg_type_negated, ret));
-@@ -2429,7 +2552,7 @@ parse_addrmatchelt(cfg_parser_t *pctx, const cfg_type_t *type, cfg_obj_t **ret)
+@@ -2411,7 +2534,7 @@ parse_addrmatchelt(cfg_parser_t *pctx, const cfg_type_t *type, cfg_obj_t **ret)
   */
  
  static cfg_tuplefielddef_t negated_fields[] = {
@@ -5532,5 +5535,5 @@ index acaef2b..f5ff8e3 100644
  };
  
 -- 
-2.5.5
+2.9.3
 

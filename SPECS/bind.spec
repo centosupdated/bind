@@ -25,7 +25,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  50%{?PATCHVER}%{?PREVER}%{?dist}.1
+Release:  50%{?PATCHVER}%{?PREVER}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -80,7 +80,8 @@ Patch112:bind97-rh645544.patch
 Patch119:bind97-rh693982.patch
 Patch123:bind98-rh735103.patch
 Patch124:nslookup-norec.patch
-Patch125:bind99-buildfix.patch
+# FIXME: This disables dlzexternal, which I will enable later again
+# Make tests on all architectures and disable it
 Patch127:bind99-forward.patch
 Patch130:bind-9.9.1-P2-dlz-libdb.patch
 Patch131:bind-9.9.1-P2-multlib-conflict.patch
@@ -114,22 +115,34 @@ Patch164:bind99-rh1259514.patch
 Patch165:bind99-rh1306610.patch
 Patch166:bind99-rh1220594-geoip.patch
 Patch167:bind99-automatic-interface-scanning-rh1294506.patch
+# commit 51bcc28543ce205f7af238ef2f3889ef020a0961 ISC 4467
 patch168:bind99-CVE-2016-2776.patch
+# commit bbb7c613b3e41495db627909660334695b48e60b ISC 4489
 patch169:bind99-CVE-2016-8864.patch
+# commit d372472f604d45f85b3bbae5d6f523fb561a8823 ISC 4508
 patch170:bind99-CVE-2016-9131.patch
+# commit a14b7f0187315767a1fa855f116fe937a7b402e3 ISC 4510
 patch171:bind99-CVE-2016-9147.patch
+# commit 69cb8ebf157183d9c36a9813f945348dd81b521f ISC 4517
 Patch172:bind99-CVE-2016-9444.patch
+# commit 2c74ad28efe5710ad04562c6f9902bc48d3be0ed ISC 4530
 Patch173:bind99-rt43779.patch
+# commit 062b04898be720ed0855efc192847fcbc667b3e1 ISC 4406
+Patch174:bind99-CVE-2016-2775.patch
 # ISC 4557
-Patch174:bind99-CVE-2017-3135.patch
+Patch175:bind99-CVE-2017-3135.patch
 # ISC 4558
-Patch175:bind99-rt44318.patch
+Patch176:bind99-rt44318.patch
+# commit c550e75ade4ceb4ece96f660292799519a5c3183 ISC 4567
+Patch177:bind99-rh1392362.patch
+# commit 1f3ac11cb4ecfab52f517ebf78493b0f05318be2
+Patch178:bind99-coverity-fixes2.patch
 # ISC 4575
-Patch176:bind99-CVE-2017-3136.patch
+Patch179:bind99-CVE-2017-3136.patch
 # ISC 4578
-Patch177:bind99-CVE-2017-3137.patch
-# ISC 4643
-Patch178: bind99-CVE-2017-3142+3143.patch
+Patch180:bind99-CVE-2017-3137.patch
+# commit 5e746ab61ed8158f784b86111fef95581a08b7dd ISC 3905
+Patch181:bind99-rh1416304.patch
 
 # Native PKCS#11 functionality from 9.10
 Patch150:bind-9.9-allow_external_dnskey.patch
@@ -144,8 +157,7 @@ Patch62: bind-9.5-sdb-sqlite-bld.patch
 
 # needs inpection
 Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
-Patch104: bind-96-dyndb.patch
-Patch105: bind-99-dyndb-rh1142150.patch
+Patch104: bind99-dyndb.patch
 
 # IDN paches
 Patch73: bind-9.5-libidn.patch
@@ -196,6 +208,7 @@ tools for verifying that the DNS server is operating properly.
 Summary: Bind with native PKCS#11 functionality for crypto
 Group:   System Environment/Daemons
 Requires: bind = %{epoch}:%{version}-%{release}
+Requires: bind-libs = %{epoch}:%{version}-%{release}
 Requires: bind-pkcs11-libs = %{epoch}:%{version}-%{release}
 
 %description pkcs11
@@ -354,8 +367,6 @@ Based on the code from Jan "Yenya" Kasprzak <kas@fi.muni.cz>
 %patch5 -p1 -b .nonexec
 %patch10 -p1 -b .PIE
 %patch16 -p1 -b .redhat_doc
-%patch104 -p1 -b .dyndb
-%patch105 -p1 -b .dyndb_rh1142150
 %ifnarch alpha ia64
 %patch72 -p1 -b .64bit
 %endif
@@ -376,7 +387,6 @@ Based on the code from Jan "Yenya" Kasprzak <kas@fi.muni.cz>
 pushd bin/dig
 %patch124 -p0 -b .nslookup-norec
 popd
-%patch125 -p1 -b .buildfix
 %patch127 -p1 -b .forward
 %patch130 -p1 -b .libdb
 %patch131 -p1 -b .multlib-conflict
@@ -410,6 +420,7 @@ popd
 %patch163 -p1 -b .rh1291185
 %patch164 -p1 -b .rh1259514
 %patch165 -p1 -b .rh1306610-caa
+%patch104 -p1 -b .dyndb
 
 # GeoIP support
 %patch166 -p1 -b .rh1220594-geoip
@@ -423,11 +434,14 @@ tar -xf %{SOURCE48} -C bin/tests/system/geoip/data
 %patch171 -p1 -b .CVE-2016-9147
 %patch172 -p1 -b .CVE-2016-9444
 %patch173 -p1 -b .rt43779
-%patch174 -p1 -b .CVE-2017-3135
-%patch175 -p1 -b .rt44318
-%patch176 -p1 -b .CVE-2017-3136
-%patch177 -p1 -b .CVE-2017-3137
-%patch178 -p1 -b .CVE-2017-3142+3143
+%patch174 -p1 -b .CVE-2016-2775
+%patch175 -p1 -b .CVE-2017-3135
+%patch176 -p1 -b .rt44318
+%patch177 -p1 -b .rh1392362
+%patch178 -p1 -b .coverity2
+%patch179 -p1 -b .CVE-2017-3136
+%patch180 -p1 -b .CVE-2017-3137
+%patch181 -p1 -b .rh1416304
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1038,15 +1052,17 @@ rm -rf ${RPM_BUILD_ROOT}
 %dir %{chroot_prefix}/var
 %dir %{chroot_prefix}/run
 %dir %{chroot_prefix}/var/named
-%dir %{chroot_prefix}/%{_libdir}/bind
 %ghost %config(noreplace) %{chroot_prefix}/etc/named.conf
-%defattr(0660,named,named,0770)
-%dir %{chroot_prefix}/run/named
-%dir %{chroot_prefix}/var/tmp
-%dir %{chroot_prefix}/var/log
-%{chroot_prefix}/var/run
+%defattr(-,root,root,-)
 %dir %{chroot_prefix}/usr
 %dir %{chroot_prefix}/%{_libdir}
+%dir %{chroot_prefix}/%{_libdir}/bind
+%defattr(0660,named,named,0770)
+%dir %{chroot_prefix}/var/tmp
+%dir %{chroot_prefix}/var/log
+%defattr(-,named,named,-)
+%dir %{chroot_prefix}/run/named
+%{chroot_prefix}/var/run
 
 %if %{SDB}
 %files sdb-chroot
@@ -1067,15 +1083,17 @@ rm -rf ${RPM_BUILD_ROOT}
 %dir %{chroot_sdb_prefix}/var
 %dir %{chroot_sdb_prefix}/run
 %dir %{chroot_sdb_prefix}/var/named
-%dir %{chroot_sdb_prefix}/%{_libdir}/bind
 %ghost %config(noreplace) %{chroot_sdb_prefix}/etc/named.conf
-%defattr(0660,named,named,0770)
-%dir %{chroot_sdb_prefix}/run/named
-%dir %{chroot_sdb_prefix}/var/tmp
-%dir %{chroot_sdb_prefix}/var/log
-%{chroot_sdb_prefix}/var/run
+%defattr(-,root,root,-)
 %dir %{chroot_sdb_prefix}/usr
 %dir %{chroot_sdb_prefix}/%{_libdir}
+%dir %{chroot_sdb_prefix}/%{_libdir}/bind
+%defattr(0660,named,named,0770)
+%dir %{chroot_sdb_prefix}/var/tmp
+%dir %{chroot_sdb_prefix}/var/log
+%defattr(-,named,named,-)
+%dir %{chroot_sdb_prefix}/run/named
+%{chroot_sdb_prefix}/var/run
 %endif
 
 %if %{PKCS11}
@@ -1110,24 +1128,44 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
-* Fri Jun 30 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-50.1
-- Bump again above RHEL-7.4
+* Mon May 22 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-50
+- Update root servers and trust anchor (#1452635)
 
-* Thu Jun 29 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-38.5
-- Fix CVE-2017-3142 and CVE-2017-3143
+* Thu Apr 20 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-49
+- Address deadlock between view.c and adb.c (#1416304)
 
-* Thu Jun 01 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-38.4
-- Update root servers and trust anchor (#1459649)
-
-* Wed Apr 12 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-38.3
+* Tue Apr 11 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-48
 - Fix CVE-2017-3136 (ISC change 4575)
 - Fix CVE-2017-3137 (ISC change 4578)
 
-* Wed Feb 08 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-38.2
+* Wed Mar 29 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-47
+- Simplify change of used config file, point to KB article (#1271315)
+
+* Tue Mar 28 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-46
+- Make comment how to use different config file (#1271315)
+
+* Thu Mar 16 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-45
+- Install again dns/dlz.h skipped in rebase
+- Fixed coverity warnings on reenabled test dlzexternal
+
+* Tue Mar 14 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-44
+- Backported new upstream dyndb interface, removed dynamic_db (#1393886)
+
+* Mon Feb 27 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-43
+- Do not warn on WKS patch (#1392362)
+
+* Tue Feb 21 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-42
+- Support WKS records in chroot
+
+* Wed Feb 08 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-41
 - Fix CVE-2017-3135 (ISC change 4557)
 - Fix and test caching CNAME before DNAME (ISC change 4558)
 
-* Mon Jan 09 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-38.1
+* Fri Jan 20 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-40
+- Fix possible infinite loop in start_lookup (CVE-2016-2775)
+- Do not change lib permissions in chroot (#1392531)
+
+* Mon Jan 09 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-39
 - Fix CVE-2016-9131 (ISC change 4508)
 - Fix CVE-2016-9147 (ISC change 4510)
 - Fix regression introduced by CVE-2016-8864 (ISC change 4530)
