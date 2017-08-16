@@ -15,6 +15,8 @@ options
 	dump-file 		"data/cache_dump.db";
         statistics-file 	"data/named_stats.txt";
         memstatistics-file 	"data/named_mem_stats.txt";
+	secroots-file		"data/named.secroots";
+	recursing-file		"data/named.recursing";
 
 
 	/*
@@ -90,7 +92,7 @@ logging
         channel default_debug {
                 file "data/named.run";
                 severity dynamic;
-        };	
+        };
 };
 
 /*
@@ -175,7 +177,7 @@ view "internal"
 		allow-update { key ddns_key; };
 		file "dynamic/my.ddns.internal.zone.db";
 		// put dynamically updateable zones in the slaves/ directory so named can update them
-	};			
+	};
 };
 
 key ddns_key

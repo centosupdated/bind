@@ -1152,6 +1152,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %changelog
 * Wed Aug 02 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-1
 - Update to 9.11.2
+- Add recursing and secroots file into default and sample config
 
 * Wed Aug 02 2017 Fedora Release Engineering <releng@fedoraproject.org> - 32:9.11.1-6.P3
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_27_Binutils_Mass_Rebuild
