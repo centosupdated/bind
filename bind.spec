@@ -82,8 +82,9 @@ Patch136:bind-9.10-dist-native-pkcs11.patch
 # introduced by https://source.isc.org/cgi-bin/gitweb.cgi?p=bind9.git;a=commit;h=fc9f0ac5778f78003a7acc957a23711811fec122
 Patch137:bind-9.10-use-of-strlcat.patch
 Patch140:bind-9.11-rh1410433.patch
-Patch142: bind-9.11-dlz-mysql.patch
-Patch143: bind-9.11-dlz-mysql-modules.patch
+Patch142:bind-9.11-dlz-mysql.patch
+Patch143:bind-9.11-dlz-mysql-modules.patch
+Patch144:bind-9.11-rh1484451.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -381,6 +382,7 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch140 -p1 -b .rh1410433
 %patch142 -p1 -b .mysql_config
 %patch143 -p1 -b .mysql_modules
+%patch144 -p1 -b .rh1484451
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1153,6 +1155,7 @@ rm -rf ${RPM_BUILD_ROOT}
 * Wed Aug 02 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-1
 - Update to 9.11.2
 - Add recursing and secroots file into default and sample config
+- Fix nsupdate GSSAPI auth against AD server (#1484451)
 
 * Wed Aug 02 2017 Fedora Release Engineering <releng@fedoraproject.org> - 32:9.11.1-6.P3
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_27_Binutils_Mass_Rebuild
