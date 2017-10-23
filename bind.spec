@@ -27,7 +27,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.2
-Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  2%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -116,7 +116,7 @@ BuildRequires:  systemd
 BuildRequires:  python3-devel
 BuildRequires:  python3-ply
 %if %{SDB}
-BuildRequires:  openldap-devel, postgresql-devel, sqlite-devel, mariadb-devel
+BuildRequires:  openldap-devel, postgresql-devel, sqlite-devel, mariadb-connector-c-devel
 BuildRequires:  libdb-devel
 %endif
 %if %{test}
@@ -1152,6 +1152,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %{python3_sitelib}/isc/__pycache__/*py*
 
 %changelog
+* Mon Oct 23 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-2
+- build against mariadb-connector-c-devel (#1493615)
+
 * Wed Aug 02 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-1
 - Update to 9.11.2
 - Add recursing and secroots file into default and sample config
