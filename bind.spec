@@ -85,6 +85,7 @@ Patch140:bind-9.11-rh1410433.patch
 Patch142:bind-9.11-dlz-mysql.patch
 Patch143:bind-9.11-dlz-mysql-modules.patch
 Patch144:bind-9.11-rh1484451.patch
+Patch145:bind-9.11-rh1205168.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -383,6 +384,7 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch142 -p1 -b .mysql_config
 %patch143 -p1 -b .mysql_modules
 %patch144 -p1 -b .rh1484451
+%patch145 -p1 -b .rh1205168
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1155,6 +1157,7 @@ rm -rf ${RPM_BUILD_ROOT}
 * Mon Oct 23 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-2
 - build against mariadb-connector-c-devel (#1493615)
 - include DNSKEY 20326 also in trusted-key.key (#1505476)
+- Fix dynamic symbols conflict with ldap (#1205168)
 
 * Wed Aug 02 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-1
 - Update to 9.11.2
