@@ -1155,9 +1155,10 @@ rm -rf ${RPM_BUILD_ROOT}
 
 %changelog
 * Mon Oct 23 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-2
-- build against mariadb-connector-c-devel (#1493615)
-- include DNSKEY 20326 also in trusted-key.key (#1505476)
+- Build against mariadb-connector-c-devel (#1493615)
+- Include DNSKEY 20326 also in trusted-key.key (#1505476)
 - Fix dynamic symbols conflict with ldap (#1205168)
+- Use hmac-sha256 for new RNDC keys (#1508003)
 
 * Wed Aug 02 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-1
 - Update to 9.11.2
