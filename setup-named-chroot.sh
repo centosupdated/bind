@@ -1,9 +1,14 @@
 #!/bin/bash
 
-ROOTDIR_MOUNT='/etc/localtime /etc/named /etc/pki/dnssec-keys /etc/named.root.key /etc/named.conf
-/etc/named.dnssec.keys /etc/named.rfc1912.zones /etc/rndc.conf /etc/rndc.key
-/usr/lib64/bind /usr/lib/bind /etc/named.iscdlv.key /run/named
-/etc/crypto-policies/back-ends/bind.config /var/named'
+# Warning: the order is important
+# If a directory containing $ROOTDIR is listed here,
+# it MUST be listed last. (/var/named contains /var/named/chroot)
+ROOTDIR_MOUNT='/etc/localtime /etc/named.root.key /etc/named.conf
+/etc/named.rfc1912.zones /etc/rndc.conf /etc/rndc.key /etc/named.iscdlv.key
+/etc/crypto-policies/back-ends/bind.config /etc/protocols /etc/services
+/etc/named.dnssec.keys /etc/pki/dnssec-keys
+/etc/named /usr/lib64/bind /usr/lib/bind /run/named
+/var/named'
 
 usage()
 {
