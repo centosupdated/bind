@@ -86,6 +86,7 @@ Patch142:bind-9.11-dlz-mysql.patch
 Patch143:bind-9.11-dlz-mysql-modules.patch
 Patch144:bind-9.11-rh1484451.patch
 Patch145:bind-9.11-rh1205168.patch
+Patch146: bind-9.11-rh1500017.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -385,6 +386,7 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch143 -p1 -b .mysql_modules
 %patch144 -p1 -b .rh1484451
 %patch145 -p1 -b .rh1205168
+%patch146 -p1 -b .rh1500017
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1157,6 +1159,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %changelog
 * Fri Dec 15 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-3
 - Own python3-bind isc directory (#1522944)
+- Make tsstsig system test pass again (#1500017)
 
 * Mon Oct 23 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-2
 - Build against mariadb-connector-c-devel (#1493615)
