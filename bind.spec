@@ -7,7 +7,8 @@
 %global BINDVERSION %{version}%{?PREVER}%{?PATCHVER:-%{PATCHVER}}
 
 %{?!SDB:       %global SDB       1}
-%{?!test:      %global test      0}
+%{?!unittest:  %global unittest  1}
+%{?!systemtest:%global systemtest 0}
 %{?!bind_uid:  %global bind_uid  25}
 %{?!bind_gid:  %global bind_gid  25}
 %{?!GSSTSIG:   %global GSSTSIG   1}
@@ -27,7 +28,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.2
-Release:  3%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  4%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -60,6 +61,7 @@ Source44: named-chroot-setup.service
 Source45: named-sdb-chroot-setup.service
 Source46: named-setup-rndc.service
 Source47: named-pkcs11.service
+Source48: softhsm2.conf.in
 
 # Common patches
 Patch10: bind-9.5-PIE.patch
@@ -86,7 +88,12 @@ Patch142:bind-9.11-dlz-mysql.patch
 Patch143:bind-9.11-dlz-mysql-modules.patch
 Patch144:bind-9.11-rh1484451.patch
 Patch145:bind-9.11-rh1205168.patch
-Patch146: bind-9.11-rh1500017.patch
+Patch146:bind-9.11-rh1500017.patch
+# commit cb616c6d5c2ece1fac37fa6e0bca2b53d4043098
+Patch147:bind-9.11-kyua.patch
+# [ISC-Bugs #46853] commit cb616c6d5c2ece1fac37fa6e0bca2b53d4043098 ISC 4851
+Patch148:bind-9.11-kyua-unit.patch
+Patch149:bind-9.11-kyua-pkcs11.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -121,7 +128,12 @@ BuildRequires:  python3-ply
 BuildRequires:  openldap-devel, postgresql-devel, sqlite-devel, mariadb-connector-c-devel
 BuildRequires:  libdb-devel
 %endif
-%if %{test}
+%if %{unittest}
+# make unit dependencies
+BuildRequires:  libatf-c-devel kyua-cli softhsm
+%endif
+%if %{systemtest}
+# bin/tests/system dependencies
 BuildRequires:  net-tools perl(Net::DNS) perl(Net::DNS::Nameserver)
 %endif
 %if %{GSSTSIG}
@@ -387,6 +399,8 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch144 -p1 -b .rh1484451
 %patch145 -p1 -b .rh1205168
 %patch146 -p1 -b .rh1500017
+%patch147 -p1 -b .kyua
+%patch148 -p1 -b .kyua-unit
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -394,6 +408,7 @@ cp -r bin/dnssec{,-pkcs11}
 cp -r lib/isc{,-pkcs11}
 cp -r lib/dns{,-pkcs11}
 %patch136 -p1 -b .dist_pkcs11
+%patch149 -p1 -b .kyua-pkcs11
 %endif
 
 %if %{SDB}
@@ -481,6 +496,9 @@ libtoolize -c -f; aclocal -I libtool.m4 --force; autoconf -f
 %else
   --with-lmdb=no \
 %endif
+%if %{unittest}
+  --with-atf=/usr \
+%endif
   --enable-fixed-rrset \
   --with-docbook-xsl=%{_datadir}/sgml/docbook/xsl-stylesheets \
   --enable-full-report \
@@ -508,8 +526,27 @@ popd
   popd
 %endif
 
-%if %{test}
 %check
+:
+%if %{PKCS11}
+  # Tests require initialization of pkcs11 token
+  mkdir softhsm-tokens
+  sed -e "s,@TOKENPATH@,`pwd`/softhsm-tokens," %{SOURCE48} > softhsm2.conf
+  export SOFTHSM2_CONF="`pwd`/softhsm2.conf"
+  echo "Initializing tokens to `pwd`/softhsm-tokens..."
+  softhsm2-util --init-token --free --label rpm --pin 1234 --so-pin 1234
+%endif
+
+%if %{unittest}
+  make unit
+  e=$?
+  if [ "$e" -ne 0 ]; then
+    echo "ERROR: this build of BIND failed 'make unit'. Aborting."
+    exit $e;
+  fi;
+%endif
+
+%if %{systemtest}
 if [ "`whoami`" = 'root' ]; then
   set -e
   chmod -R a+rwX .
@@ -1157,6 +1194,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %{python3_sitelib}/isc/__pycache__/*py*
 
 %changelog
+* Tue Jan 02 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-4
+- Enable unit tests with kyua tool (#1532694)
+
 * Fri Dec 15 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-3
 - Own python3-bind isc directory (#1522944)
 - Make tsstsig system test pass again (#1500017)
