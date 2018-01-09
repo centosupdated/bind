@@ -61,7 +61,7 @@ Source44: named-chroot-setup.service
 Source45: named-sdb-chroot-setup.service
 Source46: named-setup-rndc.service
 Source47: named-pkcs11.service
-Source48: softhsm2.conf.in
+Source48: setup-named-softhsm.sh
 
 # Common patches
 Patch10: bind-9.5-PIE.patch
@@ -534,14 +534,10 @@ popd
 %endif
 
 %check
-:
 %if %{PKCS11}
   # Tests require initialization of pkcs11 token
-  mkdir softhsm-tokens
-  sed -e "s,@TOKENPATH@,`pwd`/softhsm-tokens," %{SOURCE48} > softhsm2.conf
   export SOFTHSM2_CONF="`pwd`/softhsm2.conf"
-  echo "Initializing tokens to `pwd`/softhsm-tokens..."
-  softhsm2-util --init-token --free --label rpm --pin 1234 --so-pin 1234
+  sh %{SOURCE48} "${SOFTHSM2_CONF}" "`pwd`/softhsm-tokens"
 %endif
 
 %if %{unittest}
@@ -574,6 +570,7 @@ if [ "`whoami`" = 'root' ]; then
 else
   echo 'only root can run the tests (they require an ifconfig).'
 %endif
+:
 
 %install
 rm -rf ${RPM_BUILD_ROOT}
@@ -651,6 +648,10 @@ install -m 644 %{SOURCE47} ${RPM_BUILD_ROOT}%{_unitdir}
 mkdir -p ${RPM_BUILD_ROOT}%{_libexecdir}
 install -m 755 %{SOURCE41} ${RPM_BUILD_ROOT}%{_libexecdir}/setup-named-chroot.sh
 install -m 755 %{SOURCE42} ${RPM_BUILD_ROOT}%{_libexecdir}/generate-rndc-key.sh
+
+%if %{PKCS11}
+install -m 755 %{SOURCE48} ${RPM_BUILD_ROOT}%{_libexecdir}/setup-named-softhsm.sh
+%endif
 
 install -m 644 %SOURCE3 ${RPM_BUILD_ROOT}/etc/logrotate.d/named
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
@@ -1140,6 +1141,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_sbindir}/named-pkcs11
 %{_unitdir}/named-pkcs11.service
 %{_mandir}/man8/named-pkcs11.8*
+%{_libexecdir}/setup-named-softhsm.sh
 
 %files pkcs11-utils
 %defattr(-,root,root,-)
@@ -1203,6 +1205,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %changelog
 * Tue Jan 02 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-4
 - Enable unit tests with kyua tool (#1532694)
+- Provide internal tool to prepare softhsm token storage
 
 * Fri Dec 15 2017 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-3
 - Own python3-bind isc directory (#1522944)
