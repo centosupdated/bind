@@ -2,7 +2,7 @@
 # Red Hat BIND package .spec file
 #
 
-#%%global PATCHVER P3
+%global PATCHVER P1
 #%%global PREVER rc1
 %global BINDVERSION %{version}%{?PREVER}%{?PATCHVER:-%{PATCHVER}}
 
@@ -28,7 +28,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.2
-Release:  4%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  5%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -1201,6 +1201,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %{python3_sitelib}/isc/
 
 %changelog
+* Tue Jan 16 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-5.P1
+- Fix CVE-2017-3145, rebase to 9.11.2-P1
+
 * Tue Jan 02 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-4
 - Enable unit tests with kyua tool (#1532694)
 - Provide internal tool to prepare softhsm token storage
