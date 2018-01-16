@@ -89,8 +89,6 @@ Patch143:bind-9.11-dlz-mysql-modules.patch
 Patch144:bind-9.11-rh1484451.patch
 Patch145:bind-9.11-rh1205168.patch
 Patch146:bind-9.11-rh1500017.patch
-# commit cb616c6d5c2ece1fac37fa6e0bca2b53d4043098
-Patch147:bind-9.11-kyua.patch
 # [ISC-Bugs #46853] commit cb616c6d5c2ece1fac37fa6e0bca2b53d4043098 ISC 4851
 Patch148:bind-9.11-kyua-unit.patch
 Patch149:bind-9.11-kyua-pkcs11.patch
@@ -404,7 +402,6 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch144 -p1 -b .rh1484451
 %patch145 -p1 -b .rh1205168
 %patch146 -p1 -b .rh1500017
-%patch147 -p1 -b .kyua
 %patch148 -p1 -b .kyua-unit
 %patch150 -p1 -b .kyua-portfix
 %patch151 -p1 -b .kyua-ht_test
