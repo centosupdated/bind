@@ -11,6 +11,7 @@
 ## The order of libs is important. See lib/Makefile.in for details
 %define bind_export_libs isc dns isccfg irs
 %{!?_export_dir:%global _export_dir /bind9-export/}
+%{!?_export_includedir:%global _export_includedir %{_includedir}/bind9-export}
 
 %{?!SDB:       %global SDB       1}
 %{?!unittest:  %global unittest  1}
@@ -111,6 +112,9 @@ Patch151:bind-9.11-kyua-ht_test.patch
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
 Patch12: bind-9.10-sdb.patch
+
+# export lib patches
+Patch135:bind-9.11-export-isc-config.patch
 
 # needs inpection
 Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
@@ -628,6 +632,7 @@ for lib in %{bind_export_libs}
 do
         find .  -name Makefile -exec sed  "s/lib${lib}\./lib${lib}-export\./g" -i {} \;
 done;
+%{__patch} -p2 -b --suffix .export-isc-config < %{PATCH135}
 make %{?_smp_mflags}
 popd
 ## End of export libs
@@ -734,6 +739,7 @@ pushd export-libs
 make DESTDIR=${RPM_BUILD_ROOT} install
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/ld.so.conf.d
 echo "%{_libdir}/%{_export_dir}" > %{buildroot}%{_sysconfdir}/ld.so.conf.d/%{name}-export-%{_arch}.conf
+cp -fp config.h ${RPM_BUILD_ROOT}/%{_export_includedir}
 popd
 %endif
 
@@ -1316,6 +1322,7 @@ rm -rf ${RPM_BUILD_ROOT}
 
 %if %{with_export_libs}
 %files export-libs
+%defattr(-,root,root,-)
 %dir %{_libdir}/%{_export_dir}
 %{_libdir}/%{_export_dir}/libdns-export.so.169*
 %{_libdir}/%{_export_dir}/libirs-export.so.160*
@@ -1324,6 +1331,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %config(noreplace) %{_sysconfdir}/ld.so.conf.d/%{name}-export-%{_arch}.conf
 
 %files export-libs-devel
+%defattr(-,root,root,-)
 %{_libdir}/%{_export_dir}/libdns-export.so
 %{_libdir}/%{_export_dir}/libirs-export.so
 %{_libdir}/%{_export_dir}/libisc-export.so
@@ -1339,7 +1347,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_includedir}/%{_export_dir}/config.h
 %{_mandir}/man1/isc-export-config.sh.1*
 %{_mandir}/man1/bind9-export-config.1*
-%{_bindir}/isc-export-config.sh
+%attr(0755,root,root) %{_bindir}/isc-export-config.sh
 %{_bindir}/bind9-export-config
 %endif
 
