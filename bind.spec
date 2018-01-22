@@ -924,6 +924,12 @@ fi
 %ldconfig_scriptlets pkcs11-libs
 %endif
 
+%if %{with_export_libs}
+%post export-libs -p /sbin/ldconfig
+
+%postun export-libs -p /sbin/ldconfig
+%endif
+
 %post chroot
 %systemd_post named-chroot.service
 if [ "$1" -gt 0 ]; then
