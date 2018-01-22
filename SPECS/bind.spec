@@ -25,7 +25,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  51%{?PATCHVER}%{?PREVER}%{?dist}.1
+Release:  51%{?PATCHVER}%{?PREVER}%{?dist}.2
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -144,7 +144,9 @@ Patch180:bind99-CVE-2017-3137.patch
 # commit 5e746ab61ed8158f784b86111fef95581a08b7dd ISC 3905
 Patch181:bind99-rh1416304.patch
 # ISC 4643
-Patch182: bind99-CVE-2017-3142+3143.patch
+Patch182:bind99-CVE-2017-3142+3143.patch
+# ISC 4858
+Patch183:bind99-CVE-2017-3145.patch
 
 # Native PKCS#11 functionality from 9.10
 Patch150:bind-9.9-allow_external_dnskey.patch
@@ -445,6 +447,7 @@ tar -xf %{SOURCE48} -C bin/tests/system/geoip/data
 %patch180 -p1 -b .CVE-2017-3137
 %patch181 -p1 -b .rh1416304
 %patch182 -p1 -b .CVE-2017-3142+3143
+%patch183 -p1 -b .CVE-2017-3145
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1131,6 +1134,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
+* Wed Jan 17 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-51.2
+- Fix CVE-2017-3145
+
 * Fri Oct 20 2017 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-51.1
 - Fix named-chroot restart leak (#1504700)
 
