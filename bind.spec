@@ -23,6 +23,10 @@
 %if %{SDB}
 %global        chroot_sdb_prefix %{bind_dir}/chroot_sdb
 %endif
+# libisc-nosym requires to be linked with unresolved symbols
+# When libisc-nosym linking is fixed, it can be defined to 1
+# Visit https://bugzilla.redhat.com/show_bug.cgi?id=1540300
+%undefine _strict_symbol_defs_build
 #
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
@@ -1193,6 +1197,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %changelog
 * Tue Jan 30 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-6.P1
 - Remove ldconfig calls where possible
+- Note -z defs cannot be enabled until more work
 
 * Tue Jan 16 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-5.P1
 - Fix CVE-2017-3145, rebase to 9.11.2-P1
