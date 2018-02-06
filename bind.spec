@@ -108,6 +108,7 @@ Patch150:bind-9.11-kyua-portfix.patch
 # [ISC-Bugs #46281] commit 583e355951c73f5cdae3a161be9753701abaf553 ISC 4775
 # [ISC-Bugs #46333] commit 66258ca349b7398062e684337b19c5ce76701037 ISC 4776
 Patch151:bind-9.11-kyua-ht_test.patch
+Patch152:bind-9.11-kyua-unit-oot.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -141,13 +142,14 @@ BuildRequires:  systemd
 # needed for %%{__python3} macro
 BuildRequires:  python3-devel
 BuildRequires:  python3-ply
+BuildRequires:  findutils
 %if %{SDB}
 BuildRequires:  openldap-devel, postgresql-devel, sqlite-devel, mariadb-connector-c-devel
 BuildRequires:  libdb-devel
 %endif
 %if %{unittest}
 # make unit dependencies
-BuildRequires:  libatf-c-devel kyua-cli softhsm findutils
+BuildRequires:  libatf-c-devel kyua-cli softhsm
 %endif
 %if %{systemtest}
 # bin/tests/system dependencies
@@ -453,6 +455,7 @@ are used for building ISC DHCP.
 %patch148 -p1 -b .kyua-unit
 %patch150 -p1 -b .kyua-portfix
 %patch151 -p1 -b .kyua-ht_test
+%patch152 -p1 -b .kyua-unit-oot
 
 %if %{PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -506,6 +509,19 @@ done
 %build
 ## We use out of tree configure/build for export libs
 %define _configure "../configure"
+
+# normal and pkcs11 unit tests
+%define unit_prepare_build() \
+  cp -uv Kyuafile Atffile "%{1}/" \
+  find lib -name 'K*.key' -exec cp -uv '{}' "%{1}/{}" ';' \
+  find lib -name 'Kyuafile' -exec cp -uv '{}' "%{1}/{}" ';' \
+  find lib -name 'Atffile' -exec cp -uv '{}' "%{1}/{}" ';' \
+  find lib -name 'testdata' -type d -exec cp -Tav '{}' "%{1}/{}" ';' \
+
+%define systemtest_prepare_build() \
+  cp -Tuav bin/tests "%{1}/bin/tests/" \
+  cp -uv version "%{1}" \
+
 
 export CFLAGS="$CFLAGS $RPM_OPT_FLAGS"
 export CPPFLAGS="$CPPFLAGS -DDIG_SIGCHASE"
@@ -591,19 +607,8 @@ popd
 %endif
 popd # build
 
-%if %{unittest}
-  # normal and pkcs11 unit tests
-%define unit_prepare_build() \
-  cp -uv Kyuafile Atffile "%{1}/" \
-  cp -uv lib/dns/tests/K*.key "%{1}/lib/dns/tests/" \
-  find lib -name 'Kyuafile' -exec cp -uv '{}' "%{1}/{}" ';' \
-  find lib -name 'Atffile' -exec cp -uv '{}' "%{1}/{}" ';' \
-  find lib -name 'testdata' -type d -exec cp -Tav '{}' "%{1}/{}" ';' \
-  cp -Tuav bin/tests "%{1}/bin/tests/" \
-  cp -uv version "%{1}" \
-
-  %unit_prepare_build build
-%endif
+%unit_prepare_build build
+%systemtest_prepare_build build
 
 %if %{with_export_libs}
 ## Create export libs ##
@@ -653,10 +658,9 @@ done;
 make %{?_smp_mflags}
 popd
 
-%if %{unittest}
-  # export library unit tests
-  %unit_prepare_build export-libs
-%endif
+# export library unit tests
+%unit_prepare_build export-libs
+
 ## End of export libs
 %endif
 
