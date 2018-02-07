@@ -142,7 +142,7 @@ BuildRequires:  systemd
 # needed for %%{__python3} macro
 BuildRequires:  python3-devel
 BuildRequires:  python3-ply
-BuildRequires:  findutils
+BuildRequires:  findutils sed
 %if %{SDB}
 BuildRequires:  openldap-devel, postgresql-devel, sqlite-devel, mariadb-connector-c-devel
 BuildRequires:  libdb-devel
@@ -653,6 +653,9 @@ lib/Makefile
 for lib in %{bind_export_libs}
 do
         find .  -name Makefile -exec sed  "s/lib${lib}\./lib${lib}-export\./g" -i {} \;
+	sed -e "s/-l${lib}\([^[:alpha:]]\)/-l${lib}-export\1/g" \
+	    -e "s/lib${lib}\./lib${lib}-export\./g" \
+	    -i isc-config.sh
 done;
 %{__patch} -p2 -b --suffix .export-isc-config < %{PATCH135}
 make %{?_smp_mflags}
@@ -660,6 +663,9 @@ popd
 
 # export library unit tests
 %unit_prepare_build export-libs
+# Do not try pkcs11 in export libs
+sed -e '/^\s*include(.*-pkcs11/ d' -e '/^\s*include(.*lwres/ d' \
+	-i export-libs/lib/Kyuafile
 
 ## End of export libs
 %endif
