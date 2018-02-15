@@ -55,11 +55,11 @@ index 2ecf8b0..38bf342 100644
  clean distclean::
  	rm -f ${TARGETS}
 diff --git a/lib/isc/tests/Makefile.in b/lib/isc/tests/Makefile.in
-index 500e853..d630fbb 100644
+index 20c7e25..f7fa538 100644
 --- a/lib/isc/tests/Makefile.in
 +++ b/lib/isc/tests/Makefile.in
-@@ -148,7 +148,7 @@ netaddr_test@EXEEXT@: netaddr_test.@O@ ${ISCDEPLIBS}
- 			netaddr_test.@O@ ${ISCLIBS} ${LIBS}
+@@ -159,7 +159,7 @@ time_test@EXEEXT@: time_test.@O@ ${ISCDEPLIBS}
+ 			time_test.@O@ ${ISCLIBS} ${LIBS}
  
  unit::
 -	sh ${top_srcdir}/unit/unittest.sh

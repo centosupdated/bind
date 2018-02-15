@@ -1,6 +1,7 @@
-diff -up bind-9.10.1b1/contrib/dlz/config.dlz.in.64bit bind-9.10.1b1/contrib/dlz/config.dlz.in
---- bind-9.10.1b1/contrib/dlz/config.dlz.in.64bit	2014-06-23 06:47:35.000000000 +0200
-+++ bind-9.10.1b1/contrib/dlz/config.dlz.in	2014-07-29 15:29:06.956527598 +0200
+diff --git a/contrib/dlz/config.dlz.in b/contrib/dlz/config.dlz.in
+index 5d65a85..2677b26 100644
+--- a/contrib/dlz/config.dlz.in
++++ b/contrib/dlz/config.dlz.in
 @@ -17,6 +17,13 @@
  #
  dlzdir='${DLZ_DRIVER_DIR}'
@@ -15,19 +16,66 @@ diff -up bind-9.10.1b1/contrib/dlz/config.dlz.in.64bit bind-9.10.1b1/contrib/dlz
  #
  # Private autoconf macro to simplify configuring drivers:
  #
-@@ -140,9 +147,9 @@ then
- 		then
- 			use_dlz_mysql=$d
- 			mysql_include=$d/include/mysql
--			if test -d $d/lib/mysql
-+			if test -d $d/${target_lib}/mysql
+@@ -152,23 +159,11 @@ then
  			then
+ 				use_dlz_mysql=$d
+ 				mysql_include=$d/include/mysql
+-			if test -d $d/lib/mysql
+-				then
 -				mysql_lib=$d/lib/mysql
-+				mysql_lib=$d/${target_lib}/mysql
- 			else
- 				mysql_lib=$d/lib
+-				else
+-					mysql_lib=$d/lib
+-				fi
+ 				break
+ 			elif test -f $d/include/mysql.h
+ 			then
+ 				use_dlz_mysql=$d
+ 				mysql_include=$d/include
+-				if test -d $d/lib/mysql
+-				then
+-					mysql_lib=$d/lib/mysql
+-				else
+-					mysql_lib=$d/lib
+-				fi
+ 				break
  			fi
-@@ -288,9 +295,9 @@ case "$use_dlz_bdb" in
+ 		done
+@@ -179,21 +174,9 @@ then
+ 	if test -f $d/include/mysql/mysql.h
+ 	then
+ 		mysql_include=$d/include/mysql
+-		if test -d $d/lib/mysql
+-		then
+-			mysql_lib=$d/lib/mysql
+-		else
+-			mysql_lib=$d/lib
+-		fi
+ 	elif test -f $d/include/mysql.h
+ 	then
+ 		mysql_include=$d/include
+-		if test -d $d/lib/mysql
+-		then
+-			mysql_lib=$d/lib/mysql
+-		else
+-			mysql_lib=$d/lib
+-		fi
+ 	fi
+ fi
+ 
+@@ -217,6 +200,12 @@ case "$use_dlz_mysql" in
+ [using mysql with libs ${mysql_lib} and includes ${mysql_include}])
+ 		;;
+ 	*)
++		if test -d $use_dlz_mysql/${target_lib}/mysql
++		then
++			mysql_lib=$use_dlz_mysql/${target_lib}/mysql
++		else
++			mysql_lib=$use_dlz_mysql/${target_lib}
++		fi
+ 		DLZ_ADD_DRIVER(MYSQL, dlz_mysql_driver,
+ 				[-I${mysql_include}],
+ 				[-L${mysql_lib} -lmysqlclient -lz -lcrypt -lm])
+@@ -310,9 +299,9 @@ case "$use_dlz_bdb" in
  					then
  						break
  					fi
@@ -39,7 +87,7 @@ diff -up bind-9.10.1b1/contrib/dlz/config.dlz.in.64bit bind-9.10.1b1/contrib/dlz
  					break
  				fi
  			done
-@@ -390,7 +397,7 @@ case "$use_dlz_ldap" in
+@@ -414,7 +403,7 @@ case "$use_dlz_ldap" in
  	*)
  		DLZ_ADD_DRIVER(LDAP, dlz_ldap_driver,
  				[-I$use_dlz_ldap/include],
@@ -48,7 +96,7 @@ diff -up bind-9.10.1b1/contrib/dlz/config.dlz.in.64bit bind-9.10.1b1/contrib/dlz
  
  		AC_MSG_RESULT(
  [using LDAP from $use_dlz_ldap/lib and $use_dlz_ldap/include])
-@@ -425,11 +432,11 @@ then
+@@ -450,11 +439,11 @@ then
  		odbcdirs="/usr /usr/local /usr/pkg"
  		for d in $odbcdirs
  		do

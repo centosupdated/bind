@@ -2,8 +2,8 @@
 # Red Hat BIND package .spec file
 #
 
-%global PATCHVER P1
-#%%global PREVER rc1
+#%%global PATCHVER P1
+%global PREVER b1
 %global BINDVERSION %{version}%{?PREVER}%{?PATCHVER:-%{PATCHVER}}
 
 
@@ -37,8 +37,8 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.11.2
-Release:  11%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.11.3
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -94,19 +94,9 @@ Patch136:bind-9.10-dist-native-pkcs11.patch
 # introduced by https://source.isc.org/cgi-bin/gitweb.cgi?p=bind9.git;a=commit;h=fc9f0ac5778f78003a7acc957a23711811fec122
 Patch137:bind-9.10-use-of-strlcat.patch
 Patch140:bind-9.11-rh1410433.patch
-Patch142:bind-9.11-dlz-mysql.patch
-Patch143:bind-9.11-dlz-mysql-modules.patch
-Patch144:bind-9.11-rh1484451.patch
 Patch145:bind-9.11-rh1205168.patch
-Patch146:bind-9.11-rh1500017.patch
 # [ISC-Bugs #46853] commit cb616c6d5c2ece1fac37fa6e0bca2b53d4043098 ISC 4851
-Patch148:bind-9.11-kyua-unit.patch
 Patch149:bind-9.11-kyua-pkcs11.patch
-Patch150:bind-9.11-kyua-portfix.patch
-# [ISC-Bugs #46107] commit 73074e954a1f751c561728d08176b6849e843a2e ISC 4740
-# [ISC-Bugs #46281] commit 583e355951c73f5cdae3a161be9753701abaf553 ISC 4775
-# [ISC-Bugs #46333] commit 66258ca349b7398062e684337b19c5ce76701037 ISC 4776
-Patch151:bind-9.11-kyua-ht_test.patch
 Patch152:bind-9.11-kyua-unit-oot.patch
 Patch153:bind-9.11-export-suffix.patch
 
@@ -447,14 +437,7 @@ are used for building ISC DHCP.
 %patch130 -p1 -b .libdb
 %patch131 -p1 -b .multlib-conflict
 %patch140 -p1 -b .rh1410433
-%patch142 -p1 -b .mysql_config
-%patch143 -p1 -b .mysql_modules
-%patch144 -p1 -b .rh1484451
 %patch145 -p1 -b .rh1205168
-%patch146 -p1 -b .rh1500017
-%patch148 -p1 -b .kyua-unit
-%patch150 -p1 -b .kyua-portfix
-%patch151 -p1 -b .kyua-ht_test
 %patch152 -p1 -b .kyua-unit-oot
 %patch153 -p1 -b .export_suffix
 
@@ -1151,9 +1134,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 %files libs-lite
 %defattr(-,root,root,-)
-%{_libdir}/libdns.so.169*
+%{_libdir}/libdns.so.1100*
 %{_libdir}/libirs.so.160*
-%{_libdir}/libisc.so.166*
+%{_libdir}/libisc.so.169*
 %{_libdir}/libisccfg.so.160*
 
 %files license
@@ -1323,8 +1306,8 @@ rm -rf ${RPM_BUILD_ROOT}
 
 %files pkcs11-libs
 %defattr(-,root,root,-)
-%{_libdir}/libdns-pkcs11.so.169*
-%{_libdir}/libisc-pkcs11.so.166*
+%{_libdir}/libdns-pkcs11.so.1100*
+%{_libdir}/libisc-pkcs11.so.169*
 
 %files pkcs11-devel
 %defattr(-,root,root,-)
@@ -1373,9 +1356,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %files export-libs
 %defattr(-,root,root,-)
 %dir %{_libdir}/%{_export_dir}
-%{_libdir}/%{_export_dir}/libdns-export.so.169*
+%{_libdir}/%{_export_dir}/libdns-export.so.1100*
 %{_libdir}/%{_export_dir}/libirs-export.so.160*
-%{_libdir}/%{_export_dir}/libisc-export.so.166*
+%{_libdir}/%{_export_dir}/libisc-export.so.169*
 %{_libdir}/%{_export_dir}/libisccfg-export.so.160*
 %config(noreplace) %{_sysconfdir}/ld.so.conf.d/%{name}-export-%{_arch}.conf
 
@@ -1401,6 +1384,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
+* Thu Feb 15 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-1.b1
+- Rebase to 9.11.3b1
+
 * Wed Feb 07 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.2-11.P1
 - Use versioned provides
 - Fix starting of unit tests
