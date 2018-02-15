@@ -564,8 +564,8 @@ cp -rv doc/* ../doc/
 # Regenerate dig.1 manpage
 pushd bin/dig
 make man
-        popd
-        pushd bin/python
+popd
+pushd bin/python
 make man
 popd
 
