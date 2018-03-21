@@ -1,5 +1,5 @@
 diff --git a/Makefile.in b/Makefile.in
-index b2681ed..c6e14a4 100644
+index e1b2ff3..ff82f29 100644
 --- a/Makefile.in
 +++ b/Makefile.in
 @@ -7,6 +7,7 @@
@@ -20,8 +20,8 @@ index b2681ed..c6e14a4 100644
  	exit $$status
  
  README: README.md
-@@ -102,6 +104,6 @@ OPTIONS: OPTIONS.md
- 		${W3M} -dump -cols 75 -O ascii -T text/html > $@
+@@ -110,6 +112,6 @@ CONTRIBUTING: CONTRIBUTING.md
+ 		sed -e '$${/^$$/d;}' > $@
  
  unit::
 -	sh ${top_srcdir}/unit/unittest.sh
