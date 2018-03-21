@@ -109,8 +109,8 @@ Patch135:bind-9.11-export-isc-config.patch
 # needs inpection
 Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
 
-# [ISC-Bugs #36101] IDN support in host/dig/nslookup using GNU libidn(2)
-Patch73: bind-99-libidn.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1098783
+Patch73: bind-9.11-libidn2.patch
 
 
 Requires(post):   systemd
@@ -1357,6 +1357,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %changelog
 * Wed Mar 21 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-4
 - Rebase to 9.11.3
+- Add dig support for libidn2 (#1098783)
 
 * Wed Mar 21 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-3.b1
 - Fix build with disabled unittest
