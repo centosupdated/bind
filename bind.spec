@@ -111,6 +111,8 @@ Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
 
 # https://bugzilla.redhat.com/show_bug.cgi?id=1098783
 Patch73: bind-9.11-libidn2.patch
+# make +noidnout default
+Patch74: bind-9.11-libidn2-noout.patch
 
 
 Requires(post):   systemd
@@ -411,6 +413,7 @@ are used for building ISC DHCP.
 %patch72 -p1 -b .64bit
 %endif
 %patch73 -p1 -b .libidn
+%patch74 -p1 -b .idn-noout
 %patch102 -p1 -b .rh452060
 %patch106 -p0 -b .rh490837
 %patch109 -p1 -b .rh478718
@@ -1360,6 +1363,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %changelog
 * Tue Apr 03 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-5
 - Enable libidn2 support (#1098783)
+- Make +noidnout default
 - Compile export libs without GSSAPI
 
 * Wed Mar 21 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-4
