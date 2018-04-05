@@ -39,7 +39,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.3
-Release:  5%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  6%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -113,6 +113,8 @@ Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
 Patch73: bind-9.11-libidn2.patch
 # make +noidnout default
 Patch74: bind-9.11-libidn2-noout.patch
+# link libidn2 only to utils
+Patch75: bind-9.11-libidn2-exportfix.patch
 
 
 Requires(post):   systemd
@@ -414,6 +416,7 @@ are used for building ISC DHCP.
 %endif
 %patch73 -p1 -b .libidn
 %patch74 -p1 -b .idn-noout
+%patch75 -p1 -b .idn-noexport
 %patch102 -p1 -b .rh452060
 %patch106 -p0 -b .rh490837
 %patch109 -p1 -b .rh478718
@@ -1361,6 +1364,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Thu Apr 05 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-6
+- Do not link libidn2 to all libraries (#1098783)
+
 * Tue Apr 03 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-5
 - Enable libidn2 support (#1098783)
 - Make +noidnout default
