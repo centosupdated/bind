@@ -19,6 +19,11 @@
 %bcond_with    LMDB
 %bcond_with    DLZ
 %bcond_without EXPORT_LIBS
+%if 0%{?fedora} >= 17
+%bcond_without KYUA
+%else
+%bcond_with    KYUA
+%endif
 
 %{?!bind_uid:  %global bind_uid  25}
 %{?!bind_gid:  %global bind_gid  25}
@@ -39,7 +44,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.3
-Release:  6%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  7%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -140,7 +145,7 @@ BuildRequires:  findutils sed
 BuildRequires:  openldap-devel, postgresql-devel, sqlite-devel, mariadb-connector-c-devel
 BuildRequires:  libdb-devel
 %endif
-%if %{with UNITTEST}
+%if %{with KYUA}
 # make unit dependencies
 BuildRequires:  libatf-c-devel kyua-cli
 %endif
@@ -494,6 +499,13 @@ done
   cp -Tuav bin/tests "%{1}/bin/tests/" \
   cp -uv version "%{1}" \
 
+%if %{with KYUA}
+# Use system installed libatf-c library with kyua tool
+ATF_PATH=/usr
+%else
+# Use bundled atf library with atf-run
+ATF_PATH=yes
+%endif
 
 export CFLAGS="$CFLAGS $RPM_OPT_FLAGS"
 export CPPFLAGS="$CPPFLAGS -DDIG_SIGCHASE"
@@ -545,7 +557,7 @@ export LIBDIR_SUFFIX
   --with-lmdb=no \
 %endif
 %if %{with UNITTEST}
-  --with-atf=/usr \
+  --with-atf=${ATF_PATH} \
 %endif
   --enable-fixed-rrset \
   --with-docbook-xsl=%{_datadir}/sgml/docbook/xsl-stylesheets \
@@ -567,6 +579,16 @@ popd
 pushd bin/python
 make man
 popd
+
+%if ! %{with KYUA}
+# Do not build atf again for export libs
+ATF_PATH="`pwd`/unit/atf"
+
+# Atf libs are built. Prevent their installation
+sed -i -e \
+'/^SUBDIRS =/s/atf-src//i' \
+unit/Makefile
+%endif
 
 %if %{with DLZ}
   pushd contrib/dlz
@@ -605,7 +627,7 @@ export LIBDIR_SUFFIX
         --disable-isc-spnego \
 %endif
 %if %{with UNITTEST}
-        --with-atf=/usr \
+        --with-atf=${ATF_PATH} \
 %endif
         --enable-fixed-rrset \
         --disable-rpz-nsip \
@@ -629,6 +651,10 @@ sed -i -e \
 "/^SUBDIRS =/s/.*/SUBDIRS = %{bind_export_libs}/i" \
 lib/Makefile
 
+sed -i -e \
+'/^SUBDIRS =/s/atf-src//i' \
+unit/Makefile
+
 for lib in %{bind_export_libs}
 do
         find .  -name Makefile -exec sed  "s/lib${lib}\./lib${lib}-export\./g" -i {} \;
@@ -642,9 +668,11 @@ popd
 
 # export library unit tests
 %unit_prepare_build export-libs
-# Do not try pkcs11 in export libs
+# Do not try pkcs11 and lwres in export libs
 sed -e '/^\s*include(.*-pkcs11/ d' -e '/^\s*include(.*lwres/ d' \
         -i export-libs/lib/Kyuafile
+sed -e '/^tp:.*-pkcs11/ d' -e '/^tp:\s*lwres/ d' \
+        -i export-libs/lib/Atffile
 
 ## End of export libs
 %endif
@@ -1364,6 +1392,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Mon Apr 09 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-7
+- Run tests also without kyua
+
 * Thu Apr 05 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-6
 - Do not link libidn2 to all libraries (#1098783)
 - Update named.ca

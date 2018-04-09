@@ -1,4 +1,4 @@
-From 55f9cce403c6aa66218fe50073419f20632de0ce Mon Sep 17 00:00:00 2001
+From d0433a314534e104f52acf2a0a96a68dd84305ae Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Petr=20Men=C5=A1=C3=ADk?= <pemensik@redhat.com>
 Date: Tue, 2 Jan 2018 18:13:07 +0100
 Subject: [PATCH] Fix pkcs11 variants atf tests
@@ -8,18 +8,19 @@ Add dns-pkcs11 tests Makefile to configure
 Add pkcs11 Kyuafile, fix dh_test to pass in pkcs11 mode
 ---
  configure.in                     |  1 +
+ lib/Atffile                      |  2 ++
  lib/Kyuafile                     |  2 ++
  lib/dns-pkcs11/tests/Makefile.in | 10 +++++-----
  lib/dns-pkcs11/tests/dh_test.c   |  3 ++-
  lib/isc-pkcs11/tests/Makefile.in |  6 +++---
  lib/isc-pkcs11/tests/hash_test.c | 32 +++++++++++++++++++++++++-------
- 6 files changed, 38 insertions(+), 16 deletions(-)
+ 7 files changed, 40 insertions(+), 16 deletions(-)
 
 diff --git a/configure.in b/configure.in
-index 0940743..692373e 100644
+index 67b3aab..4767eeb 100644
 --- a/configure.in
 +++ b/configure.in
-@@ -5252,6 +5252,7 @@ AC_CONFIG_FILES([
+@@ -5579,6 +5579,7 @@ AC_CONFIG_FILES([
  	lib/dns-pkcs11/include/Makefile
  	lib/dns-pkcs11/include/dns/Makefile
  	lib/dns-pkcs11/include/dst/Makefile
@@ -27,6 +28,20 @@ index 0940743..692373e 100644
  	lib/irs/Makefile
  	lib/irs/include/Makefile
  	lib/irs/include/irs/Makefile
+diff --git a/lib/Atffile b/lib/Atffile
+index 93bbb01..4db3dce 100644
+--- a/lib/Atffile
++++ b/lib/Atffile
+@@ -3,7 +3,9 @@ Content-Type: application/X-atf-atffile; version="1"
+ prop: test-suite = bind9
+ 
+ tp: dns
++tp: dns-pkcs11
+ tp: irs
+ tp: isc
++tp: isc-pkcs11
+ tp: isccfg
+ tp: lwres
 diff --git a/lib/Kyuafile b/lib/Kyuafile
 index ff9fc56..eaaf0dc 100644
 --- a/lib/Kyuafile
@@ -42,7 +57,7 @@ index ff9fc56..eaaf0dc 100644
  include('isccfg/Kyuafile')
  include('lwres/Kyuafile')
 diff --git a/lib/dns-pkcs11/tests/Makefile.in b/lib/dns-pkcs11/tests/Makefile.in
-index c7fd4ed..7b25d8c 100644
+index 2a6571b..f25a784 100644
 --- a/lib/dns-pkcs11/tests/Makefile.in
 +++ b/lib/dns-pkcs11/tests/Makefile.in
 @@ -20,12 +20,12 @@ VERSION=@BIND9_VERSION@
@@ -78,7 +93,7 @@ index 036d27a..eb6554f 100644
  	dst_key_free(&key);
  	dns_test_end();
 diff --git a/lib/isc-pkcs11/tests/Makefile.in b/lib/isc-pkcs11/tests/Makefile.in
-index 500e853..8b02f03 100644
+index f7fa538..818dae4 100644
 --- a/lib/isc-pkcs11/tests/Makefile.in
 +++ b/lib/isc-pkcs11/tests/Makefile.in
 @@ -17,10 +17,10 @@ VERSION=@BIND9_VERSION@
@@ -96,10 +111,10 @@ index 500e853..8b02f03 100644
  LIBS =		@LIBS@ @ATFLIBS@
  
 diff --git a/lib/isc-pkcs11/tests/hash_test.c b/lib/isc-pkcs11/tests/hash_test.c
-index 0c287e8..bd56d4d 100644
+index 5b8a374..c1891c2 100644
 --- a/lib/isc-pkcs11/tests/hash_test.c
 +++ b/lib/isc-pkcs11/tests/hash_test.c
-@@ -78,7 +78,7 @@ typedef struct hash_testcase {
+@@ -74,7 +74,7 @@ typedef struct hash_testcase {
  
  typedef struct hash_test_key {
  	const char *key;
@@ -108,7 +123,7 @@ index 0c287e8..bd56d4d 100644
  } hash_test_key_t;
  
  /* non-hmac tests */
-@@ -961,8 +961,11 @@ ATF_TC_BODY(isc_hmacsha1, tc) {
+@@ -957,8 +957,11 @@ ATF_TC_BODY(isc_hmacsha1, tc) {
  	hash_test_key_t *test_key = test_keys;
  
  	while (testcase->input != NULL && testcase->result != NULL) {
@@ -121,7 +136,7 @@ index 0c287e8..bd56d4d 100644
  		isc_hmacsha1_update(&hmacsha1,
  				    (const isc_uint8_t *) testcase->input,
  				    testcase->input_len);
-@@ -1124,8 +1127,11 @@ ATF_TC_BODY(isc_hmacsha224, tc) {
+@@ -1120,8 +1123,11 @@ ATF_TC_BODY(isc_hmacsha224, tc) {
  	hash_test_key_t *test_key = test_keys;
  
  	while (testcase->input != NULL && testcase->result != NULL) {
@@ -134,7 +149,7 @@ index 0c287e8..bd56d4d 100644
  		isc_hmacsha224_update(&hmacsha224,
  				      (const isc_uint8_t *) testcase->input,
  				      testcase->input_len);
-@@ -1287,8 +1293,11 @@ ATF_TC_BODY(isc_hmacsha256, tc) {
+@@ -1283,8 +1289,11 @@ ATF_TC_BODY(isc_hmacsha256, tc) {
  	hash_test_key_t *test_key = test_keys;
  
  	while (testcase->input != NULL && testcase->result != NULL) {
@@ -147,7 +162,7 @@ index 0c287e8..bd56d4d 100644
  		isc_hmacsha256_update(&hmacsha256,
  				      (const isc_uint8_t *) testcase->input,
  				      testcase->input_len);
-@@ -1456,8 +1465,11 @@ ATF_TC_BODY(isc_hmacsha384, tc) {
+@@ -1452,8 +1461,11 @@ ATF_TC_BODY(isc_hmacsha384, tc) {
  	hash_test_key_t *test_key = test_keys;
  
  	while (testcase->input != NULL && testcase->result != NULL) {
@@ -160,7 +175,7 @@ index 0c287e8..bd56d4d 100644
  		isc_hmacsha384_update(&hmacsha384,
  				      (const isc_uint8_t *) testcase->input,
  				      testcase->input_len);
-@@ -1625,8 +1637,11 @@ ATF_TC_BODY(isc_hmacsha512, tc) {
+@@ -1621,8 +1633,11 @@ ATF_TC_BODY(isc_hmacsha512, tc) {
  	hash_test_key_t *test_key = test_keys;
  
  	while (testcase->input != NULL && testcase->result != NULL) {
@@ -173,7 +188,7 @@ index 0c287e8..bd56d4d 100644
  		isc_hmacsha512_update(&hmacsha512,
  				      (const isc_uint8_t *) testcase->input,
  				      testcase->input_len);
-@@ -1769,8 +1784,11 @@ ATF_TC_BODY(isc_hmacmd5, tc) {
+@@ -1765,8 +1780,11 @@ ATF_TC_BODY(isc_hmacmd5, tc) {
  	hash_test_key_t *test_key = test_keys;
  
  	while (testcase->input != NULL && testcase->result != NULL) {
