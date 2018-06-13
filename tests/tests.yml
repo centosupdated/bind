@@ -2,12 +2,11 @@
 # This first play always runs on the local staging system
 - hosts: localhost
   roles:
-  - role: standard-test-rhts
-    use_beakerlib_libraries: yes
+  - role: standard-test-beakerlib
     tags:
     - classic
     tests:
-    - Master-server-not-chrooted 
+    - Master-server-not-chrooted
     required_packages:
     - bind
     - bind-chroot
