@@ -1,23 +1,23 @@
 diff --git a/bin/Makefile.in b/bin/Makefile.in
-index 7d21984..015ff45 100644
+index ce7a2da..4e6a824 100644
 --- a/bin/Makefile.in
 +++ b/bin/Makefile.in
-@@ -10,8 +10,8 @@ srcdir =	@srcdir@
+@@ -11,8 +11,8 @@ srcdir =	@srcdir@
  VPATH =		@srcdir@
  top_srcdir =	@top_srcdir@
  
--SUBDIRS =	named named-pkcs11 rndc dig delv dnssec dnssec-pkcs11 tools tests nsupdate \
--		check confgen @NZD_TOOLS@ @PYTHON_TOOLS@ @PKCS11_TOOLS@
-+SUBDIRS =	named named-sdb named-pkcs11 rndc dig delv dnssec dnssec-pkcs11 tools tests nsupdate \
-+		check confgen @NZD_TOOLS@ @PYTHON_TOOLS@ @PKCS11_TOOLS@ sdb_tools
+-SUBDIRS =	named named-pkcs11 rndc dig delv dnssec dnssec-pkcs11 tools nsupdate \
+-		check confgen @NZD_TOOLS@ @PYTHON_TOOLS@ @PKCS11_TOOLS@ tests
++SUBDIRS =	named named-sdb named-pkcs11 rndc dig delv dnssec dnssec-pkcs11 tools nsupdate \
++		check confgen @NZD_TOOLS@ @PYTHON_TOOLS@ @PKCS11_TOOLS@ sdb_tools tests
  TARGETS =
  
  @BIND9_MAKE_RULES@
 diff --git a/bin/named-sdb/Makefile.in b/bin/named-sdb/Makefile.in
-index f217965..b79d6fe 100644
+index b7493c5..93f9a33 100644
 --- a/bin/named-sdb/Makefile.in
 +++ b/bin/named-sdb/Makefile.in
-@@ -27,10 +27,10 @@ VERSION=@BIND9_VERSION@
+@@ -30,10 +30,10 @@ VERSION=@BIND9_VERSION@
  #
  # Add database drivers here.
  #
@@ -31,7 +31,7 @@ index f217965..b79d6fe 100644
  
  DLZ_DRIVER_DIR =	${top_srcdir}/contrib/dlz/drivers
  
-@@ -76,7 +76,7 @@ NOSYMLIBS =	${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
+@@ -79,7 +79,7 @@ NOSYMLIBS =	${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
  
  SUBDIRS =	unix
  
@@ -40,7 +40,7 @@ index f217965..b79d6fe 100644
  
  GEOIPLINKOBJS = geoip.@O@
  
-@@ -143,7 +143,7 @@ server.@O@: server.c
+@@ -146,7 +146,7 @@ server.@O@: server.c
  		-DPRODUCT=\"${PRODUCT}\" \
  		-DVERSION=\"${VERSION}\" -c ${srcdir}/server.c
  
@@ -49,7 +49,7 @@ index f217965..b79d6fe 100644
  	export MAKE_SYMTABLE="yes"; \
  	export BASEOBJS="${OBJS} ${UOBJS}"; \
  	${FINALBUILDCMD}
-@@ -170,22 +170,12 @@ statschannel.@O@: bind9.xsl.h
+@@ -173,22 +173,12 @@ statschannel.@O@: bind9.xsl.h
  
  installdirs:
  	$(SHELL) ${top_srcdir}/mkinstalldirs ${DESTDIR}${sbindir}
@@ -76,10 +76,10 @@ index f217965..b79d6fe 100644
  @DLZ_DRIVER_RULES@
  
 diff --git a/bin/named-sdb/main.c b/bin/named-sdb/main.c
-index 64ee3ce..218d9b0 100644
+index 1227ea9..febbdf5 100644
 --- a/bin/named-sdb/main.c
 +++ b/bin/named-sdb/main.c
-@@ -88,6 +88,10 @@
+@@ -91,6 +91,10 @@
   * Include header files for database drivers here.
   */
  /* #include "xxdb.h" */
@@ -90,7 +90,7 @@ index 64ee3ce..218d9b0 100644
  
  #ifdef CONTRIB_DLZ
  /*
-@@ -1060,6 +1064,11 @@ setup(void) {
+@@ -1061,6 +1065,11 @@ setup(void) {
  		ns_main_earlyfatal("isc_app_start() failed: %s",
  				   isc_result_totext(result));
  
@@ -102,7 +102,7 @@ index 64ee3ce..218d9b0 100644
  	isc_log_write(ns_g_lctx, NS_LOGCATEGORY_GENERAL, NS_LOGMODULE_MAIN,
  		      ISC_LOG_NOTICE, "starting %s %s%s%s <id:%s>",
  		      ns_g_product, ns_g_version,
-@@ -1181,6 +1190,75 @@ setup(void) {
+@@ -1182,6 +1191,75 @@ setup(void) {
  				   isc_result_totext(result));
  #endif
  
@@ -178,7 +178,7 @@ index 64ee3ce..218d9b0 100644
  	ns_server_create(ns_g_mctx, &ns_g_server);
  
  #ifdef HAVE_LIBSECCOMP
-@@ -1223,6 +1301,11 @@ cleanup(void) {
+@@ -1224,6 +1302,11 @@ cleanup(void) {
  
  	dns_name_destroy();
  
@@ -191,10 +191,10 @@ index 64ee3ce..218d9b0 100644
  		      ISC_LOG_NOTICE, "exiting");
  	ns_log_shutdown();
 diff --git a/bin/named/Makefile.in b/bin/named/Makefile.in
-index f217965..05b8699 100644
+index b7493c5..8231d24 100644
 --- a/bin/named/Makefile.in
 +++ b/bin/named/Makefile.in
-@@ -42,9 +42,9 @@ DLZDRIVER_LIBS =	@DLZ_DRIVER_LIBS@
+@@ -45,9 +45,9 @@ DLZDRIVER_LIBS =	@DLZ_DRIVER_LIBS@
  CINCLUDES =	-I${srcdir}/include -I${srcdir}/unix/include -I. \
  		${LWRES_INCLUDES} ${DNS_INCLUDES} ${BIND9_INCLUDES} \
  		${ISCCFG_INCLUDES} ${ISCCC_INCLUDES} ${ISC_INCLUDES} \
@@ -206,7 +206,7 @@ index f217965..05b8699 100644
  
  CWARNINGS =
  
-@@ -68,11 +68,11 @@ DEPLIBS =	${LWRESDEPLIBS} ${DNSDEPLIBS} ${BIND9DEPLIBS} \
+@@ -71,11 +71,11 @@ DEPLIBS =	${LWRESDEPLIBS} ${DNSDEPLIBS} ${BIND9DEPLIBS} \
  
  LIBS =		${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
  		${ISCCFGLIBS} ${ISCCCLIBS} ${ISCLIBS} \
@@ -220,7 +220,7 @@ index f217965..05b8699 100644
  
  SUBDIRS =	unix
  
-@@ -87,8 +87,7 @@ OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
+@@ -90,8 +90,7 @@ OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
  		tkeyconf.@O@ tsigconf.@O@ update.@O@ xfrout.@O@ \
  		zoneconf.@O@ \
  		lwaddr.@O@ lwresd.@O@ lwdclient.@O@ lwderror.@O@ lwdgabn.@O@ \
@@ -230,7 +230,7 @@ index f217965..05b8699 100644
  
  UOBJS =		unix/os.@O@ unix/dlz_dlopen_driver.@O@
  
-@@ -103,8 +102,7 @@ SRCS =		builtin.c client.c config.c control.c \
+@@ -106,8 +105,7 @@ SRCS =		builtin.c client.c config.c control.c \
  		tkeyconf.c tsigconf.c update.c xfrout.c \
  		zoneconf.c \
  		lwaddr.c lwresd.c lwdclient.c lwderror.c lwdgabn.c \
@@ -240,7 +240,7 @@ index f217965..05b8699 100644
  
  MANPAGES =	named.8 lwresd.8 named.conf.5
  
-@@ -187,7 +185,5 @@ uninstall::
+@@ -190,7 +188,5 @@ uninstall::
  	rm -f ${DESTDIR}${sbindir}/lwresd@EXEEXT@
  	${LIBTOOL_MODE_UNINSTALL} rm -f ${DESTDIR}${sbindir}/named@EXEEXT@
  
@@ -284,10 +284,10 @@ index c7e0868..95ab742 100644
 +	${LIBTOOL_MODE_INSTALL} ${INSTALL_PROGRAM} zone2sqlite@EXEEXT@ ${DESTDIR}${sbindir}
  	${INSTALL_DATA} ${srcdir}/zone2ldap.1 ${DESTDIR}${mandir}/man1/zone2ldap.1
 diff --git a/configure.in b/configure.in
-index 1a0cc5f..b59a549 100644
+index 62536a6..f571a4f 100644
 --- a/configure.in
 +++ b/configure.in
-@@ -5409,6 +5409,8 @@ AC_CONFIG_FILES([
+@@ -5445,6 +5445,8 @@ AC_CONFIG_FILES([
  	bin/named/unix/Makefile
  	bin/named-pkcs11/Makefile
  	bin/named-pkcs11/unix/Makefile
@@ -296,11 +296,11 @@ index 1a0cc5f..b59a549 100644
  	bin/nsupdate/Makefile
  	bin/pkcs11/Makefile
  	bin/python/Makefile
-@@ -5433,6 +5435,7 @@ AC_CONFIG_FILES([
+@@ -5469,6 +5471,7 @@ AC_CONFIG_FILES([
  	bin/python/isc/tests/dnskey_test.py
  	bin/python/isc/tests/policy_test.py
  	bin/rndc/Makefile
 +	bin/sdb_tools/Makefile
  	bin/tests/Makefile
- 	bin/tests/atomic/Makefile
- 	bin/tests/db/Makefile
+ 	bin/tests/headerdep_test.sh
+ 	bin/tests/optional/Makefile

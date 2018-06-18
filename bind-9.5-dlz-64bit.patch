@@ -1,5 +1,5 @@
 diff --git a/contrib/dlz/config.dlz.in b/contrib/dlz/config.dlz.in
-index 5d65a85..2677b26 100644
+index 47525af..eefe3c3 100644
 --- a/contrib/dlz/config.dlz.in
 +++ b/contrib/dlz/config.dlz.in
 @@ -17,6 +17,13 @@
@@ -16,66 +16,7 @@ index 5d65a85..2677b26 100644
  #
  # Private autoconf macro to simplify configuring drivers:
  #
-@@ -152,23 +159,11 @@ then
- 			then
- 				use_dlz_mysql=$d
- 				mysql_include=$d/include/mysql
--			if test -d $d/lib/mysql
--				then
--				mysql_lib=$d/lib/mysql
--				else
--					mysql_lib=$d/lib
--				fi
- 				break
- 			elif test -f $d/include/mysql.h
- 			then
- 				use_dlz_mysql=$d
- 				mysql_include=$d/include
--				if test -d $d/lib/mysql
--				then
--					mysql_lib=$d/lib/mysql
--				else
--					mysql_lib=$d/lib
--				fi
- 				break
- 			fi
- 		done
-@@ -179,21 +174,9 @@ then
- 	if test -f $d/include/mysql/mysql.h
- 	then
- 		mysql_include=$d/include/mysql
--		if test -d $d/lib/mysql
--		then
--			mysql_lib=$d/lib/mysql
--		else
--			mysql_lib=$d/lib
--		fi
- 	elif test -f $d/include/mysql.h
- 	then
- 		mysql_include=$d/include
--		if test -d $d/lib/mysql
--		then
--			mysql_lib=$d/lib/mysql
--		else
--			mysql_lib=$d/lib
--		fi
- 	fi
- fi
- 
-@@ -217,6 +200,12 @@ case "$use_dlz_mysql" in
- [using mysql with libs ${mysql_lib} and includes ${mysql_include}])
- 		;;
- 	*)
-+		if test -d $use_dlz_mysql/${target_lib}/mysql
-+		then
-+			mysql_lib=$use_dlz_mysql/${target_lib}/mysql
-+		else
-+			mysql_lib=$use_dlz_mysql/${target_lib}
-+		fi
- 		DLZ_ADD_DRIVER(MYSQL, dlz_mysql_driver,
- 				[-I${mysql_include}],
- 				[-L${mysql_lib} -lmysqlclient -lz -lcrypt -lm])
-@@ -310,9 +299,9 @@ case "$use_dlz_bdb" in
+@@ -292,9 +299,9 @@ case "$use_dlz_bdb" in
  					then
  						break
  					fi
@@ -87,7 +28,7 @@ index 5d65a85..2677b26 100644
  					break
  				fi
  			done
-@@ -414,7 +403,7 @@ case "$use_dlz_ldap" in
+@@ -396,7 +403,7 @@ case "$use_dlz_ldap" in
  	*)
  		DLZ_ADD_DRIVER(LDAP, dlz_ldap_driver,
  				[-I$use_dlz_ldap/include],
@@ -96,7 +37,7 @@ index 5d65a85..2677b26 100644
  
  		AC_MSG_RESULT(
  [using LDAP from $use_dlz_ldap/lib and $use_dlz_ldap/include])
-@@ -450,11 +439,11 @@ then
+@@ -432,11 +439,11 @@ then
  		odbcdirs="/usr /usr/local /usr/pkg"
  		for d in $odbcdirs
  		do

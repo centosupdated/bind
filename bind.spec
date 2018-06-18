@@ -3,7 +3,7 @@
 #
 
 #%%global PATCHVER P1
-#%%global PREVER b1
+#%%global PREVER rc1
 %global BINDVERSION %{version}%{?PREVER}%{?PATCHVER:-%{PATCHVER}}
 
 # bcond_without is built by default, unless --without X is passed
@@ -41,11 +41,18 @@
 # Visit https://bugzilla.redhat.com/show_bug.cgi?id=1540300
 %undefine _strict_symbol_defs_build
 #
+
+# lib*.so.X versions of selected libraries
+%global sover_dns 1102
+%global sover_isc 169
+%global sover_irs 160
+%global sover_isccfg 160
+
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.11.3
-Release:  15%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.11.4
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -102,9 +109,7 @@ Patch140:bind-9.11-rh1410433.patch
 Patch145:bind-9.11-rh1205168.patch
 # [ISC-Bugs #46853] commit cb616c6d5c2ece1fac37fa6e0bca2b53d4043098 ISC 4851
 Patch149:bind-9.11-kyua-pkcs11.patch
-Patch152:bind-9.11-kyua-unit-oot.patch
 Patch153:bind-9.11-export-suffix.patch
-Patch154:bind-9.11-CVE-2018-5738.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -116,12 +121,8 @@ Patch135:bind-9.11-export-isc-config.patch
 # needs inpection
 Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
 
-# https://bugzilla.redhat.com/show_bug.cgi?id=1098783
-Patch73: bind-9.11-libidn2.patch
 # make +noidnout default
 Patch74: bind-9.11-libidn2-noout.patch
-# link libidn2 only to utils
-Patch75: bind-9.11-libidn2-exportfix.patch
 
 
 Requires(post):   systemd
@@ -157,7 +158,7 @@ BuildRequires:  libdb-devel
 %endif
 %if %{with KYUA}
 # make unit dependencies
-BuildRequires:  libatf-c-devel kyua-cli
+BuildRequires:  libatf-c-devel kyua
 %else
 # shipped atf library requires c++
 BuildRequires:  gcc-c++
@@ -432,9 +433,7 @@ are used for building ISC DHCP.
 %ifnarch alpha ia64
 %patch72 -p1 -b .64bit
 %endif
-%patch73 -p1 -b .libidn
 %patch74 -p1 -b .idn-noout
-%patch75 -p1 -b .idn-noexport
 %patch102 -p1 -b .rh452060
 %patch106 -p0 -b .rh490837
 %patch109 -p1 -b .rh478718
@@ -443,9 +442,7 @@ are used for building ISC DHCP.
 %patch131 -p1 -b .multlib-conflict
 %patch140 -p1 -b .rh1410433
 %patch145 -p1 -b .rh1205168
-%patch152 -p1 -b .kyua-unit-oot
 %patch153 -p1 -b .export_suffix
-%patch154 -p1 -b .CVE-2018-5738
 
 %if %{with PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -507,6 +504,7 @@ done
   find lib -name 'Kyuafile' -exec cp -uv '{}' "%{1}/{}" ';' \
   find lib -name 'Atffile' -exec cp -uv '{}' "%{1}/{}" ';' \
   find lib -name 'testdata' -type d -exec cp -Tav '{}' "%{1}/{}" ';' \
+  find lib -name 'testkeys' -type d -exec cp -Tav '{}' "%{1}/{}" ';' \
 
 %define systemtest_prepare_build() \
   cp -Tuav bin/tests "%{1}/bin/tests/" \
@@ -1156,10 +1154,10 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_libdir}/liblwres.so.160*
 
 %files libs-lite
-%{_libdir}/libdns.so.1100*
-%{_libdir}/libirs.so.160*
-%{_libdir}/libisc.so.169*
-%{_libdir}/libisccfg.so.160*
+%{_libdir}/libdns.so.%{sover_dns}*
+%{_libdir}/libirs.so.%{sover_irs}*
+%{_libdir}/libisc.so.%{sover_isc}*
+%{_libdir}/libisccfg.so.%{sover_isccfg}*
 
 %files license
 %{!?_licensedir:%global license %%doc}
@@ -1325,8 +1323,8 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_mandir}/man8/dnssec*-pkcs11.8*
 
 %files pkcs11-libs
-%{_libdir}/libdns-pkcs11.so.1100*
-%{_libdir}/libisc-pkcs11.so.169*
+%{_libdir}/libdns-pkcs11.so.%{sover_dns}*
+%{_libdir}/libisc-pkcs11.so.%{sover_isc}*
 
 %files pkcs11-devel
 %{_includedir}/bind9/pk11/*.h
@@ -1339,10 +1337,10 @@ rm -rf ${RPM_BUILD_ROOT}
 %if %{with EXPORT_LIBS}
 %files export-libs
 %dir %{_libdir}/%{_export_dir}
-%{_libdir}/%{_export_dir}/libdns-export.so.1100*
-%{_libdir}/%{_export_dir}/libirs-export.so.160*
-%{_libdir}/%{_export_dir}/libisc-export.so.169*
-%{_libdir}/%{_export_dir}/libisccfg-export.so.160*
+%{_libdir}/%{_export_dir}/libdns-export.so.%{sover_dns}*
+%{_libdir}/%{_export_dir}/libirs-export.so.%{sover_irs}*
+%{_libdir}/%{_export_dir}/libisc-export.so.%{sover_isc}*
+%{_libdir}/%{_export_dir}/libisccfg-export.so.%{sover_isccfg}*
 %config(noreplace) %{_sysconfdir}/ld.so.conf.d/%{name}-export-%{_arch}.conf
 # This subpackage has to distribute its own license. Do not conflict with
 # other subpackages of different version
@@ -1402,6 +1400,10 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Thu Jul 12 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-1
+- Update to 9.11.4
+- Use kyua instead of kyua-cli for unit tests
+
 * Thu Jul 12 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-15
 - Use new config file named-chroot.files for chroot setup (#1429656)
 - Fix chroot devices file verification (#1592873)
