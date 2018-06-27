@@ -103,6 +103,7 @@ Patch145:bind-9.11-rh1205168.patch
 Patch149:bind-9.11-kyua-pkcs11.patch
 Patch152:bind-9.11-kyua-unit-oot.patch
 Patch153:bind-9.11-export-suffix.patch
+Patch154:bind-9.11-CVE-2018-5738.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -443,6 +444,7 @@ are used for building ISC DHCP.
 %patch145 -p1 -b .rh1205168
 %patch152 -p1 -b .kyua-unit-oot
 %patch153 -p1 -b .export_suffix
+%patch154 -p1 -b .CVE-2018-5738
 
 %if %{with PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1412,6 +1414,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %changelog
 * Wed Jun 27 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.3-11
 - Remove named.iscdlv.key file (#1595782)
+- Fix CVE-2018-5738
 
 * Tue Jun 19 2018 Miro Hrončok <mhroncok@redhat.com> - 32:9.11.3-10
 - Rebuilt for Python 3.7
