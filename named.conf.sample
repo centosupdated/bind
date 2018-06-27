@@ -145,7 +145,7 @@ view "internal"
 	 * not leak to the other nameservers:
 	 */
 	include "/etc/named.rfc1912.zones";
- 
+
 	// These are your "authoritative" internal zones, and would probably
 	// also be included in the "localhost_resolver" view above :
 
