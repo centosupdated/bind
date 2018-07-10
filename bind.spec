@@ -1143,7 +1143,6 @@ rm -rf ${RPM_BUILD_ROOT}
 
 %if %{with SDB}
 %files sdb
-%defattr(-,root,root,-)
 %{_unitdir}/named-sdb.service
 %{_mandir}/man1/zone2ldap.1*
 %{_mandir}/man1/ldap2zone.1*
@@ -1161,7 +1160,6 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %files libs
-%defattr(-,root,root,-)
 %{_libdir}/libbind9.so.160*
 %{_libdir}/libisccc.so.160*
 %{_libdir}/liblwres.so.160*
@@ -1250,7 +1248,6 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_includedir}/bind9/isccfg
 
 %files chroot
-%defattr(-,root,root,-)
 %{_unitdir}/named-chroot.service
 %{_unitdir}/named-chroot-setup.service
 %{_libexecdir}/setup-named-chroot.sh
@@ -1284,7 +1281,6 @@ rm -rf ${RPM_BUILD_ROOT}
 
 %if %{with SDB}
 %files sdb-chroot
-%defattr(-,root,root,-)
 %{_unitdir}/named-sdb-chroot.service
 %{_unitdir}/named-sdb-chroot-setup.service
 %{_libexecdir}/setup-named-chroot.sh
@@ -1319,7 +1315,6 @@ rm -rf ${RPM_BUILD_ROOT}
 
 %if %{with PKCS11}
 %files pkcs11
-%defattr(-,root,root,-)
 %{_sbindir}/named-pkcs11
 %{_unitdir}/named-pkcs11.service
 %{_mandir}/man8/named-pkcs11.8*
