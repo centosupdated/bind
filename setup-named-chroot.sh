@@ -1,29 +1,21 @@
 #!/bin/bash
 
-# Warning: the order is important
-# If a directory containing $ROOTDIR is listed here,
-# it MUST be listed last. (/var/named contains /var/named/chroot)
-ROOTDIR_MOUNT='/etc/localtime /etc/named.root.key /etc/named.conf
-/etc/named.rfc1912.zones /etc/rndc.conf /etc/rndc.key /etc/named.iscdlv.key
-/etc/crypto-policies/back-ends/bind.config /etc/protocols /etc/services
-/etc/named.dnssec.keys /etc/pki/dnssec-keys
-/etc/named /usr/lib64/bind /usr/lib/bind /run/named
-/var/named'
 
 usage()
 {
   echo
   echo 'This script setups chroot environment for BIND'
-  echo 'Usage: setup-named-chroot.sh ROOTDIR [on|off]'
+  echo 'Usage: setup-named-chroot.sh ROOTDIR <on|off> <config.files>'
 }
 
-if ! [ "$#" -eq 2 ]; then
+if ! [ "$#" -eq 3 ]; then
   echo 'Wrong number of arguments'
   usage
   exit 1
 fi
 
 ROOTDIR="$1"
+CONFIG_FILES="$3"
 
 # Exit if ROOTDIR doesn't exist
 if ! [ -d "$ROOTDIR" ]; then
@@ -32,10 +24,40 @@ if ! [ -d "$ROOTDIR" ]; then
   exit 1
 fi
 
+dev_create()
+{
+  DEVNAME="$ROOTDIR/dev/$1"
+  MINOR="$2"
+  if ! [ -e "$DEVNAME" ]; then
+    /bin/mknod "$DEVNAME" c 1 $MINOR
+  fi
+  if [ -x /usr/sbin/selinuxenabled -a -x /sbin/restorecon ]; then
+    /usr/sbin/selinuxenabled && /sbin/restorecon "$DEVNAME" > /dev/null
+  fi
+}
+
+dev_chroot_prep()
+{
+  dev_create random 8
+  dev_create zero   5
+  dev_create null   3
+}
+
+files_comment_filter()
+{
+  if [ -d "$1" ]; then
+    grep -v '^[[:space:]]*#' "$1"/*.files
+  else
+    grep -v '^[[:space:]]*#' "$1"
+  fi
+}
+
 mount_chroot_conf()
 {
   if [ -n "$ROOTDIR" ]; then
-    for all in $ROOTDIR_MOUNT; do
+    # Check devices are prepared
+    dev_chroot_prep
+    files_comment_filter "$CONFIG_FILES" | while read -r all; do
       # Skip nonexistant files
       [ -e "$all" ] || continue
 
@@ -60,7 +82,7 @@ mount_chroot_conf()
 umount_chroot_conf()
 {
   if [ -n "$ROOTDIR" ]; then
-    for all in $ROOTDIR_MOUNT; do
+    files_comment_filter "$CONFIG_FILES" | while read -r all; do
       # Check if file is mount target. Do not use /proc/mounts because detecting
       # of modified mounted files can fail.
       if mount | grep -q '.* on '"$ROOTDIR$all"' .*'; then
