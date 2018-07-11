@@ -27,20 +27,21 @@ fi
 dev_create()
 {
   DEVNAME="$ROOTDIR/dev/$1"
-  MINOR="$2"
+  shift
   if ! [ -e "$DEVNAME" ]; then
-    /bin/mknod "$DEVNAME" c 1 $MINOR
-  fi
-  if [ -x /usr/sbin/selinuxenabled -a -x /sbin/restorecon ]; then
-    /usr/sbin/selinuxenabled && /sbin/restorecon "$DEVNAME" > /dev/null
+    /bin/mknod -m 0664 "$DEVNAME" $@
+    /bin/chgrp named "$DEVNAME"
+    if [ -x /usr/sbin/selinuxenabled -a -x /sbin/restorecon ]; then
+      /usr/sbin/selinuxenabled && /sbin/restorecon "$DEVNAME" > /dev/null || :
+    fi
   fi
 }
 
 dev_chroot_prep()
 {
-  dev_create random 8
-  dev_create zero   5
-  dev_create null   3
+  dev_create random c 1 8
+  dev_create zero   c 1 5
+  dev_create null   c 1 3
 }
 
 files_comment_filter()
