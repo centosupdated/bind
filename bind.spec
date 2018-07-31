@@ -52,7 +52,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  2%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -110,6 +110,7 @@ Patch145:bind-9.11-rh1205168.patch
 # [ISC-Bugs #46853] commit cb616c6d5c2ece1fac37fa6e0bca2b53d4043098 ISC 4851
 Patch149:bind-9.11-kyua-pkcs11.patch
 Patch153:bind-9.11-export-suffix.patch
+Patch154:bind-9.11-oot-manual.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -443,6 +444,7 @@ are used for building ISC DHCP.
 %patch140 -p1 -b .rh1410433
 %patch145 -p1 -b .rh1205168
 %patch153 -p1 -b .export_suffix
+%patch154 -p1 -b .oot-man
 
 %if %{with PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1400,6 +1402,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Tue Jul 31 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-2
+- Install generated manual pages
+
 * Thu Jul 12 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-1
 - Update to 9.11.4
 - Use kyua instead of kyua-cli for unit tests
