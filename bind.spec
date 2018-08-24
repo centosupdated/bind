@@ -115,7 +115,10 @@ Patch154:bind-9.11-oot-manual.patch
 Patch155:bind-9.11-pk11.patch
 Patch156:bind-9.11-fips-code.patch
 Patch157:bind-9.11-fips-tests.patch
+# [RT #31459] commit 06a8051d2476fb526fe6960832209392c763a9af
 Patch158:bind-9.11-rt31459.patch
+# [RT #46047] commit 24172bd2eeba91441ab1c65d2717b0692309244a ISC 4724
+Patch159:bind-9.11-rt46047.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -454,6 +457,7 @@ are used for building ISC DHCP.
 %patch156 -p1 -b .fips-code
 %patch157 -p1 -b .fips-tests
 %patch158 -p1 -b .rt31459
+%patch159 -p1 -b .rt46047
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
