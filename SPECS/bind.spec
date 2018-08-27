@@ -25,7 +25,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  61%{?PATCHVER}%{?PREVER}%{?dist}
+Release:  61%{?PATCHVER}%{?PREVER}%{?dist}.1
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -161,6 +161,7 @@ Patch188: bind99-rh1464850-2.patch
 Patch189: bind99-rh1501531.patch
 # ISC 4858
 Patch190: bind99-CVE-2017-3145.patch
+Patch191: bind99-CVE-2018-5740.patch
 
 # Native PKCS#11 functionality from 9.10
 Patch150:bind-9.9-allow_external_dnskey.patch
@@ -467,6 +468,7 @@ tar -xf %{SOURCE48} -C bin/tests/system/geoip/data
 %patch188 -p1 -b .rh1464850
 %patch189 -p1 -b .rh1501531
 %patch190 -p1 -b .CVE-2017-3145
+%patch191 -p1 -b .CVE-2018-5740
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1155,6 +1157,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
+* Thu Aug 09 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-61.1
+- Fix CVE-2018-5740
+
 * Tue Jan 16 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-61
 - Fix CVE-2017-3145
 
