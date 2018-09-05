@@ -157,7 +157,7 @@ BuildRequires:  python3-devel
 BuildRequires:  python3-ply
 BuildRequires:  findutils sed
 %if %{with SDB}
-BuildRequires:  openldap-devel, postgresql-devel, sqlite-devel, mariadb-connector-c-devel
+BuildRequires:  openldap-devel, libpq-devel, sqlite-devel, mariadb-connector-c-devel
 BuildRequires:  libdb-devel
 %endif
 %if %{with KYUA}
