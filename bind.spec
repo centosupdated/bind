@@ -1437,6 +1437,7 @@ rm -rf ${RPM_BUILD_ROOT}
 * Fri Aug 24 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-7.P1
 - Add support for OpenSSL provided random data
 - Replace unoptimized code by OpenSSL counterparts
+- Fix multilib conflicts of devel package
 
 * Mon Aug 13 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-6.P1
 - Fix sdb-chroot devices upgrade (#1592873)
