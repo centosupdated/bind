@@ -52,7 +52,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  9%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  10%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -123,6 +123,7 @@ Patch159:bind-9.11-rt46047.patch
 # commit b105ccee68ccc3c18e6ea530063b3c8e5a42571c
 # commit 083461d3329ff6f2410745848a926090586a9846
 Patch160:bind-9.11-rh1624100.patch
+Patch161:bind-9.11-host-idn-disable.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -130,10 +131,6 @@ Patch12: bind-9.10-sdb.patch
 
 # needs inpection
 Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
-
-# make +noidnout default
-Patch74: bind-9.11-libidn2-noout.patch
-
 
 Requires(post):   systemd
 Requires(preun):  systemd
@@ -447,7 +444,6 @@ are used for building ISC DHCP.
 %ifnarch alpha ia64
 %patch72 -p1 -b .64bit
 %endif
-%patch74 -p1 -b .idn-noout
 %patch102 -p1 -b .rh452060
 %patch106 -p0 -b .rh490837
 %patch109 -p1 -b .rh478718
@@ -464,6 +460,7 @@ are used for building ISC DHCP.
 %patch158 -p1 -b .rt31459
 %patch159 -p1 -b .rt46047
 %patch160 -p1 -b .rh1624100
+%patch161 -p1 -b .host-idn-disable
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
@@ -1440,6 +1437,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Wed Sep 26 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-10.P2
+- Reenable IDN output but allow turning it off (#1580200)
+
 * Thu Sep 20 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-9.P2
 - Update to bind-9.11.4-P2
 - Add /dev/urandom to chroot (#1631515)
