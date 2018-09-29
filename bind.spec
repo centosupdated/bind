@@ -52,7 +52,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  10%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  11%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -1045,8 +1045,10 @@ fi
 
 %if %{with EXPORT_LIBS}
 %post export-libs -p /sbin/ldconfig
+%end
 
 %postun export-libs -p /sbin/ldconfig
+%end
 %endif
 
 # Fix permissions on existing device files on upgrade
@@ -1437,6 +1439,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Sat Sep 29 2018 Igor Gnatenko <ignatenkobrain@fedoraproject.org> - 32:9.11.4-11.P2
+- Fix export-libs macro & scriptlet
+
 * Wed Sep 26 2018 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-10.P2
 - Reenable IDN output but allow turning it off (#1580200)
 
