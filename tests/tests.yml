@@ -6,9 +6,11 @@
     tags:
     - classic
     tests:
+    - Master-server-chrooted
     - Master-server-not-chrooted
     required_packages:
     - bind
     - bind-chroot
+    - bind-sdb-chroot
     - redhat-lsb
     - bind-utils
