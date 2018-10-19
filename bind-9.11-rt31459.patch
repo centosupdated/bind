@@ -1,4 +1,4 @@
-From ae9c9ef5a5ba06cf57b5a87b5f2bbc71649ba41b Mon Sep 17 00:00:00 2001
+From 45209f5153693339c4582795714b6859693673fc Mon Sep 17 00:00:00 2001
 From: Evan Hunt <each@isc.org>
 Date: Tue, 12 Sep 2017 19:05:46 -0700
 Subject: [PATCH] rebased rt31459c
@@ -24,7 +24,7 @@ Include new unit test
  bin/named/server.c                       |   6 +
  bin/nsupdate/nsupdate.c                  |  18 ++-
  bin/tests/makejournal.c                  |   6 +-
- bin/tests/system/pipelined/pipequeries.c |  20 ++-
+ bin/tests/system/pipelined/pipequeries.c |  21 ++-
  bin/tests/system/pipelined/tests.sh      |   4 +-
  bin/tests/system/rsabigexponent/bigkey.c |   4 +
  bin/tests/system/tkey/keycreate.c        |  26 +++-
@@ -35,14 +35,14 @@ Include new unit test
  configure.in                             |  77 +++++++++-
  lib/dns/dst_api.c                        |  21 ++-
  lib/dns/include/dst/dst.h                |   8 +
- lib/dns/lib.c                            |  17 ++-
+ lib/dns/lib.c                            |  15 +-
  lib/dns/openssl_link.c                   |  72 ++++++++-
  lib/dns/pkcs11.c                         |  29 +++-
  lib/dns/tests/Atffile                    |   1 +
  lib/dns/tests/Kyuafile                   |   1 +
  lib/dns/tests/Makefile.in                |   7 +
  lib/dns/tests/dnstest.c                  |  14 +-
- lib/dns/tests/dstrandom_test.c           | 105 +++++++++++++
+ lib/dns/tests/dstrandom_test.c           |  99 ++++++++++++
  lib/dns/win32/libdns.def.in              |   7 +
  lib/isc/entropy.c                        |  24 +++
  lib/isc/include/isc/entropy.h            |  12 ++
@@ -51,11 +51,11 @@ Include new unit test
  lib/isc/pk11.c                           |  12 +-
  lib/isc/win32/include/isc/platform.h.in  |   5 +
  win32utils/Configure                     |  29 +++-
- 38 files changed, 704 insertions(+), 184 deletions(-)
+ 38 files changed, 699 insertions(+), 182 deletions(-)
  create mode 100644 lib/dns/tests/dstrandom_test.c
 
 diff --git a/bin/confgen/keygen.c b/bin/confgen/keygen.c
-index 11cc54d..fa439cc 100644
+index 5015abb..295e16f 100644
 --- a/bin/confgen/keygen.c
 +++ b/bin/confgen/keygen.c
 @@ -165,6 +165,13 @@ generate_key(isc_mem_t *mctx, const char *randomfile, dns_secalg_t alg,
@@ -66,17 +66,17 @@ index 11cc54d..fa439cc 100644
 +	if (randomfile != NULL &&
 +	    strcmp(randomfile, ISC_PLATFORM_CRYPTORANDOM) == 0) {
 +		randomfile = NULL;
-+		isc_entropy_usehook(ectx, ISC_TRUE);
++		isc_entropy_usehook(ectx, true);
 +	}
 +#endif
  	DO("start entropy source", isc_entropy_usebestsource(ectx,
  							     &entropy_source,
  							     randomfile,
 diff --git a/bin/dnssec/dnssec-dsfromkey.c b/bin/dnssec/dnssec-dsfromkey.c
-index 94a982c..897c497 100644
+index 65fdaaa..6612189 100644
 --- a/bin/dnssec/dnssec-dsfromkey.c
 +++ b/bin/dnssec/dnssec-dsfromkey.c
-@@ -495,14 +495,14 @@ main(int argc, char **argv) {
+@@ -497,14 +497,14 @@ main(int argc, char **argv) {
  
  	if (ectx == NULL)
  		setup_entropy(mctx, NULL, &ectx);
@@ -94,7 +94,7 @@ index 94a982c..897c497 100644
  	isc_entropy_stopcallbacksources(ectx);
  
  	setup_logging(mctx, &log);
-@@ -564,8 +564,8 @@ main(int argc, char **argv) {
+@@ -566,8 +566,8 @@ main(int argc, char **argv) {
  	if (dns_rdataset_isassociated(&rdataset))
  		dns_rdataset_disassociate(&rdataset);
  	cleanup_logging(&log);
@@ -105,10 +105,10 @@ index 94a982c..897c497 100644
  	dns_name_destroy();
  	if (verbose > 10)
 diff --git a/bin/dnssec/dnssec-importkey.c b/bin/dnssec/dnssec-importkey.c
-index 2edf614..840316c 100644
+index 0d1e7f8..79c4d74 100644
 --- a/bin/dnssec/dnssec-importkey.c
 +++ b/bin/dnssec/dnssec-importkey.c
-@@ -406,14 +406,14 @@ main(int argc, char **argv) {
+@@ -407,14 +407,14 @@ main(int argc, char **argv) {
  
  	if (ectx == NULL)
  		setup_entropy(mctx, NULL, &ectx);
@@ -126,7 +126,7 @@ index 2edf614..840316c 100644
  	isc_entropy_stopcallbacksources(ectx);
  
  	setup_logging(mctx, &log);
-@@ -457,8 +457,8 @@ main(int argc, char **argv) {
+@@ -458,8 +458,8 @@ main(int argc, char **argv) {
  	if (dns_rdataset_isassociated(&rdataset))
  		dns_rdataset_disassociate(&rdataset);
  	cleanup_logging(&log);
@@ -137,10 +137,10 @@ index 2edf614..840316c 100644
  	dns_name_destroy();
  	if (verbose > 10)
 diff --git a/bin/dnssec/dnssec-revoke.c b/bin/dnssec/dnssec-revoke.c
-index 10fad0b..0b68e99 100644
+index 1a2b545..e33cb8b 100644
 --- a/bin/dnssec/dnssec-revoke.c
 +++ b/bin/dnssec/dnssec-revoke.c
-@@ -182,14 +182,14 @@ main(int argc, char **argv) {
+@@ -184,14 +184,14 @@ main(int argc, char **argv) {
  
  	if (ectx == NULL)
  		setup_entropy(mctx, NULL, &ectx);
@@ -158,7 +158,7 @@ index 10fad0b..0b68e99 100644
  	isc_entropy_stopcallbacksources(ectx);
  
  	result = dst_key_fromnamedfile(filename, dir,
-@@ -271,8 +271,8 @@ main(int argc, char **argv) {
+@@ -273,8 +273,8 @@ main(int argc, char **argv) {
  
  cleanup:
  	dst_key_free(&key);
@@ -169,10 +169,10 @@ index 10fad0b..0b68e99 100644
  	if (verbose > 10)
  		isc_mem_stats(mctx, stdout);
 diff --git a/bin/dnssec/dnssec-settime.c b/bin/dnssec/dnssec-settime.c
-index 360cdb9..b7bf171 100644
+index f355903..6a2ca59 100644
 --- a/bin/dnssec/dnssec-settime.c
 +++ b/bin/dnssec/dnssec-settime.c
-@@ -380,14 +380,14 @@ main(int argc, char **argv) {
+@@ -382,14 +382,14 @@ main(int argc, char **argv) {
  
  	if (ectx == NULL)
  		setup_entropy(mctx, NULL, &ectx);
@@ -190,7 +190,7 @@ index 360cdb9..b7bf171 100644
  	isc_entropy_stopcallbacksources(ectx);
  
  	if (predecessor != NULL) {
-@@ -672,8 +672,8 @@ main(int argc, char **argv) {
+@@ -674,8 +674,8 @@ main(int argc, char **argv) {
  	if (prevkey != NULL)
  		dst_key_free(&prevkey);
  	dst_key_free(&key);
@@ -201,10 +201,10 @@ index 360cdb9..b7bf171 100644
  	if (verbose > 10)
  		isc_mem_stats(mctx, stdout);
 diff --git a/bin/dnssec/dnssec-signzone.c b/bin/dnssec/dnssec-signzone.c
-index 1bea357..53be1f5 100644
+index c6a0313..6ddaebe 100644
 --- a/bin/dnssec/dnssec-signzone.c
 +++ b/bin/dnssec/dnssec-signzone.c
-@@ -3459,14 +3459,15 @@ main(int argc, char *argv[]) {
+@@ -3460,14 +3460,15 @@ main(int argc, char *argv[]) {
  	if (!pseudorandom)
  		eflags |= ISC_ENTROPY_GOODONLY;
  
@@ -224,7 +224,7 @@ index 1bea357..53be1f5 100644
  	isc_stdtime_get(&now);
  
  	if (startstr != NULL) {
-@@ -3878,8 +3879,8 @@ main(int argc, char *argv[]) {
+@@ -3879,8 +3880,8 @@ main(int argc, char *argv[]) {
  	dns_master_styledestroy(&dsstyle, mctx);
  
  	cleanup_logging(&log);
@@ -235,10 +235,10 @@ index 1bea357..53be1f5 100644
  	dns_name_destroy();
  	if (verbose > 10)
 diff --git a/bin/dnssec/dnssec-verify.c b/bin/dnssec/dnssec-verify.c
-index 792510a..dc32765 100644
+index 4c293bf..3263cbc 100644
 --- a/bin/dnssec/dnssec-verify.c
 +++ b/bin/dnssec/dnssec-verify.c
-@@ -280,15 +280,15 @@ main(int argc, char *argv[]) {
+@@ -281,15 +281,15 @@ main(int argc, char *argv[]) {
  	if (ectx == NULL)
  		setup_entropy(mctx, NULL, &ectx);
  
@@ -259,10 +259,10 @@ index 792510a..dc32765 100644
  
  	rdclass = strtoclass(classname);
 diff --git a/bin/dnssec/dnssectool.c b/bin/dnssec/dnssectool.c
-index dc32c90..4ea9eaf 100644
+index fbc7ece..31a99e7 100644
 --- a/bin/dnssec/dnssectool.c
 +++ b/bin/dnssec/dnssectool.c
-@@ -32,6 +32,7 @@
+@@ -34,6 +34,7 @@
  #include <isc/heap.h>
  #include <isc/list.h>
  #include <isc/mem.h>
@@ -270,7 +270,7 @@ index dc32c90..4ea9eaf 100644
  #include <isc/print.h>
  #include <isc/string.h>
  #include <isc/time.h>
-@@ -233,7 +234,8 @@ setup_entropy(isc_mem_t *mctx, const char *randomfile, isc_entropy_t **ectx) {
+@@ -235,7 +236,8 @@ setup_entropy(isc_mem_t *mctx, const char *randomfile, isc_entropy_t **ectx) {
  	if (*ectx == NULL) {
  		result = isc_entropy_create(mctx, ectx);
  		if (result != ISC_R_SUCCESS)
@@ -280,7 +280,7 @@ index dc32c90..4ea9eaf 100644
  		ISC_LIST_INIT(sources);
  	}
  
-@@ -242,6 +244,13 @@ setup_entropy(isc_mem_t *mctx, const char *randomfile, isc_entropy_t **ectx) {
+@@ -244,6 +246,13 @@ setup_entropy(isc_mem_t *mctx, const char *randomfile, isc_entropy_t **ectx) {
  		randomfile = NULL;
  	}
  
@@ -288,17 +288,17 @@ index dc32c90..4ea9eaf 100644
 +	if (randomfile != NULL &&
 +	    strcmp(randomfile, ISC_PLATFORM_CRYPTORANDOM) == 0) {
 +		randomfile = NULL;
-+		isc_entropy_usehook(*ectx, ISC_TRUE);
++		isc_entropy_usehook(*ectx, true);
 +	}
 +#endif
  	result = isc_entropy_usebestsource(*ectx, &source, randomfile,
  					   usekeyboard);
  
 diff --git a/bin/named/server.c b/bin/named/server.c
-index 59a8998..ee5186c 100644
+index 7f87ccf..9258e7f 100644
 --- a/bin/named/server.c
 +++ b/bin/named/server.c
-@@ -34,6 +34,7 @@
+@@ -36,6 +36,7 @@
  #include <isc/lex.h>
  #include <isc/meminfo.h>
  #include <isc/parseint.h>
@@ -306,18 +306,18 @@ index 59a8998..ee5186c 100644
  #include <isc/portset.h>
  #include <isc/print.h>
  #include <isc/random.h>
-@@ -8083,6 +8084,10 @@ load_configuration(const char *filename, ns_server_t *server,
+@@ -8171,6 +8172,10 @@ load_configuration(const char *filename, ns_server_t *server,
  				      "no source of entropy found");
  		} else {
  			const char *randomdev = cfg_obj_asstring(obj);
 +#ifdef ISC_PLATFORM_CRYPTORANDOM
 +			if (strcmp(randomdev, ISC_PLATFORM_CRYPTORANDOM) == 0)
-+				isc_entropy_usehook(ns_g_entropy, ISC_TRUE);
++				isc_entropy_usehook(ns_g_entropy, true);
 +#else
  			int level = ISC_LOG_ERROR;
  			result = isc_entropy_createfilesource(ns_g_entropy,
  							      randomdev);
-@@ -8117,6 +8122,7 @@ load_configuration(const char *filename, ns_server_t *server,
+@@ -8205,6 +8210,7 @@ load_configuration(const char *filename, ns_server_t *server,
  				}
  				isc_entropy_detach(&ns_g_fallbackentropy);
  			}
@@ -326,10 +326,10 @@ index 59a8998..ee5186c 100644
  		}
  	}
 diff --git a/bin/nsupdate/nsupdate.c b/bin/nsupdate/nsupdate.c
-index bb5d500..46c7acf 100644
+index 5eefc57..1559a33 100644
 --- a/bin/nsupdate/nsupdate.c
 +++ b/bin/nsupdate/nsupdate.c
-@@ -33,6 +33,7 @@
+@@ -35,6 +35,7 @@
  #include <isc/mem.h>
  #include <isc/parseint.h>
  #include <isc/print.h>
@@ -337,7 +337,7 @@ index bb5d500..46c7acf 100644
  #include <isc/random.h>
  #include <isc/region.h>
  #include <isc/sockaddr.h>
-@@ -269,7 +270,8 @@ setup_entropy(isc_mem_t *mctx, const char *randomfile, isc_entropy_t **ectx) {
+@@ -271,7 +272,8 @@ setup_entropy(isc_mem_t *mctx, const char *randomfile, isc_entropy_t **ectx) {
  	if (*ectx == NULL) {
  		result = isc_entropy_create(mctx, ectx);
  		if (result != ISC_R_SUCCESS)
@@ -347,7 +347,7 @@ index bb5d500..46c7acf 100644
  		ISC_LIST_INIT(sources);
  	}
  
-@@ -278,6 +280,13 @@ setup_entropy(isc_mem_t *mctx, const char *randomfile, isc_entropy_t **ectx) {
+@@ -280,6 +282,13 @@ setup_entropy(isc_mem_t *mctx, const char *randomfile, isc_entropy_t **ectx) {
  		randomfile = NULL;
  	}
  
@@ -355,13 +355,13 @@ index bb5d500..46c7acf 100644
 +	if (randomfile != NULL &&
 +	    strcmp(randomfile, ISC_PLATFORM_CRYPTORANDOM) == 0) {
 +		randomfile = NULL;
-+		isc_entropy_usehook(*ectx, ISC_TRUE);
++		isc_entropy_usehook(*ectx, true);
 +	}
 +#endif
  	result = isc_entropy_usebestsource(*ectx, &source, randomfile,
  					   usekeyboard);
  
-@@ -948,11 +957,11 @@ setup_system(void) {
+@@ -950,11 +959,11 @@ setup_system(void) {
  		}
  	}
  
@@ -375,9 +375,9 @@ index bb5d500..46c7acf 100644
  
  	result = dns_dispatchmgr_create(gmctx, entropy, &dispatchmgr);
  	check_result(result, "dns_dispatchmgr_create");
-@@ -976,6 +985,9 @@ setup_system(void) {
+@@ -978,6 +987,9 @@ setup_system(void) {
  	check_result(result, "dst_lib_init");
- 	is_dst_up = ISC_TRUE;
+ 	is_dst_up = true;
  
 +	/* moved after dst_lib_init() */
 +	isc_hash_init();
@@ -386,30 +386,30 @@ index bb5d500..46c7acf 100644
  	attrmask |= DNS_DISPATCHATTR_IPV4 | DNS_DISPATCHATTR_IPV6;
  
 diff --git a/bin/tests/makejournal.c b/bin/tests/makejournal.c
-index fed59be..9f125da 100644
+index 61a41b0..acc71a1 100644
 --- a/bin/tests/makejournal.c
 +++ b/bin/tests/makejournal.c
-@@ -100,12 +100,12 @@ main(int argc, char **argv) {
+@@ -102,12 +102,12 @@ main(int argc, char **argv) {
  	CHECK(isc_mem_create(0, 0, &mctx));
  	CHECK(isc_entropy_create(mctx, &ectx));
  
 -	CHECK(isc_hash_create(mctx, ectx, DNS_NAME_MAXWIRE));
--	hash_active = ISC_TRUE;
+-	hash_active = true;
 -
  	CHECK(dst_lib_init(mctx, ectx, ISC_ENTROPY_BLOCKING));
- 	dst_active = ISC_TRUE;
+ 	dst_active = true;
  
 +	CHECK(isc_hash_create(mctx, ectx, DNS_NAME_MAXWIRE));
-+	hash_active = ISC_TRUE;
++	hash_active = true;
 +
  	CHECK(isc_log_create(mctx, &lctx, &logconfig));
  	isc_log_registercategories(lctx, categories);
  	isc_log_setcontext(lctx);
 diff --git a/bin/tests/system/pipelined/pipequeries.c b/bin/tests/system/pipelined/pipequeries.c
-index 379b6a3..810d99e 100644
+index 2fcc064..7b4f617 100644
 --- a/bin/tests/system/pipelined/pipequeries.c
 +++ b/bin/tests/system/pipelined/pipequeries.c
-@@ -202,6 +202,7 @@ sendqueries(isc_task_t *task, isc_event_t *event) {
+@@ -204,6 +204,7 @@ sendqueries(isc_task_t *task, isc_event_t *event) {
  
  int
  main(int argc, char *argv[]) {
@@ -417,16 +417,17 @@ index 379b6a3..810d99e 100644
  	isc_sockaddr_t bind_any;
  	struct in_addr inaddr;
  	isc_result_t result;
-@@ -222,7 +223,7 @@ main(int argc, char *argv[]) {
+@@ -224,7 +225,8 @@ main(int argc, char *argv[]) {
  	UNUSED(argv);
  
- 	isc_commandline_errprint = ISC_FALSE;
+ 	isc_commandline_errprint = false;
 -	while ((c = isc_commandline_parse(argc, argv, "p:")) != -1) {
-+	while ((c = isc_commandline_parse(argc, argv, "p:r:")) != -1) {
++	while ((c = isc_commandline_parse(argc, argv, "p:r:")) != -1)
++	{
  		switch (c) {
  		case 'p':
  			result = isc_parse_uint16(&port,
-@@ -233,6 +234,9 @@ main(int argc, char *argv[]) {
+@@ -235,6 +237,9 @@ main(int argc, char *argv[]) {
  				exit(1);
  			}
  			break;
@@ -436,7 +437,7 @@ index 379b6a3..810d99e 100644
  		case '?':
  			fprintf(stderr, "%s: invalid argument '%c'",
  				argv[0], c);
-@@ -274,10 +278,18 @@ main(int argc, char *argv[]) {
+@@ -276,10 +281,18 @@ main(int argc, char *argv[]) {
  
  	ectx = NULL;
  	RUNCHECK(isc_entropy_create(mctx, &ectx));
@@ -446,7 +447,7 @@ index 379b6a3..810d99e 100644
 +	if (randomfile != NULL &&
 +	    strcmp(randomfile, ISC_PLATFORM_CRYPTORANDOM) == 0) {
 +		randomfile = NULL;
-+		isc_entropy_usehook(ectx, ISC_TRUE);
++		isc_entropy_usehook(ectx, true);
 +	}
 +#endif
 +	if (randomfile != NULL)
@@ -457,7 +458,7 @@ index 379b6a3..810d99e 100644
  
  	taskmgr = NULL;
  	RUNCHECK(isc_taskmgr_create(mctx, 1, 0, &taskmgr));
-@@ -330,8 +342,8 @@ main(int argc, char *argv[]) {
+@@ -332,8 +345,8 @@ main(int argc, char *argv[]) {
  	isc_task_detach(&task);
  	isc_taskmgr_destroy(&taskmgr);
  
@@ -490,7 +491,7 @@ index a6720ce..9063b1f 100644
  diff refb outputb || ret=1
  if [ $ret != 0 ]; then echo_i "failed"; fi
 diff --git a/bin/tests/system/rsabigexponent/bigkey.c b/bin/tests/system/rsabigexponent/bigkey.c
-index 4462f2e..f1230d8 100644
+index 4462f2e..f06268d 100644
 --- a/bin/tests/system/rsabigexponent/bigkey.c
 +++ b/bin/tests/system/rsabigexponent/bigkey.c
 @@ -20,6 +20,7 @@
@@ -506,13 +507,13 @@ index 4462f2e..f1230d8 100644
  	CHECK(isc_mem_create(0, 0, &mctx), "isc_mem_create()");
  	CHECK(isc_entropy_create(mctx, &ectx), "isc_entropy_create()");
 +#ifdef ISC_PLATFORM_CRYPTORANDOM
-+	isc_entropy_usehook(ectx, ISC_TRUE);
++	isc_entropy_usehook(ectx, true);
 +#endif
  	CHECK(isc_entropy_usebestsource(ectx, &source,
  					"../random.data",
  					ISC_ENTROPY_KEYBOARDNO),
 diff --git a/bin/tests/system/tkey/keycreate.c b/bin/tests/system/tkey/keycreate.c
-index 489f439..4f2f5b4 100644
+index 653c951..fe8698e 100644
 --- a/bin/tests/system/tkey/keycreate.c
 +++ b/bin/tests/system/tkey/keycreate.c
 @@ -206,6 +206,7 @@ sendquery(isc_task_t *task, isc_event_t *event) {
@@ -555,7 +556,7 @@ index 489f439..4f2f5b4 100644
 +	if (randomfile != NULL &&
 +	    strcmp(randomfile, ISC_PLATFORM_CRYPTORANDOM) == 0) {
 +		randomfile = NULL;
-+		isc_entropy_usehook(ectx, ISC_TRUE);
++		isc_entropy_usehook(ectx, true);
 +	}
 +#endif
 +	if (randomfile != NULL)
@@ -581,7 +582,7 @@ index 489f439..4f2f5b4 100644
  
  	isc_mem_destroy(&mctx);
 diff --git a/bin/tests/system/tkey/keydelete.c b/bin/tests/system/tkey/keydelete.c
-index 36ee6c7..0975bbe 100644
+index 70a40c3..2146f9b 100644
 --- a/bin/tests/system/tkey/keydelete.c
 +++ b/bin/tests/system/tkey/keydelete.c
 @@ -136,6 +136,7 @@ sendquery(isc_task_t *task, isc_event_t *event) {
@@ -624,7 +625,7 @@ index 36ee6c7..0975bbe 100644
 +	if (randomfile != NULL &&
 +	    strcmp(randomfile, ISC_PLATFORM_CRYPTORANDOM) == 0) {
 +		randomfile = NULL;
-+		isc_entropy_usehook(ectx, ISC_TRUE);
++		isc_entropy_usehook(ectx, true);
 +	}
 +#endif
 +	if (randomfile != NULL)
@@ -639,7 +640,7 @@ index 36ee6c7..0975bbe 100644
  
  	taskmgr = NULL;
  	RUNCHECK(isc_taskmgr_create(mctx, 1, 0, &taskmgr));
-@@ -265,8 +285,8 @@ main(int argc, char **argv) {
+@@ -264,8 +284,8 @@ main(int argc, char **argv) {
  
  	isc_log_destroy(&log);
  
@@ -690,10 +691,10 @@ index 9f90dd7..fad6c83 100644
          echo "I:failed"
  	status=`expr $status + $ret`
 diff --git a/bin/tools/mdig.c b/bin/tools/mdig.c
-index 1f5dd4c..4e3bfa5 100644
+index 4876875..e46653a 100644
 --- a/bin/tools/mdig.c
 +++ b/bin/tools/mdig.c
-@@ -1933,12 +1933,11 @@ main(int argc, char *argv[]) {
+@@ -1955,12 +1955,11 @@ main(int argc, char *argv[]) {
  
  	ectx = NULL;
  	RUNCHECK(isc_entropy_create(mctx, &ectx));
@@ -705,10 +706,10 @@ index 1f5dd4c..4e3bfa5 100644
 -	RUNCHECK(dst_lib_init(mctx, ectx, ISC_ENTROPY_GOODONLY));
 -
  	ISC_LIST_INIT(queries);
- 	parse_args(ISC_FALSE, argc, argv);
+ 	parse_args(false, argc, argv);
  	if (server == NULL)
 diff --git a/configure b/configure
-index c83773a..ac1ea3f 100755
+index 4394755..2e0af33 100755
 --- a/configure
 +++ b/configure
 @@ -640,6 +640,7 @@ ac_includes_default="\
@@ -719,7 +720,7 @@ index c83773a..ac1ea3f 100755
  BUILD_LIBS
  BUILD_LDFLAGS
  BUILD_CPPFLAGS
-@@ -825,6 +826,7 @@ XMLSTATS
+@@ -823,6 +824,7 @@ XMLSTATS
  NZDTARGETS
  NZDSRCS
  NZD_TOOLS
@@ -727,7 +728,7 @@ index c83773a..ac1ea3f 100755
  PKCS11_TEST
  PKCS11_ED25519
  PKCS11_GOST
-@@ -1037,6 +1039,7 @@ with_eddsa
+@@ -1035,6 +1037,7 @@ with_eddsa
  with_aes
  enable_openssl_hash
  with_cc_alg
@@ -735,7 +736,7 @@ index c83773a..ac1ea3f 100755
  with_lmdb
  with_libxml2
  with_libjson
-@@ -1730,6 +1733,7 @@ Optional Features:
+@@ -1728,6 +1731,7 @@ Optional Features:
    --enable-threads        enable multithreading
    --enable-native-pkcs11  use native PKCS11 for all crypto [default=no]
    --enable-openssl-hash   use OpenSSL for hash functions [default=no]
@@ -743,7 +744,7 @@ index c83773a..ac1ea3f 100755
    --enable-largefile      64-bit file support
    --enable-backtrace      log stack backtrace on abort [default=yes]
    --enable-symtable       use internal symbol table for backtrace
-@@ -16486,6 +16490,7 @@ case "$use_openssl" in
+@@ -16631,6 +16635,7 @@ case "$use_openssl" in
  $as_echo "disabled because of native PKCS11" >&6; }
  		DST_OPENSSL_INC=""
  		CRYPTO="-DPKCS11CRYPTO"
@@ -751,7 +752,7 @@ index c83773a..ac1ea3f 100755
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -16500,6 +16505,7 @@ $as_echo "disabled because of native PKCS11" >&6; }
+@@ -16645,6 +16650,7 @@ $as_echo "disabled because of native PKCS11" >&6; }
  $as_echo "no" >&6; }
  		DST_OPENSSL_INC=""
  		CRYPTO=""
@@ -759,7 +760,7 @@ index c83773a..ac1ea3f 100755
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -16512,6 +16518,7 @@ $as_echo "no" >&6; }
+@@ -16657,6 +16663,7 @@ $as_echo "no" >&6; }
  	auto)
  		DST_OPENSSL_INC=""
  		CRYPTO=""
@@ -767,7 +768,7 @@ index c83773a..ac1ea3f 100755
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -16521,7 +16528,7 @@ $as_echo "no" >&6; }
+@@ -16666,7 +16673,7 @@ $as_echo "no" >&6; }
  		OPENSSLLINKOBJS=""
  		OPENSSLLINKSRCS=""
  		as_fn_error $? "OpenSSL was not found in any of $openssldirs; use --with-openssl=/path
@@ -776,7 +777,7 @@ index c83773a..ac1ea3f 100755
  		;;
  	*)
  		if test "yes" = "$want_native_pkcs11"
-@@ -16552,6 +16559,7 @@ $as_echo "not found" >&6; }
+@@ -16697,6 +16704,7 @@ $as_echo "not found" >&6; }
  			as_fn_error $? "\"$use_openssl/include/openssl/opensslv.h\" not found" "$LINENO" 5
  		fi
  		CRYPTO='-DOPENSSL'
@@ -784,7 +785,7 @@ index c83773a..ac1ea3f 100755
  		if test "/usr" = "$use_openssl"
  		then
  			DST_OPENSSL_INC=""
-@@ -17213,8 +17221,6 @@ fi
+@@ -17358,8 +17366,6 @@ fi
  # Use OpenSSL for hash functions
  #
  
@@ -793,7 +794,7 @@ index c83773a..ac1ea3f 100755
  ISC_PLATFORM_OPENSSLHASH="#undef ISC_PLATFORM_OPENSSLHASH"
  case $want_openssl_hash in
  	yes)
-@@ -17583,6 +17589,86 @@ if test "rt" = "$have_clock_gt"; then
+@@ -17728,6 +17734,86 @@ if test "rt" = "$have_clock_gt"; then
  	LIBS="-lrt $LIBS"
  fi
  
@@ -880,7 +881,7 @@ index c83773a..ac1ea3f 100755
  #
  # was --with-lmdb specified?
  #
-@@ -19665,9 +19751,12 @@ _ACEOF
+@@ -19810,9 +19896,12 @@ _ACEOF
  if ac_fn_c_try_compile "$LINENO"; then :
    { $as_echo "$as_me:${as_lineno-$LINENO}: result: size_t for buflen; int for flags" >&5
  $as_echo "size_t for buflen; int for flags" >&6; }
@@ -895,7 +896,7 @@ index c83773a..ac1ea3f 100755
  
  	 $as_echo "#define IRS_GETNAMEINFO_FLAGS_T int" >>confdefs.h
  
-@@ -21032,12 +21121,7 @@ ISC_PLATFORM_USEGCCASM="#undef ISC_PLATFORM_USEGCCASM"
+@@ -21123,12 +21212,7 @@ ISC_PLATFORM_USEGCCASM="#undef ISC_PLATFORM_USEGCCASM"
  ISC_PLATFORM_USESTDASM="#undef ISC_PLATFORM_USESTDASM"
  ISC_PLATFORM_USEMACASM="#undef ISC_PLATFORM_USEMACASM"
  if test "yes" = "$use_atomic"; then
@@ -909,7 +910,7 @@ index c83773a..ac1ea3f 100755
  # version HP92453-01 B.11.11.23709.GP, which incorrectly rejects
  # declarations like `int a3[[(sizeof (unsigned char)) >= 0]];'.
  # This bug is HP SR number 8606223364.
-@@ -21070,6 +21154,11 @@ cat >>confdefs.h <<_ACEOF
+@@ -21161,6 +21245,11 @@ cat >>confdefs.h <<_ACEOF
  _ACEOF
  
  
@@ -921,7 +922,7 @@ index c83773a..ac1ea3f 100755
  		if test $ac_cv_sizeof_void_p = 8; then
  			arch=x86_64
  			have_xaddq=yes
-@@ -21078,39 +21167,6 @@ _ACEOF
+@@ -21169,39 +21258,6 @@ _ACEOF
  		fi
  	;;
  	x86_64-*|amd64-*)
@@ -961,7 +962,7 @@ index c83773a..ac1ea3f 100755
  		if test $ac_cv_sizeof_void_p = 8; then
  			arch=x86_64
  			have_xaddq=yes
-@@ -21141,6 +21197,10 @@ $as_echo_n "checking architecture type for atomic operations... " >&6; }
+@@ -21232,6 +21288,10 @@ $as_echo_n "checking architecture type for atomic operations... " >&6; }
  $as_echo "$arch" >&6; }
  fi
  
@@ -972,7 +973,7 @@ index c83773a..ac1ea3f 100755
  if test "yes" = "$have_atomic"; then
  	{ $as_echo "$as_me:${as_lineno-$LINENO}: checking compiler support for inline assembly code" >&5
  $as_echo_n "checking compiler support for inline assembly code... " >&6; }
-@@ -23428,6 +23488,30 @@ CFLAGS="$CFLAGS $SO_CFLAGS"
+@@ -23519,6 +23579,30 @@ CFLAGS="$CFLAGS $SO_CFLAGS"
  #
  dlzdir='${DLZ_DRIVER_DIR}'
  
@@ -1003,7 +1004,7 @@ index c83773a..ac1ea3f 100755
  #
  # Private autoconf macro to simplify configuring drivers:
  #
-@@ -23758,11 +23842,11 @@ $as_echo "no" >&6; }
+@@ -23849,11 +23933,11 @@ $as_echo "no" >&6; }
  $as_echo "using mysql with libs ${mysql_lib} and includes ${mysql_include}" >&6; }
  		;;
  	*)
@@ -1018,7 +1019,7 @@ index c83773a..ac1ea3f 100755
  		fi
  
  	CONTRIB_DLZ="$CONTRIB_DLZ -DDLZ_MYSQL"
-@@ -23847,7 +23931,7 @@ $as_echo "" >&6; }
+@@ -23938,7 +24022,7 @@ $as_echo "" >&6; }
  			# Check other locations for includes.
  			# Order is important (sigh).
  
@@ -1027,13 +1028,12 @@ index c83773a..ac1ea3f 100755
  			# include a blank element first
  			for d in "" $bdb_incdirs
  			do
-@@ -23872,57 +23956,9 @@ $as_echo "" >&6; }
+@@ -23963,57 +24047,9 @@ $as_echo "" >&6; }
  			bdb_libnames="db53 db-5.3 db51 db-5.1 db48 db-4.8 db47 db-4.7 db46 db-4.6 db45 db-4.5 db44 db-4.4 db43 db-4.3 db42 db-4.2 db41 db-4.1 db"
  			for d in $bdb_libnames
  			do
 -				if test "$dd" = "/usr"
-+				if test -f "$dd/${target_lib}/lib${d}.so"
- 				then
+-				then
 -					as_ac_Lib=`$as_echo "ac_cv_lib_$d''_db_create" | $as_tr_sh`
 -{ $as_echo "$as_me:${as_lineno-$LINENO}: checking for db_create in -l$d" >&5
 -$as_echo_n "checking for db_create in -l$d... " >&6; }
@@ -1081,13 +1081,14 @@ index c83773a..ac1ea3f 100755
 -						break
 -					fi
 -				elif test -f "$dd/lib/lib${d}.so"
--				then
++				if test -f "$dd/${target_lib}/lib${d}.so"
+ 				then
 -					dlz_bdb_libs="-L${dd}/lib -l${d}"
 +					dlz_bdb_libs="-L${dd}/${target_lib}/libdb -l${d}"
  					break
  				fi
  			done
-@@ -24081,10 +24117,10 @@ $as_echo "no" >&6; }
+@@ -24172,10 +24208,10 @@ $as_echo "no" >&6; }
  		DLZ_DRIVER_INCLUDES="$DLZ_DRIVER_INCLUDES -I$use_dlz_ldap/include"
  		DLZ_DRIVER_LDAP_INCLUDES="-I$use_dlz_ldap/include"
  	fi
@@ -1101,7 +1102,7 @@ index c83773a..ac1ea3f 100755
  	fi
  
  
-@@ -24170,11 +24206,11 @@ fi
+@@ -24261,11 +24297,11 @@ fi
  		odbcdirs="/usr /usr/local /usr/pkg"
  		for d in $odbcdirs
  		do
@@ -1115,7 +1116,7 @@ index c83773a..ac1ea3f 100755
  				break
  			fi
  		done
-@@ -24449,6 +24485,8 @@ DNS_CRYPTO_LIBS="$NEWFLAGS"
+@@ -24540,6 +24576,8 @@ DNS_CRYPTO_LIBS="$NEWFLAGS"
  
  
  
@@ -1124,7 +1125,7 @@ index c83773a..ac1ea3f 100755
  #
  # Commands to run at the end of config.status.
  # Don't just put these into configure, it won't work right if somebody
-@@ -26839,6 +26877,8 @@ report() {
+@@ -26930,6 +26968,8 @@ report() {
  	    echo "    IPv6 support (--enable-ipv6)"
  	test "X$CRYPTO" = "X" -o "yes" = "$want_native_pkcs11" || \
  		echo "    OpenSSL cryptography/DNSSEC (--with-openssl)"
@@ -1133,7 +1134,7 @@ index c83773a..ac1ea3f 100755
  	test "X$PYTHON" = "X" || echo "    Python tools (--with-python)"
  	test "X$XMLSTATS" = "X" || echo "    XML statistics (--with-libxml2)"
  	test "X$JSONSTATS" = "X" || echo "    JSON statistics (--with-libjson)"
-@@ -26879,6 +26919,8 @@ report() {
+@@ -26970,6 +27010,8 @@ report() {
  	echo "    Very verbose query trace logging (--enable-querytrace)"
      test "no" = "$atf" || echo "    Automated Testing Framework (--with-atf)"
  
@@ -1142,7 +1143,7 @@ index c83773a..ac1ea3f 100755
      echo "    Dynamically loadable zone (DLZ) drivers:"
      test "no" = "$use_dlz_bdb" || \
  	echo "        Berkeley DB (--with-dlz-bdb)"
-@@ -26926,6 +26968,8 @@ report() {
+@@ -27017,6 +27059,8 @@ report() {
  	echo "    ECDSA algorithm support (--with-ecdsa)"
      test "X$CRYPTO" = "X" -o "yes" = "$OPENSSL_ED25519" -o "yes" = "$PKCS11_ED25519" || \
  	echo "    EDDSA algorithm support (--with-eddsa)"
@@ -1152,10 +1153,10 @@ index c83773a..ac1ea3f 100755
      test "yes" = "$enable_seccomp" || \
  	echo "    Use libseccomp system call filtering (--enable-seccomp)"
 diff --git a/configure.in b/configure.in
-index 9a1d16d..849fa94 100644
+index b07895f..898b4ac 100644
 --- a/configure.in
 +++ b/configure.in
-@@ -1597,6 +1597,7 @@ case "$use_openssl" in
+@@ -1542,6 +1542,7 @@ case "$use_openssl" in
  		AC_MSG_RESULT(disabled because of native PKCS11)
  		DST_OPENSSL_INC=""
  		CRYPTO="-DPKCS11CRYPTO"
@@ -1163,7 +1164,7 @@ index 9a1d16d..849fa94 100644
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -1610,6 +1611,7 @@ case "$use_openssl" in
+@@ -1555,6 +1556,7 @@ case "$use_openssl" in
  		AC_MSG_RESULT(no)
  		DST_OPENSSL_INC=""
  		CRYPTO=""
@@ -1171,7 +1172,7 @@ index 9a1d16d..849fa94 100644
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -1622,6 +1624,7 @@ case "$use_openssl" in
+@@ -1567,6 +1569,7 @@ case "$use_openssl" in
  	auto)
  		DST_OPENSSL_INC=""
  		CRYPTO=""
@@ -1179,7 +1180,7 @@ index 9a1d16d..849fa94 100644
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -1632,7 +1635,7 @@ case "$use_openssl" in
+@@ -1577,7 +1580,7 @@ case "$use_openssl" in
  		OPENSSLLINKSRCS=""
  		AC_MSG_ERROR(
  [OpenSSL was not found in any of $openssldirs; use --with-openssl=/path
@@ -1188,7 +1189,7 @@ index 9a1d16d..849fa94 100644
  		;;
  	*)
  		if test "yes" = "$want_native_pkcs11"
-@@ -1662,6 +1665,7 @@ If you don't want OpenSSL, use --without-openssl])
+@@ -1607,6 +1610,7 @@ If you don't want OpenSSL, use --without-openssl])
  			AC_MSG_ERROR(["$use_openssl/include/openssl/opensslv.h" not found])
  		fi
  		CRYPTO='-DOPENSSL'
@@ -1196,7 +1197,7 @@ index 9a1d16d..849fa94 100644
  		if test "/usr" = "$use_openssl"
  		then
  			DST_OPENSSL_INC=""
-@@ -2135,7 +2139,6 @@ fi
+@@ -2080,7 +2084,6 @@ fi
  # Use OpenSSL for hash functions
  #
  
@@ -1204,7 +1205,7 @@ index 9a1d16d..849fa94 100644
  ISC_PLATFORM_OPENSSLHASH="#undef ISC_PLATFORM_OPENSSLHASH"
  case $want_openssl_hash in
  	yes)
-@@ -2402,6 +2405,67 @@ if test "rt" = "$have_clock_gt"; then
+@@ -2347,6 +2350,67 @@ if test "rt" = "$have_clock_gt"; then
  	LIBS="-lrt $LIBS"
  fi
  
@@ -1272,7 +1273,7 @@ index 9a1d16d..849fa94 100644
  #
  # was --with-lmdb specified?
  #
-@@ -4235,12 +4299,12 @@ ISC_PLATFORM_USEGCCASM="#undef ISC_PLATFORM_USEGCCASM"
+@@ -4139,12 +4203,12 @@ ISC_PLATFORM_USEGCCASM="#undef ISC_PLATFORM_USEGCCASM"
  ISC_PLATFORM_USESTDASM="#undef ISC_PLATFORM_USESTDASM"
  ISC_PLATFORM_USEMACASM="#undef ISC_PLATFORM_USEMACASM"
  if test "yes" = "$use_atomic"; then
@@ -1286,7 +1287,7 @@ index 9a1d16d..849fa94 100644
  		if test $ac_cv_sizeof_void_p = 8; then
  			arch=x86_64
  			have_xaddq=yes
-@@ -4249,7 +4313,6 @@ if test "yes" = "$use_atomic"; then
+@@ -4153,7 +4217,6 @@ if test "yes" = "$use_atomic"; then
  		fi
  	;;
  	x86_64-*|amd64-*)
@@ -1294,7 +1295,7 @@ index 9a1d16d..849fa94 100644
  		if test $ac_cv_sizeof_void_p = 8; then
  			arch=x86_64
  			have_xaddq=yes
-@@ -5613,6 +5676,8 @@ report() {
+@@ -5517,6 +5580,8 @@ report() {
  	    echo "    IPv6 support (--enable-ipv6)"
  	test "X$CRYPTO" = "X" -o "yes" = "$want_native_pkcs11" || \
  		echo "    OpenSSL cryptography/DNSSEC (--with-openssl)"
@@ -1303,7 +1304,7 @@ index 9a1d16d..849fa94 100644
  	test "X$PYTHON" = "X" || echo "    Python tools (--with-python)"
  	test "X$XMLSTATS" = "X" || echo "    XML statistics (--with-libxml2)"
  	test "X$JSONSTATS" = "X" || echo "    JSON statistics (--with-libjson)"
-@@ -5653,6 +5718,8 @@ report() {
+@@ -5557,6 +5622,8 @@ report() {
  	echo "    Very verbose query trace logging (--enable-querytrace)"
      test "no" = "$atf" || echo "    Automated Testing Framework (--with-atf)"
  
@@ -1312,7 +1313,7 @@ index 9a1d16d..849fa94 100644
      echo "    Dynamically loadable zone (DLZ) drivers:"
      test "no" = "$use_dlz_bdb" || \
  	echo "        Berkeley DB (--with-dlz-bdb)"
-@@ -5700,6 +5767,8 @@ report() {
+@@ -5604,6 +5671,8 @@ report() {
  	echo "    ECDSA algorithm support (--with-ecdsa)"
      test "X$CRYPTO" = "X" -o "yes" = "$OPENSSL_ED25519" -o "yes" = "$PKCS11_ED25519" || \
  	echo "    EDDSA algorithm support (--with-eddsa)"
@@ -1322,10 +1323,10 @@ index 9a1d16d..849fa94 100644
      test "yes" = "$enable_seccomp" || \
  	echo "    Use libseccomp system call filtering (--enable-seccomp)"
 diff --git a/lib/dns/dst_api.c b/lib/dns/dst_api.c
-index dbece0a..803e7b3 100644
+index 5703f9c..afb4d80 100644
 --- a/lib/dns/dst_api.c
 +++ b/lib/dns/dst_api.c
-@@ -274,6 +274,12 @@ dst_lib_init2(isc_mem_t *mctx, isc_entropy_t *ectx,
+@@ -276,6 +276,12 @@ dst_lib_init2(isc_mem_t *mctx, isc_entropy_t *ectx,
  #ifdef GSSAPI
  	RETERR(dst__gssapi_init(&dst_t_func[DST_ALG_GSSAPI]));
  #endif
@@ -1335,17 +1336,17 @@ index dbece0a..803e7b3 100644
 +		isc_entropy_sethook(dst_random_getdata);
 +#endif
 +#endif /* defined(OPENSSL) || defined(PKCS11CRYPTO) */
- 	dst_initialized = ISC_TRUE;
+ 	dst_initialized = true;
  	return (ISC_R_SUCCESS);
  
-@@ -293,11 +299,19 @@ dst_lib_destroy(void) {
+@@ -295,11 +301,19 @@ dst_lib_destroy(void) {
  	for (i = 0; i < DST_MAX_ALGS; i++)
  		if (dst_t_func[i] != NULL && dst_t_func[i]->cleanup != NULL)
  			dst_t_func[i]->cleanup();
 +#if defined(OPENSSL) || defined(PKCS11CRYPTO)
 +#ifdef ISC_PLATFORM_CRYPTORANDOM
 +	if (dst_entropy_pool != NULL) {
-+		isc_entropy_usehook(dst_entropy_pool, ISC_FALSE);
++		isc_entropy_usehook(dst_entropy_pool, false);
 +		isc_entropy_sethook(NULL);
 +	}
 +#endif
@@ -1358,7 +1359,7 @@ index dbece0a..803e7b3 100644
  	if (dst__memory_pool != NULL)
  		isc_mem_detach(&dst__memory_pool);
  	if (dst_entropy_pool != NULL)
-@@ -2000,13 +2014,17 @@ dst__entropy_getdata(void *buf, unsigned int len, isc_boolean_t pseudo) {
+@@ -1998,13 +2012,17 @@ dst__entropy_getdata(void *buf, unsigned int len, bool pseudo) {
  		flags &= ~ISC_ENTROPY_GOODONLY;
  	else
  		flags |= ISC_ENTROPY_BLOCKING;
@@ -1377,7 +1378,7 @@ index dbece0a..803e7b3 100644
  #ifdef GSSAPI
  	unsigned int flags = dst_entropy_flags;
  	isc_result_t ret;
-@@ -2029,6 +2047,7 @@ dst__entropy_status(void) {
+@@ -2027,6 +2045,7 @@ dst__entropy_status(void) {
  #endif
  	return (isc_entropy_status(dst_entropy_pool));
  #else
@@ -1386,10 +1387,10 @@ index dbece0a..803e7b3 100644
  #endif
  }
 diff --git a/lib/dns/include/dst/dst.h b/lib/dns/include/dst/dst.h
-index fcc7b47..d9b6ab6 100644
+index 32b0742..78e1277 100644
 --- a/lib/dns/include/dst/dst.h
 +++ b/lib/dns/include/dst/dst.h
-@@ -157,6 +157,14 @@ dst_lib_destroy(void);
+@@ -160,6 +160,14 @@ dst_lib_destroy(void);
   * Releases all resources allocated by DST.
   */
  
@@ -1401,38 +1402,30 @@ index fcc7b47..d9b6ab6 100644
 + * Specialization of isc_entropy_getdata().
 + */
 +
- isc_boolean_t
+ bool
  dst_algorithm_supported(unsigned int alg);
  /*%<
 diff --git a/lib/dns/lib.c b/lib/dns/lib.c
-index 53237d5..c6d83e9 100644
+index 304814b..60543c4 100644
 --- a/lib/dns/lib.c
 +++ b/lib/dns/lib.c
-@@ -9,14 +9,13 @@
-  * information regarding copyright ownership.
-  */
- 
--/* $Id: lib.c,v 1.19 2009/09/03 00:12:23 each Exp $ */
--
- /*! \file */
- 
- #include <config.h>
- 
+@@ -18,6 +18,7 @@
+ #include <stdbool.h>
  #include <stddef.h>
  
 +#include <isc/entropy.h>
  #include <isc/hash.h>
  #include <isc/mem.h>
  #include <isc/msgcat.h>
-@@ -77,6 +76,7 @@ static unsigned int references = 0;
+@@ -78,6 +79,7 @@ static unsigned int references = 0;
  static void
  initialize(void) {
  	isc_result_t result;
 +	isc_entropy_t *ectx = NULL;
  
- 	REQUIRE(initialize_done == ISC_FALSE);
+ 	REQUIRE(initialize_done == false);
  
-@@ -87,11 +87,14 @@ initialize(void) {
+@@ -88,11 +90,14 @@ initialize(void) {
  	result = dns_ecdb_register(dns_g_mctx, &dbimp);
  	if (result != ISC_R_SUCCESS)
  		goto cleanup_mctx;
@@ -1449,14 +1442,14 @@ index 53237d5..c6d83e9 100644
  	if (result != ISC_R_SUCCESS)
  		goto cleanup_hash;
  
-@@ -99,11 +102,17 @@ initialize(void) {
+@@ -100,11 +105,17 @@ initialize(void) {
  	if (result != ISC_R_SUCCESS)
  		goto cleanup_dst;
  
 +	isc_hash_init();
 +	isc_entropy_detach(&ectx);
 +
- 	initialize_done = ISC_TRUE;
+ 	initialize_done = true;
  	return;
  
    cleanup_dst:
@@ -1468,7 +1461,7 @@ index 53237d5..c6d83e9 100644
  	isc_hash_destroy();
    cleanup_db:
 diff --git a/lib/dns/openssl_link.c b/lib/dns/openssl_link.c
-index ec6dc7f..c1e1bde 100644
+index a30a2ab..d88d643 100644
 --- a/lib/dns/openssl_link.c
 +++ b/lib/dns/openssl_link.c
 @@ -31,6 +31,7 @@
@@ -1764,67 +1757,60 @@ index 58fa872..625e809 100644
  	sh ${top_builddir}/unit/unittest.sh
  
 diff --git a/lib/dns/tests/dnstest.c b/lib/dns/tests/dnstest.c
-index fb9ef53..344a7c2 100644
+index 51bb90b..1b25b90 100644
 --- a/lib/dns/tests/dnstest.c
 +++ b/lib/dns/tests/dnstest.c
-@@ -120,12 +120,12 @@ dns_test_begin(FILE *logfile, isc_boolean_t start_managers) {
+@@ -122,12 +122,12 @@ dns_test_begin(FILE *logfile, bool start_managers) {
  	CHECK(isc_mem_create(0, 0, &mctx));
  	CHECK(isc_entropy_create(mctx, &ectx));
  
 -	CHECK(isc_hash_create(mctx, ectx, DNS_NAME_MAXWIRE));
--	hash_active = ISC_TRUE;
+-	hash_active = true;
 -
  	CHECK(dst_lib_init(mctx, ectx, ISC_ENTROPY_BLOCKING));
- 	dst_active = ISC_TRUE;
+ 	dst_active = true;
  
 +	CHECK(isc_hash_create(mctx, ectx, DNS_NAME_MAXWIRE));
-+	hash_active = ISC_TRUE;
++	hash_active = true;
 +
  	if (logfile != NULL) {
  		isc_logdestination_t destination;
  		isc_logconfig_t *logconfig = NULL;
-@@ -169,14 +169,14 @@ dns_test_begin(FILE *logfile, isc_boolean_t start_managers) {
+@@ -171,14 +171,14 @@ dns_test_begin(FILE *logfile, bool start_managers) {
  
  void
  dns_test_end(void) {
 -	if (dst_active) {
 -		dst_lib_destroy();
--		dst_active = ISC_FALSE;
+-		dst_active = false;
 -	}
  	if (hash_active) {
  		isc_hash_destroy();
- 		hash_active = ISC_FALSE;
+ 		hash_active = false;
  	}
 +	if (dst_active) {
 +		dst_lib_destroy();
-+		dst_active = ISC_FALSE;
++		dst_active = false;
 +	}
  	if (ectx != NULL)
  		isc_entropy_detach(&ectx);
  
 diff --git a/lib/dns/tests/dstrandom_test.c b/lib/dns/tests/dstrandom_test.c
 new file mode 100644
-index 0000000..d2c72e7
+index 0000000..b980d8a
 --- /dev/null
 +++ b/lib/dns/tests/dstrandom_test.c
-@@ -0,0 +1,105 @@
+@@ -0,0 +1,99 @@
 +/*
-+ * Copyright (C) 2014  Internet Systems Consortium, Inc. ("ISC")
++ * Copyright (C) Internet Systems Consortium, Inc. ("ISC")
 + *
-+ * Permission to use, copy, modify, and/or distribute this software for any
-+ * purpose with or without fee is hereby granted, provided that the above
-+ * copyright notice and this permission notice appear in all copies.
++ * This Source Code Form is subject to the terms of the Mozilla Public
++ * License, v. 2.0. If a copy of the MPL was not distributed with this
++ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
 + *
-+ * THE SOFTWARE IS PROVIDED "AS IS" AND ISC DISCLAIMS ALL WARRANTIES WITH
-+ * REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
-+ * AND FITNESS.  IN NO EVENT SHALL ISC BE LIABLE FOR ANY SPECIAL, DIRECT,
-+ * INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
-+ * LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE
-+ * OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-+ * PERFORMANCE OF THIS SOFTWARE.
++ * See the COPYRIGHT file distributed with this work for additional
++ * information regarding copyright ownership.
 + */
-+
-+/* $Id$ */
 +
 +/*! \file */
 +
@@ -1834,6 +1820,7 @@ index 0000000..d2c72e7
 +
 +#include <stdio.h>
 +#include <string.h>
++#include <unistd.h>
 +
 +#include <isc/entropy.h>
 +#include <isc/mem.h>
@@ -1868,7 +1855,7 @@ index 0000000..d2c72e7
 +	ATF_REQUIRE_EQ(result, ISC_R_SUCCESS);
 +
 +#ifdef ISC_PLATFORM_CRYPTORANDOM
-+	isc_entropy_usehook(ectx, ISC_TRUE);
++	isc_entropy_usehook(ectx, true);
 +
 +	returned = 0;
 +	result = isc_entropy_getdata(ectx, buffer, sizeof(buffer),
@@ -1879,7 +1866,7 @@ index 0000000..d2c72e7
 +	status = isc_entropy_status(ectx);
 +	ATF_REQUIRE_EQ(status, 0);
 +
-+	isc_entropy_usehook(ectx, ISC_FALSE);
++	isc_entropy_usehook(ectx, false);
 +#endif
 +
 +	ret = chdir(TESTS);
@@ -1914,10 +1901,10 @@ index 0000000..d2c72e7
 +}
 +
 diff --git a/lib/dns/win32/libdns.def.in b/lib/dns/win32/libdns.def.in
-index d48eeb2..213e9d9 100644
+index 62a156c..bf83fe5 100644
 --- a/lib/dns/win32/libdns.def.in
 +++ b/lib/dns/win32/libdns.def.in
-@@ -1480,6 +1480,13 @@ dst_lib_destroy
+@@ -1483,6 +1483,13 @@ dst_lib_destroy
  dst_lib_init
  dst_lib_init2
  dst_lib_initmsgcat
@@ -1932,14 +1919,14 @@ index d48eeb2..213e9d9 100644
  dst_region_computerid
  dst_result_register
 diff --git a/lib/isc/entropy.c b/lib/isc/entropy.c
-index 232094a..a85650b 100644
+index ab2f617..ed05ed6 100644
 --- a/lib/isc/entropy.c
 +++ b/lib/isc/entropy.c
-@@ -103,11 +103,15 @@ struct isc_entropy {
- 	isc_uint32_t			initialized;
- 	isc_uint32_t			initcount;
+@@ -104,11 +104,15 @@ struct isc_entropy {
+ 	uint32_t			initialized;
+ 	uint32_t			initcount;
  	isc_entropypool_t		pool;
-+	isc_boolean_t			usehook;
++	bool				usehook;
  	unsigned int			nsources;
  	isc_entropysource_t	       *nextsource;
  	ISC_LIST(isc_entropysource_t)	sources;
@@ -1950,8 +1937,8 @@ index 232094a..a85650b 100644
 +
  /*% Sample Queue */
  typedef struct {
- 	isc_uint32_t	last_time;	/*%< last time recorded */
-@@ -556,6 +560,11 @@ isc_entropy_getdata(isc_entropy_t *ent, void *data, unsigned int length,
+ 	uint32_t	last_time;	/*%< last time recorded */
+@@ -557,6 +561,11 @@ isc_entropy_getdata(isc_entropy_t *ent, void *data, unsigned int length,
  
  	LOCK(&ent->lock);
  
@@ -1963,11 +1950,11 @@ index 232094a..a85650b 100644
  	remain = length;
  	buf = data;
  	total = 0;
-@@ -707,6 +716,7 @@ isc_entropy_create(isc_mem_t *mctx, isc_entropy_t **entp) {
+@@ -708,6 +717,7 @@ isc_entropy_create(isc_mem_t *mctx, isc_entropy_t **entp) {
  	ent->refcnt = 1;
  	ent->initialized = 0;
  	ent->initcount = 0;
-+	ent->usehook = ISC_FALSE;
++	ent->usehook = false;
  	ent->magic = ENTROPY_MAGIC;
  
  	isc_entropypool_init(&ent->pool);
@@ -1977,7 +1964,7 @@ index 232094a..a85650b 100644
  }
 +
 +void
-+isc_entropy_usehook(isc_entropy_t *ectx, isc_boolean_t onoff) {
++isc_entropy_usehook(isc_entropy_t *ectx, bool onoff) {
 +	REQUIRE(VALID_ENTROPY(ectx));
 +
 +	LOCK(&ectx->lock);
@@ -1990,15 +1977,15 @@ index 232094a..a85650b 100644
 +	hook = myhook;
 +}
 diff --git a/lib/isc/include/isc/entropy.h b/lib/isc/include/isc/entropy.h
-index d52c43e..d9deb8a 100644
+index 4bba8e1..632166a 100644
 --- a/lib/isc/include/isc/entropy.h
 +++ b/lib/isc/include/isc/entropy.h
-@@ -303,6 +303,18 @@ isc_entropy_usebestsource(isc_entropy_t *ectx, isc_entropysource_t **source,
+@@ -304,6 +304,18 @@ isc_entropy_usebestsource(isc_entropy_t *ectx, isc_entropysource_t **source,
   *	isc_entropy_createcallbacksource().
   */
  
 +void
-+isc_entropy_usehook(isc_entropy_t *ectx, isc_boolean_t onoff);
++isc_entropy_usehook(isc_entropy_t *ectx, bool onoff);
 +/*!<
 + * \brief Mark/unmark the given entropy structure as being hooked.
 + */
@@ -2013,10 +2000,10 @@ index d52c43e..d9deb8a 100644
  
  #endif /* ISC_ENTROPY_H */
 diff --git a/lib/isc/include/isc/platform.h.in b/lib/isc/include/isc/platform.h.in
-index d7a5bec..0166b79 100644
+index 9c7c342..ee8dc3e 100644
 --- a/lib/isc/include/isc/platform.h.in
 +++ b/lib/isc/include/isc/platform.h.in
-@@ -344,6 +344,11 @@
+@@ -341,6 +341,11 @@
   */
  @ISC_PLATFORM_HAVESTRINGSH@
  
@@ -2029,7 +2016,7 @@ index d7a5bec..0166b79 100644
   * Define if the hash functions must be provided by OpenSSL.
   */
 diff --git a/lib/isc/include/isc/types.h b/lib/isc/include/isc/types.h
-index f161faf..dec577e 100644
+index 42ff7e0..8d87c44 100644
 --- a/lib/isc/include/isc/types.h
 +++ b/lib/isc/include/isc/types.h
 @@ -93,6 +93,8 @@ typedef struct isc_time			isc_time_t;		/*%< Time */
@@ -2042,10 +2029,10 @@ index f161faf..dec577e 100644
  typedef int (*isc_sockfdwatch_t)(isc_task_t *, isc_socket_t *, void *, int);
  
 diff --git a/lib/isc/pk11.c b/lib/isc/pk11.c
-index 48e1031..74566c9 100644
+index a01e698..875c232 100644
 --- a/lib/isc/pk11.c
 +++ b/lib/isc/pk11.c
-@@ -327,14 +327,16 @@ pk11_rand_seed_fromfile(const char *randomfile) {
+@@ -321,14 +321,16 @@ pk11_rand_seed_fromfile(const char *randomfile) {
  	ret = isc_stdio_open(randomfile, "r", &stream);
  	if (ret != ISC_R_SUCCESS)
  		goto cleanup;
@@ -2068,10 +2055,10 @@ index 48e1031..74566c9 100644
      cleanup:
  	if (stream != NULL)
 diff --git a/lib/isc/win32/include/isc/platform.h.in b/lib/isc/win32/include/isc/platform.h.in
-index de6a434..2c32782 100644
+index 5b8a2c9..913a2ce 100644
 --- a/lib/isc/win32/include/isc/platform.h.in
 +++ b/lib/isc/win32/include/isc/platform.h.in
-@@ -74,6 +74,11 @@
+@@ -69,6 +69,11 @@
  #define ISC_PLATFORM_NORETURN_PRE __declspec(noreturn)
  #define ISC_PLATFORM_NORETURN_POST
  
@@ -2084,7 +2071,7 @@ index de6a434..2c32782 100644
   * Define if the hash functions must be provided by OpenSSL.
   */
 diff --git a/win32utils/Configure b/win32utils/Configure
-index e9f4680..79bb178 100644
+index ff596b7..09b476f 100644
 --- a/win32utils/Configure
 +++ b/win32utils/Configure
 @@ -381,6 +381,7 @@ my @substdefh = ("AES_CC",
@@ -2146,7 +2133,7 @@ index e9f4680..79bb178 100644
      if ($enable_openssl_hash eq "yes") {
          print "openssl-hash: enabled\n";
      } else {
-@@ -1449,6 +1463,7 @@ if ($enable_intrinsics eq "yes") {
+@@ -1454,6 +1468,7 @@ if ($enable_intrinsics eq "yes") {
  
  # enable-native-pkcs11
  if ($enable_native_pkcs11 eq "yes") {
@@ -2154,7 +2141,7 @@ index e9f4680..79bb178 100644
      if ($use_openssl eq "auto") {
          $use_openssl = "no";
      }
-@@ -1658,6 +1673,7 @@ if ($use_openssl eq "yes") {
+@@ -1663,6 +1678,7 @@ if ($use_openssl eq "yes") {
          $openssl_dll = File::Spec->catdir($openssl_path, "@dirlist[0]");
      }   
  
@@ -2162,7 +2149,7 @@ index e9f4680..79bb178 100644
      $configcond{"OPENSSL"} = 1;
      $configdefd{"CRYPTO"} = "OPENSSL";
      $configvar{"OPENSSL_PATH"} = "$openssl_path";
-@@ -2209,6 +2225,15 @@ if ($cookie_algorithm eq "sha1") {
+@@ -2214,6 +2230,15 @@ if ($cookie_algorithm eq "sha1") {
      die "Unrecognized cookie algorithm: $cookie_algorithm\n";
  }
  
@@ -2178,7 +2165,7 @@ index e9f4680..79bb178 100644
  # enable-openssl-hash
  if ($enable_openssl_hash eq "yes") {
      if ($use_openssl eq "no") {
-@@ -3531,6 +3556,7 @@ exit 0;
+@@ -3536,6 +3561,7 @@ exit 0;
  #  --enable-developer partially supported
  #  --enable-newstats (9.9/9.9sub only)
  #  --enable-native-pkcs11 supported
@@ -2186,7 +2173,7 @@ index e9f4680..79bb178 100644
  #  --enable-openssl-version-check included without a way to disable it
  #  --enable-openssl-hash supported
  #  --enable-threads included without a way to disable it
-@@ -3556,6 +3582,7 @@ exit 0;
+@@ -3561,6 +3587,7 @@ exit 0;
  #  --with-gost supported
  #  --with-aes supported
  #  --with-cc-alg supported

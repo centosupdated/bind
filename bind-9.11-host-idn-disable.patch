@@ -1,4 +1,4 @@
-From 145fac914bf47128307aea702fed7eb74b65cadd Mon Sep 17 00:00:00 2001
+From ed26f0f0eb4242706d2012e4abe0152071bb305b Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Petr=20Men=C5=A1=C3=ADk?= <pemensik@redhat.com>
 Date: Tue, 25 Sep 2018 18:08:46 +0200
 Subject: [PATCH] Disable IDN from environment as documented
@@ -18,7 +18,7 @@ RH patch since RHEL 5.
  4 files changed, 26 insertions(+), 4 deletions(-)
 
 diff --git a/bin/dig/dig.docbook b/bin/dig/dig.docbook
-index fedd288..d5dba72 100644
+index bd7510e..5cc696f 100644
 --- a/bin/dig/dig.docbook
 +++ b/bin/dig/dig.docbook
 @@ -1288,7 +1288,9 @@ dig +qr www.isc.org any -x 127.0.0.1 isc.org ns +noqr
@@ -33,28 +33,28 @@ index fedd288..d5dba72 100644
    </refsection>
  
 diff --git a/bin/dig/dighost.c b/bin/dig/dighost.c
-index 7408193..d46379d 100644
+index 341ed80..bb8702c 100644
 --- a/bin/dig/dighost.c
 +++ b/bin/dig/dighost.c
-@@ -822,12 +822,17 @@ make_empty_lookup(void) {
- 	looknew->seenbadcookie = ISC_FALSE;
- 	looknew->badcookie = ISC_TRUE;
+@@ -825,12 +825,17 @@ make_empty_lookup(void) {
+ 	looknew->seenbadcookie = false;
+ 	looknew->badcookie = true;
  #ifdef WITH_IDN_SUPPORT
--	looknew->idnin = ISC_TRUE;
+-	looknew->idnin = true;
 +	looknew->idnin = (getenv("IDN_DISABLE") == NULL);
 +	if (looknew->idnin) {
 +		const char *charset = getenv("CHARSET");
 +		if (charset && !strcmp(charset, "ASCII"))
-+			looknew->idnin = ISC_FALSE;
++			looknew->idnin = false;
 +	}
  #else
- 	looknew->idnin = ISC_FALSE;
+ 	looknew->idnin = false;
  #endif
  #ifdef WITH_IDN_OUT_SUPPORT
--	looknew->idnout = ISC_TRUE;
+-	looknew->idnout = true;
 +	looknew->idnout = looknew->idnin;
  #else
- 	looknew->idnout = ISC_FALSE;
+ 	looknew->idnout = false;
  #endif
 diff --git a/bin/dig/host.docbook b/bin/dig/host.docbook
 index 9c3aeaa..42cbbf9 100644
