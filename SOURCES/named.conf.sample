@@ -13,6 +13,8 @@ options
 	dump-file 		"data/cache_dump.db";
         statistics-file 	"data/named_stats.txt";
         memstatistics-file 	"data/named_mem_stats.txt";
+	recursing-file		"data/named.recursing";
+	secroots-file		"data/named.secroots";
 
 
 	/*

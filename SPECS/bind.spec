@@ -17,6 +17,7 @@
 %{?!DEVEL:     %global DEVEL     1}
 %global        bind_dir          /var/named
 %global        chroot_prefix     %{bind_dir}/chroot
+%global        selinuxbooleans   named_write_master_zones=1
 %if %{SDB}
 %global        chroot_sdb_prefix %{bind_dir}/chroot_sdb
 %endif
@@ -25,7 +26,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  ISC
 Version:  9.9.4
-Release:  61%{?PATCHVER}%{?PREVER}%{?dist}.1
+Release:  72%{?PATCHVER}%{?PREVER}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 Buildroot:%{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
@@ -38,7 +39,8 @@ Source7:  bind-9.3.1rc1-sdb_tools-Makefile.in
 Source8:  dnszone.schema
 Source12: README.sdb_pgsql
 Source25: named.conf.sample
-Source28: config-15.tar.bz2
+Source26: named.conf
+Source28: config-16.tar.bz2
 # Up-to-date bind.keys from upstream
 # Fetch a new one from page https://www.isc.org/bind-keys
 Source29: bind.keys
@@ -161,7 +163,16 @@ Patch188: bind99-rh1464850-2.patch
 Patch189: bind99-rh1501531.patch
 # ISC 4858
 Patch190: bind99-CVE-2017-3145.patch
-Patch191: bind99-CVE-2018-5740.patch
+Patch191: bind99-rh1510008.patch
+Patch192: bind99-nta.patch
+Patch193: bind99-rh1510008-2.patch
+Patch194: bind99-fips.patch
+Patch195: bind99-fips-tests.patch
+# commit c3fbf330bc014f0470371e8da590d14a1d62977e ISC 4377
+Patch196: bind99-rh1549130.patch
+# commit cb735b3f902d4bb5f6e30328d5828d38efa63573
+Patch197: bind99-rh1549130-2.patch
+Patch198: bind99-CVE-2018-5740.patch
 
 # Native PKCS#11 functionality from 9.10
 Patch150:bind-9.9-allow_external_dnskey.patch
@@ -191,6 +202,8 @@ Requires(postun): systemd
 Requires:       coreutils
 Requires:       systemd-units
 Requires(post): grep, systemd
+Requires(post): shadow-utils
+Requires(post): glibc-common
 Requires(pre):  shadow-utils
 Requires:       bind-libs = %{epoch}:%{version}-%{release}
 Obsoletes:      bind-config < 30:9.3.2-34.fc6
@@ -199,9 +212,18 @@ Obsoletes:      caching-nameserver < 31:9.4.1-7.fc8
 Provides:       caching-nameserver = 31:9.4.1-7.fc8
 Obsoletes:      dnssec-conf < 1.27-2
 Provides:       dnssec-conf = 1.27-1
+Requires:       python-ply
+Provides:       python-isc = %{epoch}:%{version}-%{release}
+Provides:       python-bind = %{epoch}:%{version}-%{release}
+# selinux_set_booleans requires
+Requires(post):      policycoreutils-python, libselinux-utils, selinux-policy
+Requires(postun):    policycoreutils-python, libselinux-utils, selinux-policy
+Requires(posttrans): policycoreutils-python, libselinux-utils, selinux-policy
 BuildRequires:  openssl-devel, libtool, autoconf, pkgconfig, libcap-devel
 BuildRequires:  libidn-devel, libxml2-devel, GeoIP-devel
 BuildRequires:  systemd-units
+BuildRequires:  python-ply
+BuildRequires:  selinux-policy
 %if %{SDB}
 BuildRequires:  openldap-devel, postgresql-devel, sqlite-devel, mysql-devel
 BuildRequires:  libdb-devel
@@ -468,7 +490,14 @@ tar -xf %{SOURCE48} -C bin/tests/system/geoip/data
 %patch188 -p1 -b .rh1464850
 %patch189 -p1 -b .rh1501531
 %patch190 -p1 -b .CVE-2017-3145
-%patch191 -p1 -b .CVE-2018-5740
+%patch191 -p1 -b .dnssec-keymgr
+%patch192 -p1 -b .rh1452091
+%patch193 -p1 -b .dnssec-keymgr-2
+%patch194 -p1 -b .fips
+%patch195 -p1 -b .fips-tests
+%patch196 -p1 -b .rh1549130
+%patch197 -p1 -b .rh1549130-2
+%patch198 -p1 -b .CVE-2018-5740
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -742,6 +771,7 @@ tar -C ${RPM_BUILD_ROOT} -xjf %{SOURCE28}
 touch ${RPM_BUILD_ROOT}/etc/rndc.key
 touch ${RPM_BUILD_ROOT}/etc/rndc.conf
 mkdir ${RPM_BUILD_ROOT}/etc/named
+install -m 640 %{SOURCE26} ${RPM_BUILD_ROOT}%{_sysconfdir}/named.conf
 install -m 644 bind.keys ${RPM_BUILD_ROOT}/etc/named.iscdlv.key
 install -m 644 %{SOURCE36} ${RPM_BUILD_ROOT}/etc/trusted-key.key
 
@@ -749,7 +779,7 @@ install -m 644 %{SOURCE36} ${RPM_BUILD_ROOT}/etc/trusted-key.key
 mkdir -p sample/etc sample/var/named/{data,slaves}
 install -m 644 %{SOURCE25} sample/etc/named.conf
 # Copy default configuration to %%doc to make it usable from system-config-bind
-install -m 644 ${RPM_BUILD_ROOT}/etc/named.conf named.conf.default
+install -m 644 %{SOURCE26} named.conf.default
 install -m 644 ${RPM_BUILD_ROOT}/etc/named.rfc1912.zones sample/etc/named.rfc1912.zones
 install -m 644 ${RPM_BUILD_ROOT}/var/named/{named.ca,named.localhost,named.loopback,named.empty}  sample/var/named
 for f in my.internal.zone.db slaves/my.slave.internal.zone.db slaves/my.ddns.internal.zone.db my.external.zone.db; do 
@@ -767,20 +797,25 @@ install -m 644 %{SOURCE43} ${RPM_BUILD_ROOT}%{_sysconfdir}/rwtab.d/named
 %pre
 if [ "$1" -eq 1 ]; then
   /usr/sbin/groupadd -g %{bind_gid} -f -r named >/dev/null 2>&1 || :;
-  /usr/sbin/useradd  -u %{bind_uid} -r -N -M -g named -s /sbin/nologin -d /var/named -c Named named >/dev/null 2>&1 || :;
+  /usr/sbin/useradd  -u %{bind_uid} -r -N -M -g named -s /bin/false -d /var/named -c Named named >/dev/null 2>&1 || :;
 fi;
 :;
 
 %post
 /sbin/ldconfig
-%systemd_post named.service
 if [ "$1" -eq 1 ]; then
   # Initial installation
   [ -x /sbin/restorecon ] && /sbin/restorecon /etc/rndc.* /etc/named.* >/dev/null 2>&1 ;
   # rndc.key has to have correct perms and ownership, CVE-2007-6283
   [ -e /etc/rndc.key ] && chown root:named /etc/rndc.key
   [ -e /etc/rndc.key ] && chmod 0640 /etc/rndc.key
+else
+  # Upgrade, use invalid shell
+  if getent passwd named | grep ':/sbin/nologin$' >/dev/null; then
+    usermod -s /bin/false named
+  fi
 fi
+%systemd_post named.service
 :;
 
 %preun
@@ -789,8 +824,16 @@ fi
 
 %postun
 /sbin/ldconfig
-# Package upgrade, not uninstall
 %systemd_postun_with_restart named.service
+# Unset on both upgrade and install. Boolean would be unset from now
+# until %posttrans on upgrade. Write requests might fail during update.
+(export LC_ALL=C; %{selinux_unset_booleans %{selinuxbooleans}})
+
+%posttrans
+# selinux-policy-targeted is required for following macro to work.
+# This package should not depend on it explicitly, but anaconda ensures
+# it is installed. Run after all packages are installed.
+(export LC_ALL=C; %{selinux_set_booleans %{selinuxbooleans}})
 
 %if %{SDB}
 %post sdb
@@ -942,6 +985,8 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_sbindir}/named-compilezone
 %{_sbindir}/isc-hmac-fixup
 %{_libexecdir}/generate-rndc-key.sh
+%{python_sitelib}/isc/
+%{python_sitelib}/*.egg-info
 %{_mandir}/man1/arpaname.1*
 %{_mandir}/man5/named.conf.5*
 %{_mandir}/man5/rndc.conf.5*
@@ -966,19 +1011,20 @@ rm -rf ${RPM_BUILD_ROOT}
 # Hide configuration
 %defattr(0640,root,named,0750)
 %dir %{_sysconfdir}/named
-%dir %{_localstatedir}/named
 %config(noreplace) %verify(not link) %{_sysconfdir}/named.conf
 %config(noreplace) %verify(not link) %{_sysconfdir}/named.rfc1912.zones
-%config %verify(not link) %{_localstatedir}/named/named.ca
-%config %verify(not link) %{_localstatedir}/named/named.localhost
-%config %verify(not link) %{_localstatedir}/named/named.loopback
-%config %verify(not link) %{_localstatedir}/named/named.empty
+%defattr(0660,root,named,01770)
+%dir %{_localstatedir}/named
 %defattr(0660,named,named,0770)
 %dir %{_localstatedir}/named/slaves
 %dir %{_localstatedir}/named/data
 %dir %{_localstatedir}/named/dynamic
 %ghost %{_localstatedir}/log/named.log
 %defattr(0640,root,named,0750)
+%config %verify(not link) %{_localstatedir}/named/named.ca
+%config %verify(not link) %{_localstatedir}/named/named.localhost
+%config %verify(not link) %{_localstatedir}/named/named.loopback
+%config %verify(not link) %{_localstatedir}/named/named.empty
 %ghost %config(noreplace) %{_sysconfdir}/rndc.key
 # ^- rndc.key now created on first install only if it does not exist
 # %%verify(not size,not md5) %%config(noreplace) %%attr(0640,root,named) /etc/rndc.conf
@@ -1080,12 +1126,13 @@ rm -rf ${RPM_BUILD_ROOT}
 %dir %{chroot_prefix}/etc/pki/dnssec-keys
 %dir %{chroot_prefix}/var
 %dir %{chroot_prefix}/run
-%dir %{chroot_prefix}/var/named
 %ghost %config(noreplace) %{chroot_prefix}/etc/named.conf
 %defattr(-,root,root,-)
 %dir %{chroot_prefix}/usr
 %dir %{chroot_prefix}/%{_libdir}
 %dir %{chroot_prefix}/%{_libdir}/bind
+%defattr(0660,root,named,01770)
+%dir %{chroot_prefix}/var/named
 %defattr(0660,named,named,0770)
 %dir %{chroot_prefix}/var/tmp
 %dir %{chroot_prefix}/var/log
@@ -1111,8 +1158,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %dir %{chroot_sdb_prefix}/etc/pki/dnssec-keys
 %dir %{chroot_sdb_prefix}/var
 %dir %{chroot_sdb_prefix}/run
-%dir %{chroot_sdb_prefix}/var/named
 %ghost %config(noreplace) %{chroot_sdb_prefix}/etc/named.conf
+%defattr(0660,root,named,01770)
+%dir %{chroot_sdb_prefix}/var/named
 %defattr(-,root,root,-)
 %dir %{chroot_sdb_prefix}/usr
 %dir %{chroot_sdb_prefix}/%{_libdir}
@@ -1157,8 +1205,41 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
-* Thu Aug 09 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-61.1
+* Thu Sep 20 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-72
+- Fix automatic selinux boolean named_write_master_zones (#1569466)
+- Allow starting named with readonly home again
+
+* Wed Aug 08 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-71
 - Fix CVE-2018-5740
+
+* Sun Jun 24 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-70
+- Fix compiler warnings
+
+* Thu Jun 21 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-69
+- Refetch always records with TTL 0 (#1549130)
+
+* Thu Jun 21 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-68
+- Detect and disable MD5 functions in FIPS 140-2 mode (#1519306)
+
+* Thu Jun 14 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-67
+- Move change of dns_view_t to the end (#1452091)
+
+* Fri Jun 01 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-66
+- Correct recursing file name (#1435883)
+- Use python binary again, install all modules (#1510008)
+
+* Thu May 31 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-65
+- Add rndc secroots and recursing output files into data (#1435883)
+
+* Mon May 28 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-64
+- Backported negative trust anchors (#1452091)
+
+* Mon May 28 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-63
+- Make named home writeable (#1569466)
+- Change named shell to /bin/false
+
+* Tue May 22 2018 Martin Sehnoutka <msehnout@redhat.com> - 32:9.9.4-62
+- Resolves: #1510008 - add support for dnssec-keymgr
 
 * Tue Jan 16 2018 Petr Menšík <pemensik@redhat.com> - 32:9.9.4-61
 - Fix CVE-2017-3145

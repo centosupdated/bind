@@ -14,10 +14,10 @@ index 187ec23..e6179e7 100644
  
  @BIND9_MAKE_RULES@
 diff --git a/bin/named-sdb/Makefile.in b/bin/named-sdb/Makefile.in
-index bc5be2a..71324d9 100644
+index 5ba3f56..1868418 100644
 --- a/bin/named-sdb/Makefile.in
 +++ b/bin/named-sdb/Makefile.in
-@@ -34,10 +34,10 @@ top_srcdir =	@top_srcdir@
+@@ -32,10 +32,10 @@ top_srcdir =	@top_srcdir@
  #
  # Add database drivers here.
  #
@@ -31,7 +31,7 @@ index bc5be2a..71324d9 100644
  
  DLZ_DRIVER_DIR =	${top_srcdir}/contrib/dlz/drivers
  
-@@ -83,7 +83,7 @@ NOSYMLIBS =	${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
+@@ -81,7 +81,7 @@ NOSYMLIBS =	${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
  
  SUBDIRS =	unix
  
@@ -40,7 +40,7 @@ index bc5be2a..71324d9 100644
  
  GEOIPLINKOBJS = geoip.@O@
  
-@@ -146,7 +146,7 @@ config.@O@: config.c bind.keys.h
+@@ -145,7 +145,7 @@ config.@O@: config.c bind.keys.h
  		-DNS_SYSCONFDIR=\"${sysconfdir}\" \
  		-c ${srcdir}/config.c
  
@@ -49,7 +49,7 @@ index bc5be2a..71324d9 100644
  	export MAKE_SYMTABLE="yes"; \
  	export BASEOBJS="${OBJS} ${UOBJS}"; \
  	${FINALBUILDCMD}
-@@ -177,15 +177,9 @@ statschannel.@O@: bind9.xsl.h bind9.ver3.xsl.h
+@@ -176,15 +176,9 @@ statschannel.@O@: bind9.xsl.h bind9.ver3.xsl.h
  
  installdirs:
  	$(SHELL) ${top_srcdir}/mkinstalldirs ${DESTDIR}${sbindir}
@@ -69,7 +69,7 @@ index bc5be2a..71324d9 100644
  @DLZ_DRIVER_RULES@
  
 diff --git a/bin/named-sdb/main.c b/bin/named-sdb/main.c
-index a00687f..4fba625 100644
+index d26783f..75691ed 100644
 --- a/bin/named-sdb/main.c
 +++ b/bin/named-sdb/main.c
 @@ -86,6 +86,9 @@
@@ -163,10 +163,10 @@ index a00687f..4fba625 100644
  		      ISC_LOG_NOTICE, "exiting");
  	ns_log_shutdown();
 diff --git a/bin/named/Makefile.in b/bin/named/Makefile.in
-index bc5be2a..3c69c9b 100644
+index 5ba3f56..4beeaf0 100644
 --- a/bin/named/Makefile.in
 +++ b/bin/named/Makefile.in
-@@ -51,7 +51,7 @@ CINCLUDES =	-I${srcdir}/include -I${srcdir}/unix/include -I. \
+@@ -49,7 +49,7 @@ CINCLUDES =	-I${srcdir}/include -I${srcdir}/unix/include -I. \
  		${ISCCFG_INCLUDES} ${ISCCC_INCLUDES} ${ISC_INCLUDES} \
  		${DLZDRIVER_INCLUDES} ${DBDRIVER_INCLUDES} @DST_OPENSSL_INC@
  
@@ -175,7 +175,7 @@ index bc5be2a..3c69c9b 100644
  
  CWARNINGS =
  
-@@ -75,11 +75,11 @@ DEPLIBS =	${LWRESDEPLIBS} ${DNSDEPLIBS} ${BIND9DEPLIBS} \
+@@ -73,11 +73,11 @@ DEPLIBS =	${LWRESDEPLIBS} ${DNSDEPLIBS} ${BIND9DEPLIBS} \
  
  LIBS =		${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
  		${ISCCFGLIBS} ${ISCCCLIBS} ${ISCLIBS} \
@@ -189,7 +189,7 @@ index bc5be2a..3c69c9b 100644
  
  SUBDIRS =	unix
  
-@@ -94,8 +94,7 @@ OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
+@@ -92,8 +92,7 @@ OBJS =		builtin.@O@ client.@O@ config.@O@ control.@O@ \
  		tkeyconf.@O@ tsigconf.@O@ update.@O@ xfrout.@O@ \
  		zoneconf.@O@ \
  		lwaddr.@O@ lwresd.@O@ lwdclient.@O@ lwderror.@O@ lwdgabn.@O@ \
@@ -199,7 +199,7 @@ index bc5be2a..3c69c9b 100644
  
  UOBJS =		unix/os.@O@ unix/dlz_dlopen_driver.@O@
  
-@@ -110,8 +109,7 @@ SRCS =		builtin.c client.c config.c control.c \
+@@ -108,8 +107,7 @@ SRCS =		builtin.c client.c config.c control.c \
  		tkeyconf.c tsigconf.c update.c xfrout.c \
  		zoneconf.c \
  		lwaddr.c lwresd.c lwdclient.c lwderror.c lwdgabn.c \
@@ -209,7 +209,7 @@ index bc5be2a..3c69c9b 100644
  
  MANPAGES =	named.8 lwresd.8 named.conf.5
  
-@@ -187,7 +185,5 @@ install:: named@EXEEXT@ lwresd@EXEEXT@ installdirs
+@@ -186,7 +184,5 @@ install:: named@EXEEXT@ lwresd@EXEEXT@ installdirs
  	${INSTALL_DATA} ${srcdir}/lwresd.8 ${DESTDIR}${mandir}/man8
  	${INSTALL_DATA} ${srcdir}/named.conf.5 ${DESTDIR}${mandir}/man5
  
@@ -218,10 +218,10 @@ index bc5be2a..3c69c9b 100644
  named-symtbl.@O@: named-symtbl.c
  	${LIBTOOL_MODE_COMPILE} ${CC} ${ALL_CFLAGS} -c named-symtbl.c
 diff --git a/configure.in b/configure.in
-index 9bb9a2a..d72093f 100644
+index d72f635..1aae803 100644
 --- a/configure.in
 +++ b/configure.in
-@@ -4018,12 +4018,15 @@ AC_CONFIG_FILES([
+@@ -4050,6 +4050,8 @@ AC_CONFIG_FILES([
  	bin/named-pkcs11/Makefile
  	bin/named-pkcs11/unix/Makefile
  	bin/named/unix/Makefile
@@ -230,8 +230,9 @@ index 9bb9a2a..d72093f 100644
  	bin/nsupdate/Makefile
  	bin/pkcs11/Makefile
  	bin/python/Makefile
- 	bin/python/dnssec-checkds.py
+@@ -4060,6 +4062,7 @@ AC_CONFIG_FILES([
  	bin/python/dnssec-coverage.py
+ 	bin/python/dnssec-keymgr.py
  	bin/rndc/Makefile
 +	bin/sdb_tools/Makefile
  	bin/tests/Makefile
