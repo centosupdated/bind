@@ -299,7 +299,7 @@ index 9258e7f..f4320df 100644
 -							      randomdev);
 +			if ((obj != NULL) && !cfg_obj_isvoid(obj))
 +				level = ISC_LOG_INFO;
-+			isc_log_write(named_g_lctx, NS_LOGCATEGORY_GENERAL,
++			isc_log_write(ns_g_lctx, NS_LOGCATEGORY_GENERAL,
 +				      NS_LOGMODULE_SERVER, level,
 +				      "no source of entropy found");
 +			if ((obj == NULL) || cfg_obj_isvoid(obj)) {
