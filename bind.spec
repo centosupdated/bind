@@ -54,7 +54,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.5
-Release:  3%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  4%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -131,6 +131,8 @@ Patch161:bind-9.11-host-idn-disable.patch
 Patch162:bind-9.11-unit-dnstap-pkcs11.patch
 # https://gitlab.isc.org/isc-projects/bind9/commit/8a98277811e
 Patch163:bind-9.11-rh1663318.patch
+# https://gitlab.isc.org/isc-projects/bind9/issues/819
+Patch164:bind-9.11-rh1666814.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -489,6 +491,7 @@ are used for building ISC DHCP.
 %patch161 -p1 -b .host-idn-disable
 %patch162 -p1 -b .dnstap-pkcs11
 %patch163 -p1 -b .rh1663318
+%patch164 -p1 -b .rh1666814
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
@@ -1487,6 +1490,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Wed Jan 16 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.5-4
+- Reject invalid binary file (#1666814)
+
 * Mon Jan 14 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.5-3
 - Disable crypto rand for DHCP (#1663318)
 
