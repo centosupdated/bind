@@ -489,9 +489,7 @@ are used for building ISC DHCP.
 # Common patches
 %patch10 -p1 -b .PIE
 %patch16 -p1 -b .redhat_doc
-%ifnarch alpha ia64
 %patch72 -p1 -b .64bit
-%endif
 %patch102 -p1 -b .rh452060
 %patch106 -p1 -b .rh490837
 %patch109 -p1 -b .rh478718
