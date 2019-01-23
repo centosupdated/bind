@@ -54,7 +54,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.5
-Release:  5%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  6%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -736,7 +736,6 @@ export LIBDIR_SUFFIX
         --without-libjson \
         --without-zlib \
         --without-dlopen \
-        --disable-crypto-rand \
         --enable-full-report
 
 ## We don't want to build other libs than -export twice
@@ -1510,6 +1509,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Wed Jan 23 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.5-6
+- Reenable crypto rand for DHCP, disable just entropy check (#1663318)
+
 * Thu Jan 17 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.5-5
 - Move dnssec related tools from bind-utils to bind-dnssec-utils (#1649398)
 
