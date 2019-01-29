@@ -1171,10 +1171,6 @@ fi;
 
 %endif
 
-%clean
-rm -rf ${RPM_BUILD_ROOT}
-:;
-
 %files
 %{_libdir}/bind
 %config(noreplace) %verify(not md5 size mtime) %{_sysconfdir}/sysconfig/named
