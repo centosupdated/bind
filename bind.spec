@@ -599,6 +599,13 @@ version
 libtoolize -c -f; aclocal -I libtool.m4 --force; autoconf -f
 
 mkdir build
+
+%if %{with DLZ}
+# DLZ modules do not support oot builds. Copy files into build
+mkdir -p build/contrib/dlz
+cp -frp contrib/dlz/modules build/contrib/dlz/modules
+%endif
+
 pushd build
 LIBDIR_SUFFIX=
 export LIBDIR_SUFFIX
