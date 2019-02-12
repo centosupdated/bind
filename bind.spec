@@ -641,6 +641,9 @@ export LIBDIR_SUFFIX
   --with-dlz-filesystem=yes \
   --with-dlz-bdb=yes \
 %endif
+%if %{with DLZ}
+  --with-dlz-bdb=yes \
+%endif
 %if %{with GSSTSIG}
   --with-gssapi=yes \
   --disable-isc-spnego \
@@ -941,15 +944,17 @@ install -m 644 %{SOURCE12} contrib/sdb/pgsql/
 %endif
 
 %if %{with DLZ}
+  pushd build
   pushd contrib/dlz
   pushd bin/dlzbdb
-  make DESTDIR=${RPM_BUILD_ROOT} install
+    make DESTDIR=${RPM_BUILD_ROOT} install
   popd
   pushd modules
   for DIR in bdbhpt filesystem ldap mysql mysqldyn sqlite3; do
     make -C $DIR DESTDIR=${RPM_BUILD_ROOT} libdir=%{_libdir}/bind install
   done
   mv mysqldyn/testing/README mysqldyn/testing/README.testing
+  popd
   popd
   popd
 %endif
