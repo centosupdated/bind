@@ -404,42 +404,42 @@ Summary: BIND server bdb DLZ module
 Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description dlz-bdb
-Dynamic Loadable Zones module for BIND server.
+Dynamic Loadable Zones Berkeley DB module for BIND server.
 
 %package dlz-filesystem
 Summary: BIND server filesystem DLZ module
 Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description dlz-filesystem
-Dynamic Loadable Zones module for BIND server.
+Dynamic Loadable Zones filesystem module for BIND server.
 
 %package dlz-ldap
 Summary: BIND server ldap DLZ module
 Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description dlz-ldap
-Dynamic Loadable Zones module for BIND server.
+Dynamic Loadable Zones LDAP module for BIND server.
 
 %package dlz-mysql
 Summary: BIND server mysql DLZ module
 Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description dlz-mysql
-Dynamic Loadable Zones module for BIND server.
+Dynamic Loadable Zones MySQL module for BIND server.
 
 %package dlz-mysqldyn
 Summary: BIND server mysqldyn DLZ module
 Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description dlz-mysqldyn
-Dynamic Loadable Zones module for BIND server.
+BIND 9 DLZ MySQL module with support for dynamic DNS (DDNS)
 
 %package dlz-sqlite3
 Summary: BIND server sqlite3 DLZ module
 Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description dlz-sqlite3
-Dynamic Loadable Zones module for BIND server.
+Dynamic Loadable Zones sqlite3 module for BIND server.
 %endif
 
 
@@ -1489,6 +1489,7 @@ fi;
 %{_sbindir}/dlzbdb
 %{_libdir}/bind/dlz_bdbhpt_dynamic.so
 %doc contrib/dlz/modules/bdbhpt/testing/*
+%doc contrib/dlz/modules/bdbhpt/README*
 
 %files dlz-filesystem
 %{_libdir}/bind/dlz_filesystem_dynamic.so
@@ -1500,7 +1501,7 @@ fi;
 %files dlz-mysqldyn
 %{_libdir}/bind/dlz_mysqldyn_mod.so
 %doc contrib/dlz/modules/mysqldyn/testing/*
-%doc contrib/dlz/modules/mysqldyn/README
+%doc contrib/dlz/modules/mysqldyn/README*
 
 %files dlz-ldap
 %{_libdir}/bind/dlz_ldap_dynamic.so
