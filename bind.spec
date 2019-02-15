@@ -66,7 +66,7 @@ Source8:  dnszone.schema
 Source12: README.sdb_pgsql
 Source25: named.conf.sample
 Source26: named.conf
-Source28: config-18.tar.bz2
+Source28: config-19.tar.bz2
 Source30: ldap2zone.c
 Source31: ldap2zone.1
 Source32: named-sdb.8
@@ -1528,6 +1528,7 @@ fi;
 - dig prints ASCII name instead of failure (#1647829)
 - disable IDN output from scripts
 - Update project URL
+- Removed revoked KSK 19164 from trusted keys
 
 * Thu Jan 31 2019 Fedora Release Engineering <releng@fedoraproject.org> - 32:9.11.5-8.P1
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_30_Mass_Rebuild
