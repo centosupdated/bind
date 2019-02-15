@@ -56,7 +56,7 @@ License:  MPLv2.0
 Version:  9.11.5
 Release:  9%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
-Url:      http://www.isc.org/products/BIND/
+Url:      https://www.isc.org/downloads/bind/
 #
 Source:   https://ftp.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.gz
 Source1:  named.sysconfig
@@ -1527,6 +1527,7 @@ fi;
 * Thu Jan 31 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.5-9.P1
 - dig prints ASCII name instead of failure (#1647829)
 - disable IDN output from scripts
+- Update project URL
 
 * Thu Jan 31 2019 Fedora Release Engineering <releng@fedoraproject.org> - 32:9.11.5-8.P1
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_30_Mass_Rebuild
