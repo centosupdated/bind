@@ -54,7 +54,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.5
-Release:  10%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  11%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -139,6 +139,8 @@ Patch165:bind-9.11-rh1647829.patch
 Patch166:bind-9.11-rh1647829-2.patch
 # https://gitlab.isc.org/isc-projects/bind9/issues/225
 Patch167:bind-9.11-ed448-disable.patch
+# random_test fails too often by random, disable it
+Patch168:bind-9.11-unit-disable-random.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -519,6 +521,7 @@ are used for building ISC DHCP.
 %patch165 -p1 -b .rh1647829
 %patch166 -p1 -b .rh1647829-2
 %patch167 -p1 -b .noed448
+%patch168 -p1 -b .random_test-disable
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
@@ -1526,6 +1529,9 @@ fi;
 
 
 %changelog
+* Thu Feb 21 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.5-11.P1
+- Disable often failing unit test random_test
+
 * Thu Feb 21 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.5-10.P1
 - Disable autodetected eddsa algorithm ED448
 
