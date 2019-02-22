@@ -4,8 +4,9 @@
 # in custom location. Is useful to store tokens in non-standard location.
 #
 # Output can be evaluated from bash, it will prepare it for usage of temporary tokens.
+# Quotes around eval are mandatory!
 # Recommended use:
-# eval $(bash setup-named-softhsm.sh -A)
+# eval "$(bash setup-named-softhsm.sh -A)"
 #
 
 SOFTHSM2_CONF="$1"
