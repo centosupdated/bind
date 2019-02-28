@@ -1,3 +1,22 @@
+From c6c0dc7addd8b27718247aa9c67e3cf3f80a8be3 Mon Sep 17 00:00:00 2001
+From: Petr Mensik <pemensik@redhat.com>
+Date: Fri, 1 Mar 2019 11:10:03 +0100
+Subject: [PATCH] bind-9.10-dist-native-pkcs11.patch
+
+---
+ bin/Makefile.in               |  4 +--
+ bin/dnssec-pkcs11/Makefile.in | 44 ++++++++++++++---------------
+ bin/dnssec/Makefile.in        |  2 +-
+ bin/named-pkcs11/Makefile.in  | 45 +++++++++++++----------------
+ bin/named/Makefile.in         |  2 +-
+ bin/pkcs11/Makefile.in        |  6 ++--
+ configure.in                  | 53 +++++++++++++++++++++++++++--------
+ lib/Makefile.in               |  2 +-
+ lib/dns-pkcs11/Makefile.in    | 30 ++++++++++----------
+ lib/isc-pkcs11/Makefile.in    | 28 +++++++++---------
+ make/includes.in              | 10 +++++++
+ 11 files changed, 129 insertions(+), 97 deletions(-)
+
 diff --git a/bin/Makefile.in b/bin/Makefile.in
 index f0c504a..ce7a2da 100644
 --- a/bin/Makefile.in
@@ -14,7 +33,7 @@ index f0c504a..ce7a2da 100644
  
  @BIND9_MAKE_RULES@
 diff --git a/bin/dnssec-pkcs11/Makefile.in b/bin/dnssec-pkcs11/Makefile.in
-index ce0a177..f8370cf 100644
+index ce0a177..8908a45 100644
 --- a/bin/dnssec-pkcs11/Makefile.in
 +++ b/bin/dnssec-pkcs11/Makefile.in
 @@ -17,18 +17,18 @@ VERSION=@BIND9_VERSION@
@@ -24,8 +43,9 @@ index ce0a177..f8370cf 100644
 -CINCLUDES =	${DNS_INCLUDES} ${ISC_INCLUDES} @DST_OPENSSL_INC@
 +CINCLUDES =	${DNS_PKCS11_INCLUDES} ${ISC_PKCS11_INCLUDES}
  
- CDEFINES =	-DVERSION=\"${VERSION}\" @USE_PKCS11@ @PKCS11_ENGINE@ \
+-CDEFINES =	-DVERSION=\"${VERSION}\" @USE_PKCS11@ @PKCS11_ENGINE@ \
 -		@CRYPTO@ -DPK11_LIB_LOCATION=\"@PKCS11_PROVIDER@\"
++CDEFINES =	-DVERSION=\"${VERSION}\" @PKCS11_ENGINE@ \
 +		@CRYPTO_PK11@ -DPK11_LIB_LOCATION=\"@PKCS11_PROVIDER@\"
  CWARNINGS =
  
@@ -142,7 +162,7 @@ index ce0a177..7cede84 100644
  CWARNINGS =
  
 diff --git a/bin/named-pkcs11/Makefile.in b/bin/named-pkcs11/Makefile.in
-index d92bc9a..a8c42a4 100644
+index c0861f6..df80f81 100644
 --- a/bin/named-pkcs11/Makefile.in
 +++ b/bin/named-pkcs11/Makefile.in
 @@ -43,26 +43,26 @@ DLZDRIVER_INCLUDES =	@DLZ_DRIVER_INCLUDES@
@@ -189,12 +209,12 @@ index d92bc9a..a8c42a4 100644
  NOSYMLIBS =	${LWRESLIBS} ${DNSLIBS} ${BIND9LIBS} \
  		${ISCCFGLIBS} ${ISCCCLIBS} ${ISCNOSYMLIBS} \
 -		${DLZDRIVER_LIBS} ${DBDRIVER_LIBS} @LIBS@
-+        @LIBS@
++		@LIBS@
  
  SUBDIRS =	unix
  
--TARGETS =	named@EXEEXT@ lwresd@EXEEXT@
-+TARGETS =  named-pkcs11@EXEEXT@
+-TARGETS =	named@EXEEXT@ lwresd@EXEEXT@ feature-test@EXEEXT@
++TARGETS =	named-pkcs11@EXEEXT@ feature-test-pkcs11@EXEEXT@
  
  GEOIPLINKOBJS = geoip.@O@
  
@@ -218,7 +238,7 @@ index d92bc9a..a8c42a4 100644
  
  MANPAGES =	named.8 lwresd.8 named.conf.5
  
-@@ -146,14 +144,14 @@ server.@O@: server.c
+@@ -146,21 +144,21 @@ server.@O@: server.c
  		-DPRODUCT=\"${PRODUCT}\" \
  		-DVERSION=\"${VERSION}\" -c ${srcdir}/server.c
  
@@ -234,9 +254,17 @@ index d92bc9a..a8c42a4 100644
 -	@LN@ named@EXEEXT@ lwresd@EXEEXT@
 +	@LN@ named-pkcs11@EXEEXT@ lwresd@EXEEXT@
  
- doc man:: ${MANOBJS}
+ # Bit of hack, do not produce intermediate .o object for featuretest
+ feature-test.@O@: ${top_srcdir}/bin/tests/system/feature-test.c
+ 	${LIBTOOL_MODE_COMPILE} ${CC} ${ALL_CFLAGS} \
+ 		-c ${top_srcdir}/bin/tests/system/feature-test.c
  
-@@ -184,16 +182,11 @@ install-man8: named.8 lwresd.8
+-feature-test@EXEEXT@: feature-test.@O@
++feature-test-pkcs11@EXEEXT@: feature-test.@O@
+ 	${LIBTOOL_MODE_LINK} ${PURIFY} ${CC} ${CFLAGS} ${LDFLAGS} \
+ 		-o $@ feature-test.@O@ ${ISCLIBS} ${LIBS}
+ 
+@@ -193,16 +191,11 @@ install-man8: named.8 lwresd.8
  
  install-man: install-man5 install-man8
  
@@ -257,7 +285,7 @@ index d92bc9a..a8c42a4 100644
  @DLZ_DRIVER_RULES@
  
 diff --git a/bin/named/Makefile.in b/bin/named/Makefile.in
-index d92bc9a..6d2bfd1 100644
+index c0861f6..04dea99 100644
 --- a/bin/named/Makefile.in
 +++ b/bin/named/Makefile.in
 @@ -47,7 +47,7 @@ CINCLUDES =	-I${srcdir}/include -I${srcdir}/unix/include -I. \
@@ -291,7 +319,7 @@ index a058c91..d4b689a 100644
  DEPLIBS =	${ISCDEPLIBS}
  
 diff --git a/configure.in b/configure.in
-index 898b4ac..1edafd1 100644
+index b2bb268..d9e0797 100644
 --- a/configure.in
 +++ b/configure.in
 @@ -1109,12 +1109,14 @@ AC_SUBST(USE_GSSAPI)
@@ -369,7 +397,7 @@ index 898b4ac..1edafd1 100644
  		then
  			AC_MSG_RESULT()
  			AC_MSG_ERROR([OpenSSL and native PKCS11 cannot be used together.])
-@@ -2011,6 +2015,7 @@ AC_SUBST(OPENSSL_ED25519)
+@@ -2016,6 +2020,7 @@ AC_SUBST(OPENSSL_ED25519)
  AC_SUBST(OPENSSL_GOST)
  
  DNS_CRYPTO_LIBS="$DNS_CRYPTO_LIBS $DST_OPENSSL_LIBS"
@@ -377,7 +405,7 @@ index 898b4ac..1edafd1 100644
  
  ISC_PLATFORM_WANTAES="#undef ISC_PLATFORM_WANTAES"
  if test "yes" = "$with_aes"
-@@ -2329,6 +2334,7 @@ esac
+@@ -2334,6 +2339,7 @@ esac
  AC_SUBST(PKCS11LINKOBJS)
  AC_SUBST(PKCS11LINKSRCS)
  AC_SUBST(CRYPTO)
@@ -385,7 +413,7 @@ index 898b4ac..1edafd1 100644
  AC_SUBST(PKCS11_ECDSA)
  AC_SUBST(PKCS11_GOST)
  AC_SUBST(PKCS11_ED25519)
-@@ -5401,8 +5407,11 @@ AC_CONFIG_FILES([
+@@ -5406,8 +5412,11 @@ AC_CONFIG_FILES([
  	bin/delv/Makefile
  	bin/dig/Makefile
  	bin/dnssec/Makefile
@@ -397,7 +425,7 @@ index 898b4ac..1edafd1 100644
  	bin/nsupdate/Makefile
  	bin/pkcs11/Makefile
  	bin/python/Makefile
-@@ -5476,6 +5485,10 @@ AC_CONFIG_FILES([
+@@ -5480,6 +5489,10 @@ AC_CONFIG_FILES([
  	lib/dns/include/dns/Makefile
  	lib/dns/include/dst/Makefile
  	lib/dns/tests/Makefile
@@ -408,7 +436,7 @@ index 898b4ac..1edafd1 100644
  	lib/irs/Makefile
  	lib/irs/include/Makefile
  	lib/irs/include/irs/Makefile
-@@ -5500,6 +5513,24 @@ AC_CONFIG_FILES([
+@@ -5504,6 +5517,24 @@ AC_CONFIG_FILES([
  	lib/isc/unix/include/Makefile
  	lib/isc/unix/include/isc/Makefile
  	lib/isc/unix/include/pkcs11/Makefile
@@ -610,3 +638,6 @@ index fa86ad1..3cfbe9f 100644
 +
 +DNS_PKCS11_INCLUDES = @BIND9_DNS_BUILDINCLUDE@ \
 +	-I${top_srcdir}/lib/dns-pkcs11/include
+-- 
+2.20.1
+

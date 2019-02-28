@@ -54,7 +54,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.5
-Release:  13%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  14%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -142,6 +142,8 @@ Patch166:bind-9.11-rh1647829-2.patch
 Patch167:bind-9.11-ed448-disable.patch
 # random_test fails too often by random, disable it
 Patch168:bind-9.11-unit-disable-random.patch
+Patch169:bind-9.11-feature-test-dlz.patch
+Patch170:bind-9.11-feature-test-named.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -523,6 +525,8 @@ are used for building ISC DHCP.
 %patch166 -p1 -b .rh1647829-2
 %patch167 -p1 -b .noed448
 %patch168 -p1 -b .random_test-disable
+%patch169 -p1 -b .featuretest-dlz
+%patch170 -p1 -b .featuretest-named
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
@@ -1530,6 +1534,9 @@ fi;
 
 
 %changelog
+* Thu Feb 28 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.5-14.P4
+- Modify feature-test detection of dlz-filesystem
+
 * Fri Feb 22 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.5-13.P4
 - Update to 9.11.5-P4
 
