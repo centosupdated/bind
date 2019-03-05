@@ -1,4 +1,4 @@
-From 4fc49ad102fd00343665273caf4349d4edb5e5ac Mon Sep 17 00:00:00 2001
+From 292a0ca28f2e8a49f8c7e62c39ad7160234ce23d Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Ond=C5=99ej=20Sur=C3=BD?= <ondrej@sury.org>
 Date: Wed, 25 Apr 2018 14:04:31 +0200
 Subject: [PATCH] Replace isc_safe routines with their OpenSSL counter parts
@@ -14,13 +14,13 @@ Fix the isc_safe_memwipe() usage with (NULL, >0)
 (cherry picked from commit 083461d3329ff6f2410745848a926090586a9846)
 ---
  bin/dnssec/dnssec-signzone.c |  2 +-
- lib/dns/nsec3.c              |  4 +--
- lib/dns/spnego.c             |  4 +--
- lib/isc/Makefile.in          |  8 ++---
- lib/isc/include/isc/safe.h   | 18 +++-------
- lib/isc/safe.c               | 83 --------------------------------------------
- lib/isc/tests/safe_test.c    | 20 -----------
- 7 files changed, 11 insertions(+), 128 deletions(-)
+ lib/dns/nsec3.c              |  4 +-
+ lib/dns/spnego.c             |  4 +-
+ lib/isc/Makefile.in          |  8 +---
+ lib/isc/include/isc/safe.h   | 18 ++------
+ lib/isc/safe.c               | 83 ------------------------------------
+ lib/isc/tests/safe_test.c    | 18 --------
+ 7 files changed, 11 insertions(+), 126 deletions(-)
  delete mode 100644 lib/isc/safe.c
 
 diff --git a/bin/dnssec/dnssec-signzone.c b/bin/dnssec/dnssec-signzone.c
@@ -37,10 +37,10 @@ index 6ddaebe..d921870 100644
  
  static void
 diff --git a/lib/dns/nsec3.c b/lib/dns/nsec3.c
-index e127893..895519e 100644
+index 6ae7ca8..01426d6 100644
 --- a/lib/dns/nsec3.c
 +++ b/lib/dns/nsec3.c
-@@ -1953,7 +1953,7 @@ dns_nsec3_noexistnodata(dns_rdatatype_t type, dns_name_t* name,
+@@ -1963,7 +1963,7 @@ dns_nsec3_noexistnodata(dns_rdatatype_t type, dns_name_t* name,
  	 * Work out what this NSEC3 covers.
  	 * Inside (<0) or outside (>=0).
  	 */
@@ -49,7 +49,7 @@ index e127893..895519e 100644
  
  	/*
  	 * Prepare to compute all the hashes.
-@@ -1977,7 +1977,7 @@ dns_nsec3_noexistnodata(dns_rdatatype_t type, dns_name_t* name,
+@@ -1987,7 +1987,7 @@ dns_nsec3_noexistnodata(dns_rdatatype_t type, dns_name_t* name,
  			return (ISC_R_IGNORE);
  		}
  
@@ -241,35 +241,33 @@ index 7a464b6..0000000
 -#endif
 -}
 diff --git a/lib/isc/tests/safe_test.c b/lib/isc/tests/safe_test.c
-index f721cd1..ea3e61f 100644
+index 5775b6e..3451b5d 100644
 --- a/lib/isc/tests/safe_test.c
 +++ b/lib/isc/tests/safe_test.c
-@@ -39,24 +39,6 @@ ATF_TC_BODY(isc_safe_memequal, tc) {
- 				     "\x00\x00\x00\x00", 4));
+@@ -44,22 +44,6 @@ isc_safe_memequal_test(void **state) {
+ 				       "\x00\x00\x00\x00", 4));
  }
  
--ATF_TC(isc_safe_memcompare);
--ATF_TC_HEAD(isc_safe_memcompare, tc) {
--	atf_tc_set_md_var(tc, "descr", "safe memcompare()");
--}
--ATF_TC_BODY(isc_safe_memcompare, tc) {
--	UNUSED(tc);
+-/* test isc_safe_memcompare() */
+-static void
+-isc_safe_memcompare_test(void **state) {
+-	UNUSED(state);
 -
--	ATF_CHECK(isc_safe_memcompare("test", "test", 4) == 0);
--	ATF_CHECK(isc_safe_memcompare("test", "tesc", 4) > 0);
--	ATF_CHECK(isc_safe_memcompare("test", "tesy", 4) < 0);
--	ATF_CHECK(isc_safe_memcompare("\x00\x00\x00\x00",
--				      "\x00\x00\x00\x00", 4) == 0);
--	ATF_CHECK(isc_safe_memcompare("\x00\x00\x00\x00",
--				      "\x00\x00\x00\x01", 4) < 0);
--	ATF_CHECK(isc_safe_memcompare("\x00\x00\x00\x02",
--				      "\x00\x00\x00\x00", 4) > 0);
+-	assert_int_equal(isc_safe_memcompare("test", "test", 4), 0);
+-	assert_true(isc_safe_memcompare("test", "tesc", 4) > 0);
+-	assert_true(isc_safe_memcompare("test", "tesy", 4) < 0);
+-	assert_int_equal(isc_safe_memcompare("\x00\x00\x00\x00",
+-					     "\x00\x00\x00\x00", 4), 0);
+-	assert_true(isc_safe_memcompare("\x00\x00\x00\x00",
+-					"\x00\x00\x00\x01", 4) < 0);
+-	assert_true(isc_safe_memcompare("\x00\x00\x00\x02",
+-					"\x00\x00\x00\x00", 4) > 0);
 -}
 -
- ATF_TC(isc_safe_memwipe);
- ATF_TC_HEAD(isc_safe_memwipe, tc) {
- 	atf_tc_set_md_var(tc, "descr", "isc_safe_memwipe()");
-@@ -67,7 +49,6 @@ ATF_TC_BODY(isc_safe_memwipe, tc) {
+ /* test isc_safe_memwipe() */
+ static void
+ isc_safe_memwipe_test(void **state) {
+@@ -68,7 +52,6 @@ isc_safe_memwipe_test(void **state) {
  	/* These should pass. */
  	isc_safe_memwipe(NULL, 0);
  	isc_safe_memwipe((void *) -1, 0);
@@ -277,14 +275,14 @@ index f721cd1..ea3e61f 100644
  
  	/*
  	 * isc_safe_memwipe(ptr, size) should function same as
-@@ -106,7 +87,6 @@ ATF_TC_BODY(isc_safe_memwipe, tc) {
-  */
- ATF_TP_ADD_TCS(tp) {
- 	ATF_TP_ADD_TC(tp, isc_safe_memequal);
--	ATF_TP_ADD_TC(tp, isc_safe_memcompare);
- 	ATF_TP_ADD_TC(tp, isc_safe_memwipe);
- 	return (atf_no_error());
- }
+@@ -107,7 +90,6 @@ main(void) {
+ 	const struct CMUnitTest tests[] = {
+ 		cmocka_unit_test(isc_safe_memequal_test),
+ 		cmocka_unit_test(isc_safe_memwipe_test),
+-		cmocka_unit_test(isc_safe_memcompare_test),
+ 	};
+ 
+ 	return (cmocka_run_group_tests(tests, NULL, NULL));
 -- 
-2.14.4
+2.20.1
 

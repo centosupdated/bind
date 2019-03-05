@@ -1,4 +1,4 @@
-From 9fa0831af989818eb6f908815967590e56a19ab1 Mon Sep 17 00:00:00 2001
+From 9ff202072b286ef57e0ffcd7c55777f2994d3985 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Petr=20Men=C5=A1=C3=ADk?= <pemensik@redhat.com>
 Date: Thu, 2 Aug 2018 23:34:45 +0200
 Subject: [PATCH] FIPS code changes
@@ -96,36 +96,36 @@ Date:   Mon Jan 22 07:21:04 2018 +0100
 
     Add runtime detection whether MD5 is useable.
 ---
- bin/confgen/keygen.c              | 10 ++++-
- bin/confgen/rndc-confgen.c        | 32 ++++------------
- bin/dig/dig.c                     |  7 ++--
- bin/dig/dighost.c                 | 14 +++++--
- bin/dnssec/dnssec-keygen.c        | 14 +++++++
- bin/named/config.c                | 25 ++++++++++++-
- bin/nsupdate/nsupdate.c           | 24 +++++++-----
+ bin/confgen/keygen.c              | 10 +++-
+ bin/confgen/rndc-confgen.c        | 32 ++++---------
+ bin/dig/dig.c                     |  7 +--
+ bin/dig/dighost.c                 | 14 ++++--
+ bin/dnssec/dnssec-keygen.c        | 14 ++++++
+ bin/named/config.c                | 25 +++++++++-
+ bin/nsupdate/nsupdate.c           | 24 ++++++----
  bin/rndc/rndc.c                   |  3 +-
- bin/tests/optional/hash_test.c    | 78 ++++++++++++++++++++-------------------
+ bin/tests/optional/hash_test.c    | 78 ++++++++++++++++---------------
  bin/tests/system/tkey/keycreate.c |  3 ++
- bin/tests/system/tkey/keydelete.c | 17 ++++++---
- lib/bind9/check.c                 | 10 +++++
- lib/dns/dst_api.c                 | 23 ++++++++----
+ bin/tests/system/tkey/keydelete.c | 17 ++++---
+ lib/bind9/check.c                 | 10 ++++
+ lib/dns/dst_api.c                 | 23 ++++++---
  lib/dns/dst_internal.h            |  3 +-
- lib/dns/dst_parse.c               | 18 +++++++--
- lib/dns/hmac_link.c               | 18 ++-------
+ lib/dns/dst_parse.c               | 18 +++++--
+ lib/dns/hmac_link.c               | 18 ++-----
  lib/dns/opensslrsa_link.c         |  6 +++
- lib/dns/pkcs11rsa_link.c          | 33 +++++++++++++++--
- lib/dns/rcode.c                   | 21 ++++++++++-
- lib/dns/tests/rsa_test.c          | 29 ++++++++-------
+ lib/dns/pkcs11rsa_link.c          | 33 +++++++++++--
+ lib/dns/rcode.c                   | 21 ++++++++-
+ lib/dns/tests/rsa_test.c          |  4 ++
  lib/dns/tests/tsig_test.c         |  1 +
- lib/dns/tkey.c                    |  9 +++++
+ lib/dns/tkey.c                    |  9 ++++
  lib/dns/tsec.c                    |  8 +++-
- lib/dns/tsig.c                    | 17 +++++----
+ lib/dns/tsig.c                    | 17 ++++---
  lib/isc/include/isc/md5.h         |  3 ++
- lib/isc/md5.c                     | 59 +++++++++++++++++++++++++++++
- lib/isc/pk11.c                    | 44 +++++++++++++++-------
- lib/isc/tests/hash_test.c         |  9 +++--
- lib/isccc/cc.c                    | 42 +++++++++++++--------
- 29 files changed, 409 insertions(+), 171 deletions(-)
+ lib/isc/md5.c                     | 59 +++++++++++++++++++++++
+ lib/isc/pk11.c                    | 44 +++++++++++------
+ lib/isc/tests/hash_test.c         |  9 ++++
+ lib/isccc/cc.c                    | 42 +++++++++++------
+ 29 files changed, 400 insertions(+), 155 deletions(-)
 
 diff --git a/bin/confgen/keygen.c b/bin/confgen/keygen.c
 index 8931ad5..5015abb 100644
@@ -241,7 +241,7 @@ index 5ca3d76..6b7790a 100644
  	port = DEFAULT_PORT;
  
 diff --git a/bin/dig/dig.c b/bin/dig/dig.c
-index 39f74be..597e830 100644
+index 2063a3b..8e856c5 100644
 --- a/bin/dig/dig.c
 +++ b/bin/dig/dig.c
 @@ -20,6 +20,7 @@
@@ -252,7 +252,7 @@ index 39f74be..597e830 100644
  #include <isc/netaddr.h>
  #include <isc/parseint.h>
  #include <isc/platform.h>
-@@ -1760,10 +1761,10 @@ dash_option(char *option, char *next, dig_lookup_t **lookup,
+@@ -1767,10 +1768,10 @@ dash_option(char *option, char *next, dig_lookup_t **lookup,
  			ptr = ptr2;
  			ptr2 = ptr3;
  		} else  {
@@ -267,7 +267,7 @@ index 39f74be..597e830 100644
  			digestbits = 0;
  		}
 diff --git a/bin/dig/dighost.c b/bin/dig/dighost.c
-index 1fa711a..341ed80 100644
+index 011b118..5eabc1f 100644
 --- a/bin/dig/dighost.c
 +++ b/bin/dig/dighost.c
 @@ -80,6 +80,7 @@
@@ -339,7 +339,7 @@ index 1476d0d..f5c9316 100644
  			alg = DST_ALG_HMACMD5;
  #else
 diff --git a/bin/named/config.c b/bin/named/config.c
-index 2732a8f..2c4c93c 100644
+index 7584efb..a153172 100644
 --- a/bin/named/config.c
 +++ b/bin/named/config.c
 @@ -18,6 +18,7 @@
@@ -350,7 +350,7 @@ index 2732a8f..2c4c93c 100644
  #include <isc/mem.h>
  #include <isc/parseint.h>
  #include <isc/region.h>
-@@ -967,6 +968,21 @@ ns_config_getkeyalgorithm(const char *str, dns_name_t **name,
+@@ -969,6 +970,21 @@ ns_config_getkeyalgorithm(const char *str, dns_name_t **name,
  	return (ns_config_getkeyalgorithm2(str, name, NULL, digestbits));
  }
  
@@ -372,7 +372,7 @@ index 2732a8f..2c4c93c 100644
  isc_result_t
  ns_config_getkeyalgorithm2(const char *str, dns_name_t **name,
  			   unsigned int *typep, uint16_t *digestbits)
-@@ -976,7 +992,7 @@ ns_config_getkeyalgorithm2(const char *str, dns_name_t **name,
+@@ -978,7 +994,7 @@ ns_config_getkeyalgorithm2(const char *str, dns_name_t **name,
  	uint16_t bits;
  	isc_result_t result;
  
@@ -381,7 +381,7 @@ index 2732a8f..2c4c93c 100644
  		len = strlen(algorithms[i].str);
  		if (strncasecmp(algorithms[i].str, str, len) == 0 &&
  		    (str[len] == '\0' ||
-@@ -999,7 +1015,12 @@ ns_config_getkeyalgorithm2(const char *str, dns_name_t **name,
+@@ -1001,7 +1017,12 @@ ns_config_getkeyalgorithm2(const char *str, dns_name_t **name,
  	if (name != NULL) {
  		switch (algorithms[i].hmac) {
  #ifndef PK11_MD5_DISABLE
@@ -396,7 +396,7 @@ index 2732a8f..2c4c93c 100644
  		case hmacsha1: *name = dns_tsig_hmacsha1_name; break;
  		case hmacsha224: *name = dns_tsig_hmacsha224_name; break;
 diff --git a/bin/nsupdate/nsupdate.c b/bin/nsupdate/nsupdate.c
-index 8d1da3b..5eefc57 100644
+index 548e0ce..509784c 100644
 --- a/bin/nsupdate/nsupdate.c
 +++ b/bin/nsupdate/nsupdate.c
 @@ -31,6 +31,7 @@
@@ -622,7 +622,7 @@ index bde66a4..70a40c3 100644
  	dst_key_free(&dstkey);
  	CHECK("MD5 was disabled", ISC_R_NOTIMPLEMENTED);
 diff --git a/lib/bind9/check.c b/lib/bind9/check.c
-index d32a5a1..c749c27 100644
+index d6fba22..ac60ba8 100644
 --- a/lib/bind9/check.c
 +++ b/lib/bind9/check.c
 @@ -23,6 +23,7 @@
@@ -633,7 +633,7 @@ index d32a5a1..c749c27 100644
  #include <isc/mem.h>
  #include <isc/netaddr.h>
  #include <isc/parseint.h>
-@@ -2592,6 +2593,15 @@ bind9_check_key(const cfg_obj_t *key, isc_log_t *logctx) {
+@@ -2589,6 +2590,15 @@ bind9_check_key(const cfg_obj_t *key, isc_log_t *logctx) {
  	}
  
  	algorithm = cfg_obj_asstring(algobj);
@@ -650,7 +650,7 @@ index d32a5a1..c749c27 100644
  		len = strlen(algorithms[i].name);
  		if (strncasecmp(algorithms[i].name, algorithm, len) == 0 &&
 diff --git a/lib/dns/dst_api.c b/lib/dns/dst_api.c
-index 97fee68..5703f9c 100644
+index e3c47a9..320c0f8 100644
 --- a/lib/dns/dst_api.c
 +++ b/lib/dns/dst_api.c
 @@ -192,6 +192,12 @@ dst_lib_init2(isc_mem_t *mctx, isc_entropy_t *ectx,
@@ -766,7 +766,7 @@ index f31c33d..87023a6 100644
  		ret = DST_R_INVALIDPRIVATEKEY;
  		goto fail;
 diff --git a/lib/dns/hmac_link.c b/lib/dns/hmac_link.c
-index 94e73b1..d904075 100644
+index 3b6579b..4bdce2f 100644
 --- a/lib/dns/hmac_link.c
 +++ b/lib/dns/hmac_link.c
 @@ -340,20 +340,10 @@ static dst_func_t hmacmd5_functions = {
@@ -792,13 +792,13 @@ index 94e73b1..d904075 100644
 +	if (!isc_md5_available())
 +		return (ISC_R_SUCCESS);
  
+ #if PK11_FLAVOR != PK11_UTIMACO_FLAVOR
  	/*
- 	 * Prevent use of incorrect crypto
 diff --git a/lib/dns/opensslrsa_link.c b/lib/dns/opensslrsa_link.c
-index c03fd72..49b66fc 100644
+index ec35f50..c80fabe 100644
 --- a/lib/dns/opensslrsa_link.c
 +++ b/lib/dns/opensslrsa_link.c
-@@ -1802,6 +1802,12 @@ dst__opensslrsa_init(dst_func_t **funcp, unsigned char algorithm) {
+@@ -1812,6 +1812,12 @@ dst__opensslrsa_init(dst_func_t **funcp, unsigned char algorithm) {
  
  	if (*funcp == NULL) {
  		switch (algorithm) {
@@ -812,7 +812,7 @@ index c03fd72..49b66fc 100644
  #if defined(HAVE_EVP_SHA256) || !USE_EVP
  			*funcp = &opensslrsa_functions;
 diff --git a/lib/dns/pkcs11rsa_link.c b/lib/dns/pkcs11rsa_link.c
-index eb782c8..46fd844 100644
+index 096c1a8..6c280bf 100644
 --- a/lib/dns/pkcs11rsa_link.c
 +++ b/lib/dns/pkcs11rsa_link.c
 @@ -96,10 +96,15 @@ pkcs11rsa_createctx_sign(dst_key_t *key, dst_context_t *dctx) {
@@ -832,7 +832,7 @@ index eb782c8..46fd844 100644
  	case DST_ALG_RSASHA1:
  	case DST_ALG_NSEC3RSASHA1:
  		/* From RFC 3110 */
-@@ -636,6 +641,9 @@ pkcs11rsa_createctx(dst_key_t *key, dst_context_t *dctx) {
+@@ -641,6 +646,9 @@ pkcs11rsa_createctx(dst_key_t *key, dst_context_t *dctx) {
  	switch (key->key_alg) {
  #ifndef PK11_MD5_DISABLE
  	case DST_ALG_RSAMD5:
@@ -842,7 +842,7 @@ index eb782c8..46fd844 100644
  		mech.mechanism = CKM_MD5;
  		break;
  #endif
-@@ -792,6 +800,9 @@ pkcs11rsa_sign(dst_context_t *dctx, isc_buffer_t *sig) {
+@@ -799,6 +807,9 @@ pkcs11rsa_sign(dst_context_t *dctx, isc_buffer_t *sig) {
  	switch (key->key_alg) {
  #ifndef PK11_MD5_DISABLE
  	case DST_ALG_RSAMD5:
@@ -852,7 +852,7 @@ index eb782c8..46fd844 100644
  		der = md5_der;
  		derlen = sizeof(md5_der);
  		hashlen = ISC_MD5_DIGESTLENGTH;
-@@ -1016,6 +1027,9 @@ pkcs11rsa_verify(dst_context_t *dctx, const isc_region_t *sig) {
+@@ -1024,6 +1035,9 @@ pkcs11rsa_verify(dst_context_t *dctx, const isc_region_t *sig) {
  	switch (key->key_alg) {
  #ifndef PK11_MD5_DISABLE
  	case DST_ALG_RSAMD5:
@@ -862,7 +862,7 @@ index eb782c8..46fd844 100644
  		der = md5_der;
  		derlen = sizeof(md5_der);
  		hashlen = ISC_MD5_DIGESTLENGTH;
-@@ -2219,11 +2233,22 @@ static dst_func_t pkcs11rsa_functions = {
+@@ -2231,11 +2245,22 @@ static dst_func_t pkcs11rsa_functions = {
  };
  
  isc_result_t
@@ -889,7 +889,7 @@ index eb782c8..46fd844 100644
  }
  
 diff --git a/lib/dns/rcode.c b/lib/dns/rcode.c
-index 6a5948e..010dd1b 100644
+index 9c42c50..f51d548 100644
 --- a/lib/dns/rcode.c
 +++ b/lib/dns/rcode.c
 @@ -16,6 +16,7 @@
@@ -900,7 +900,7 @@ index 6a5948e..010dd1b 100644
  #include <isc/parseint.h>
  #include <isc/print.h>
  #include <isc/region.h>
-@@ -349,17 +350,33 @@ dns_cert_totext(dns_cert_t cert, isc_buffer_t *target) {
+@@ -357,17 +358,33 @@ dns_cert_totext(dns_cert_t cert, isc_buffer_t *target) {
  	return (dns_mnemonic_totext(cert, target, certs));
  }
  
@@ -937,70 +937,48 @@ index 6a5948e..010dd1b 100644
  
  void
 diff --git a/lib/dns/tests/rsa_test.c b/lib/dns/tests/rsa_test.c
-index fb207ef..3ef0a4e 100644
+index 16214c6..9b235ba 100644
 --- a/lib/dns/tests/rsa_test.c
 +++ b/lib/dns/tests/rsa_test.c
-@@ -19,6 +19,7 @@
- #include <stdio.h>
- #include <string.h>
+@@ -26,6 +26,7 @@
+ #define UNIT_TESTING
+ #include <cmocka.h>
  
 +#include <isc/md5.h>
  #include <isc/util.h>
  #include <isc/print.h>
  
-@@ -225,23 +226,25 @@ ATF_TC_BODY(isc_rsa_verify, tc) {
+@@ -247,6 +248,8 @@ isc_rsa_verify_test(void **state) {
  	/* RSAMD5 */
  
  #ifndef PK11_MD5_DISABLE
--	key->key_alg = DST_ALG_RSAMD5;
 +	if (isc_md5_available()) {
-+		key->key_alg = DST_ALG_RSAMD5;
++		/* wrong indentation is kept for diff minimization */
+ 	key->key_alg = DST_ALG_RSAMD5;
  
--	ret = dst_context_create3(key, mctx, DNS_LOGCATEGORY_DNSSEC,
--				  false, &ctx);
--	ATF_REQUIRE_EQ(ret, ISC_R_SUCCESS);
-+		ret = dst_context_create3(key, mctx, DNS_LOGCATEGORY_DNSSEC,
-+					  false, &ctx);
-+		ATF_REQUIRE_EQ(ret, ISC_R_SUCCESS);
+ 	ret = dst_context_create3(key, mctx, DNS_LOGCATEGORY_DNSSEC,
+@@ -264,6 +267,7 @@ isc_rsa_verify_test(void **state) {
+ 	assert_int_equal(ret, ISC_R_SUCCESS);
  
--	r.base = d;
--	r.length = 10;
--	ret = dst_context_adddata(ctx, &r);
--	ATF_REQUIRE_EQ(ret, ISC_R_SUCCESS);
-+		r.base = d;
-+		r.length = 10;
-+		ret = dst_context_adddata(ctx, &r);
-+		ATF_REQUIRE_EQ(ret, ISC_R_SUCCESS);
- 
--	r.base = sigmd5;
--	r.length = 256;
--	ret = dst_context_verify(ctx, &r);
--	ATF_REQUIRE_EQ(ret, ISC_R_SUCCESS);
-+		r.base = sigmd5;
-+		r.length = 256;
-+		ret = dst_context_verify(ctx, &r);
-+		ATF_REQUIRE_EQ(ret, ISC_R_SUCCESS);
- 
--	dst_context_destroy(&ctx);
-+		dst_context_destroy(&ctx);
+ 	dst_context_destroy(&ctx);
 +	}
  #endif
  
  	/* RSASHA256 */
 diff --git a/lib/dns/tests/tsig_test.c b/lib/dns/tests/tsig_test.c
-index 443fb36..f003ff3 100644
+index 4d6847e..1a208b5 100644
 --- a/lib/dns/tests/tsig_test.c
 +++ b/lib/dns/tests/tsig_test.c
-@@ -14,6 +14,7 @@
- #include <config.h>
- #include <atf-c.h>
+@@ -24,6 +24,7 @@
+ #define UNIT_TESTING
+ #include <cmocka.h>
  
 +#include <isc/md5.h>
  #include <isc/mem.h>
  #include <isc/print.h>
- 
+ #include <isc/util.h>
 diff --git a/lib/dns/tkey.c b/lib/dns/tkey.c
-index 5b4ffd9..cc3469d 100644
+index 89cfc79..d07364a 100644
 --- a/lib/dns/tkey.c
 +++ b/lib/dns/tkey.c
 @@ -245,6 +245,9 @@ compute_secret(isc_buffer_t *shared, isc_region_t *queryrandomness,
@@ -1027,7 +1005,7 @@ index 5b4ffd9..cc3469d 100644
  		tkey_log("process_dhtkey: algorithms other than "
  			 "hmac-md5 are not supported");
 diff --git a/lib/dns/tsec.c b/lib/dns/tsec.c
-index c5eca0e..19b9002 100644
+index 9d8ead4..0c82f65 100644
 --- a/lib/dns/tsec.c
 +++ b/lib/dns/tsec.c
 @@ -11,6 +11,7 @@
@@ -1053,7 +1031,7 @@ index c5eca0e..19b9002 100644
  #endif
  		case DST_ALG_HMACSHA1:
 diff --git a/lib/dns/tsig.c b/lib/dns/tsig.c
-index a94ec69..f74c831 100644
+index 58c1104..00ee1e1 100644
 --- a/lib/dns/tsig.c
 +++ b/lib/dns/tsig.c
 @@ -273,7 +273,8 @@ dns_tsigkey_createfromkey(dns_name_t *name, dns_name_t *algorithm,
@@ -1086,7 +1064,7 @@ index a94ec69..f74c831 100644
  		if (secret != NULL) {
  			isc_buffer_t b;
  
-@@ -1283,7 +1286,7 @@ dns_tsig_verify(isc_buffer_t *source, dns_message_t *msg,
+@@ -1291,7 +1294,7 @@ dns_tsig_verify(isc_buffer_t *source, dns_message_t *msg,
  		return (ret);
  	if (
  #ifndef PK11_MD5_DISABLE
@@ -1095,7 +1073,7 @@ index a94ec69..f74c831 100644
  #endif
  	    alg == DST_ALG_HMACSHA1 ||
  	    alg == DST_ALG_HMACSHA224 || alg == DST_ALG_HMACSHA256 ||
-@@ -1452,7 +1455,7 @@ dns_tsig_verify(isc_buffer_t *source, dns_message_t *msg,
+@@ -1460,7 +1463,7 @@ dns_tsig_verify(isc_buffer_t *source, dns_message_t *msg,
  
  	if (
  #ifndef PK11_MD5_DISABLE
@@ -1104,7 +1082,7 @@ index a94ec69..f74c831 100644
  #endif
  	    alg == DST_ALG_HMACSHA1 ||
  	    alg == DST_ALG_HMACSHA224 || alg == DST_ALG_HMACSHA256 ||
-@@ -1593,7 +1596,7 @@ tsig_verify_tcp(isc_buffer_t *source, dns_message_t *msg) {
+@@ -1601,7 +1604,7 @@ tsig_verify_tcp(isc_buffer_t *source, dns_message_t *msg) {
  			goto cleanup_querystruct;
  		if (
  #ifndef PK11_MD5_DISABLE
@@ -1113,7 +1091,7 @@ index a94ec69..f74c831 100644
  #endif
  			alg == DST_ALG_HMACSHA1 ||
  			alg == DST_ALG_HMACSHA224 ||
-@@ -1772,7 +1775,7 @@ tsig_verify_tcp(isc_buffer_t *source, dns_message_t *msg) {
+@@ -1780,7 +1783,7 @@ tsig_verify_tcp(isc_buffer_t *source, dns_message_t *msg) {
  			goto cleanup_context;
  		if (
  #ifndef PK11_MD5_DISABLE
@@ -1137,7 +1115,7 @@ index 4d29398..e3f5cec 100644
  
  #endif /* !PK11_MD5_DISABLE */
 diff --git a/lib/isc/md5.c b/lib/isc/md5.c
-index 25c71a2..934a70c 100644
+index 920aed5..a086a57 100644
 --- a/lib/isc/md5.c
 +++ b/lib/isc/md5.c
 @@ -37,6 +37,7 @@
@@ -1237,7 +1215,7 @@ index 25c71a2..934a70c 100644
  
  /*
 diff --git a/lib/isc/pk11.c b/lib/isc/pk11.c
-index c5d2310..a01e698 100644
+index 0d5b009..bb9912b 100644
 --- a/lib/isc/pk11.c
 +++ b/lib/isc/pk11.c
 @@ -197,8 +197,6 @@ pk11_initialize(isc_mem_t *mctx, const char *engine) {
@@ -1356,39 +1334,39 @@ index c5d2310..a01e698 100644
  
  		/* ECDSA requires digest */
 diff --git a/lib/isc/tests/hash_test.c b/lib/isc/tests/hash_test.c
-index 8f12342..7eb1552 100644
+index 8ddfe70..9c4d299 100644
 --- a/lib/isc/tests/hash_test.c
 +++ b/lib/isc/tests/hash_test.c
-@@ -2009,7 +2009,8 @@ ATF_TP_ADD_TCS(tp) {
- 	 * various cryptographic hashes.
- 	 */
- #ifndef PK11_MD5_DISABLE
--	ATF_TP_ADD_TC(tp, md5_check);
-+	if (isc_md5_available())
-+		ATF_TP_ADD_TC(tp, md5_check);
- #endif
- 	ATF_TP_ADD_TC(tp, sha1_check);
+@@ -776,6 +776,9 @@ isc_md5_test(void **state) {
  
-@@ -2017,7 +2018,8 @@ ATF_TP_ADD_TCS(tp) {
- 	ATF_TP_ADD_TC(tp, isc_hash_function_reverse);
- 	ATF_TP_ADD_TC(tp, isc_hash_initializer);
- #ifndef PK11_MD5_DISABLE
--	ATF_TP_ADD_TC(tp, isc_hmacmd5);
-+	if (isc_md5_available())
-+		ATF_TP_ADD_TC(tp, isc_hmacmd5);
- #endif
- 	ATF_TP_ADD_TC(tp, isc_hmacsha1);
- 	ATF_TP_ADD_TC(tp, isc_hmacsha224);
-@@ -2025,7 +2027,8 @@ ATF_TP_ADD_TCS(tp) {
- 	ATF_TP_ADD_TC(tp, isc_hmacsha384);
- 	ATF_TP_ADD_TC(tp, isc_hmacsha512);
- #ifndef PK11_MD5_DISABLE
--	ATF_TP_ADD_TC(tp, isc_md5);
-+	if (isc_md5_available())
-+		ATF_TP_ADD_TC(tp, isc_md5);
- #endif
- 	ATF_TP_ADD_TC(tp, isc_sha1);
- 	ATF_TP_ADD_TC(tp, isc_sha224);
+ 	UNUSED(state);
+ 
++	if (!isc_md5_available())
++		return;
++
+ 	/*
+ 	 * These are the various test vectors.  All of these are passed
+ 	 * through the hash function and the results are compared to the
+@@ -1631,6 +1634,9 @@ isc_hmacmd5_test(void **state) {
+ 
+ 	UNUSED(state);
+ 
++	if (!isc_md5_available())
++		return;
++
+ 	/*
+ 	 * These are the various test vectors.  All of these are passed
+ 	 * through the hash function and the results are compared to the
+@@ -1941,6 +1947,9 @@ static void
+ md5_check_test(void **state) {
+ 	UNUSED(state);
+ 
++	if (!isc_md5_available())
++		return;
++
+ 	assert_true(isc_md5_check(false));
+ 	assert_false(isc_md5_check(true));
+ 
 diff --git a/lib/isccc/cc.c b/lib/isccc/cc.c
 index c2740cb..c314d76 100644
 --- a/lib/isccc/cc.c
@@ -1477,5 +1455,5 @@ index c2740cb..c314d76 100644
  
  	case ISCCC_ALG_HMACSHA1:
 -- 
-2.14.4
+2.20.1
 

@@ -1,22 +1,3 @@
-From c6c0dc7addd8b27718247aa9c67e3cf3f80a8be3 Mon Sep 17 00:00:00 2001
-From: Petr Mensik <pemensik@redhat.com>
-Date: Fri, 1 Mar 2019 11:10:03 +0100
-Subject: [PATCH] bind-9.10-dist-native-pkcs11.patch
-
----
- bin/Makefile.in               |  4 +--
- bin/dnssec-pkcs11/Makefile.in | 44 ++++++++++++++---------------
- bin/dnssec/Makefile.in        |  2 +-
- bin/named-pkcs11/Makefile.in  | 45 +++++++++++++----------------
- bin/named/Makefile.in         |  2 +-
- bin/pkcs11/Makefile.in        |  6 ++--
- configure.in                  | 53 +++++++++++++++++++++++++++--------
- lib/Makefile.in               |  2 +-
- lib/dns-pkcs11/Makefile.in    | 30 ++++++++++----------
- lib/isc-pkcs11/Makefile.in    | 28 +++++++++---------
- make/includes.in              | 10 +++++++
- 11 files changed, 129 insertions(+), 97 deletions(-)
-
 diff --git a/bin/Makefile.in b/bin/Makefile.in
 index f0c504a..ce7a2da 100644
 --- a/bin/Makefile.in
@@ -318,11 +299,11 @@ index a058c91..d4b689a 100644
  
  DEPLIBS =	${ISCDEPLIBS}
  
-diff --git a/configure.in b/configure.in
-index b2bb268..d9e0797 100644
---- a/configure.in
-+++ b/configure.in
-@@ -1109,12 +1109,14 @@ AC_SUBST(USE_GSSAPI)
+diff --git a/configure.ac b/configure.ac
+index 5e1ba8c..7aff0e6 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -1070,12 +1070,14 @@ AC_SUBST(USE_GSSAPI)
  AC_SUBST(DST_GSSAPI_INC)
  AC_SUBST(DNS_GSSAPI_LIBS)
  DNS_CRYPTO_LIBS="$DNS_GSSAPI_LIBS $DNS_CRYPTO_LIBS"
@@ -337,7 +318,7 @@ index b2bb268..d9e0797 100644
  
  #
  # was --with-randomdev specified?
-@@ -1499,11 +1501,11 @@ fi
+@@ -1460,11 +1462,11 @@ fi
  AC_MSG_CHECKING(for OpenSSL library)
  OPENSSL_WARNING=
  openssldirs="/usr /usr/local /usr/local/ssl /usr/pkg /usr/sfw"
@@ -354,7 +335,7 @@ index b2bb268..d9e0797 100644
  
  if test "auto" = "$use_openssl"
  then
-@@ -1516,6 +1518,7 @@ then
+@@ -1477,6 +1479,7 @@ then
  		fi
  	done
  fi
@@ -362,7 +343,7 @@ index b2bb268..d9e0797 100644
  OPENSSL_ECDSA=""
  OPENSSL_GOST=""
  OPENSSL_ED25519=""
-@@ -1537,11 +1540,10 @@ case "$with_gost" in
+@@ -1498,11 +1501,10 @@ case "$with_gost" in
  		;;
  esac
  
@@ -377,7 +358,7 @@ index b2bb268..d9e0797 100644
  		CRYPTOLIB="pkcs11"
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
-@@ -1551,7 +1553,9 @@ case "$use_openssl" in
+@@ -1512,7 +1514,9 @@ case "$use_openssl" in
  		OPENSSLGOSTLINKSRCS=""
  		OPENSSLLINKOBJS=""
  		OPENSSLLINKSRCS=""
@@ -388,7 +369,7 @@ index b2bb268..d9e0797 100644
  	no)
  		AC_MSG_RESULT(no)
  		DST_OPENSSL_INC=""
-@@ -1583,7 +1587,7 @@ case "$use_openssl" in
+@@ -1544,7 +1548,7 @@ case "$use_openssl" in
  If you do not want OpenSSL, use --without-openssl])
  		;;
  	*)
@@ -397,7 +378,7 @@ index b2bb268..d9e0797 100644
  		then
  			AC_MSG_RESULT()
  			AC_MSG_ERROR([OpenSSL and native PKCS11 cannot be used together.])
-@@ -2016,6 +2020,7 @@ AC_SUBST(OPENSSL_ED25519)
+@@ -1972,6 +1976,7 @@ AC_SUBST(OPENSSL_ED25519)
  AC_SUBST(OPENSSL_GOST)
  
  DNS_CRYPTO_LIBS="$DNS_CRYPTO_LIBS $DST_OPENSSL_LIBS"
@@ -405,7 +386,7 @@ index b2bb268..d9e0797 100644
  
  ISC_PLATFORM_WANTAES="#undef ISC_PLATFORM_WANTAES"
  if test "yes" = "$with_aes"
-@@ -2334,6 +2339,7 @@ esac
+@@ -2295,6 +2300,7 @@ esac
  AC_SUBST(PKCS11LINKOBJS)
  AC_SUBST(PKCS11LINKSRCS)
  AC_SUBST(CRYPTO)
@@ -413,7 +394,7 @@ index b2bb268..d9e0797 100644
  AC_SUBST(PKCS11_ECDSA)
  AC_SUBST(PKCS11_GOST)
  AC_SUBST(PKCS11_ED25519)
-@@ -5406,8 +5412,11 @@ AC_CONFIG_FILES([
+@@ -5425,8 +5431,11 @@ AC_CONFIG_FILES([
  	bin/delv/Makefile
  	bin/dig/Makefile
  	bin/dnssec/Makefile
@@ -425,7 +406,7 @@ index b2bb268..d9e0797 100644
  	bin/nsupdate/Makefile
  	bin/pkcs11/Makefile
  	bin/python/Makefile
-@@ -5480,6 +5489,10 @@ AC_CONFIG_FILES([
+@@ -5499,6 +5508,10 @@ AC_CONFIG_FILES([
  	lib/dns/include/dns/Makefile
  	lib/dns/include/dst/Makefile
  	lib/dns/tests/Makefile
@@ -436,7 +417,7 @@ index b2bb268..d9e0797 100644
  	lib/irs/Makefile
  	lib/irs/include/Makefile
  	lib/irs/include/irs/Makefile
-@@ -5504,6 +5517,24 @@ AC_CONFIG_FILES([
+@@ -5523,6 +5536,24 @@ AC_CONFIG_FILES([
  	lib/isc/unix/include/Makefile
  	lib/isc/unix/include/isc/Makefile
  	lib/isc/unix/include/pkcs11/Makefile
@@ -475,7 +456,7 @@ index 81270a0..bcb5312 100644
  
  @BIND9_MAKE_RULES@
 diff --git a/lib/dns-pkcs11/Makefile.in b/lib/dns-pkcs11/Makefile.in
-index 4a8549e..6a19906 100644
+index 068bbac..d7f3d95 100644
 --- a/lib/dns-pkcs11/Makefile.in
 +++ b/lib/dns-pkcs11/Makefile.in
 @@ -26,16 +26,16 @@ VERSION=@BIND9_VERSION@
@@ -638,6 +619,3 @@ index fa86ad1..3cfbe9f 100644
 +
 +DNS_PKCS11_INCLUDES = @BIND9_DNS_BUILDINCLUDE@ \
 +	-I${top_srcdir}/lib/dns-pkcs11/include
--- 
-2.20.1
-

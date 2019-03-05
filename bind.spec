@@ -128,18 +128,12 @@ Patch159:bind-9.11-rt46047.patch
 Patch160:bind-9.11-rh1624100.patch
 # https://gitlab.isc.org/isc-projects/bind9/issues/555
 Patch161:bind-9.11-host-idn-disable.patch
-# https://gitlab.isc.org/isc-projects/bind9/issues/624
-Patch162:bind-9.11-unit-dnstap-pkcs11.patch
 # https://gitlab.isc.org/isc-projects/bind9/commit/8a98277811e
 Patch163:bind-9.11-rh1663318.patch
 # https://gitlab.isc.org/isc-projects/bind9/issues/819
 Patch164:bind-9.11-rh1666814.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1647829
 Patch165:bind-9.11-rh1647829.patch
-# commit 8e1cc95c943b7dfaaaaf2d9a4971861735cc3fb2
-Patch166:bind-9.11-rh1647829-2.patch
-# https://gitlab.isc.org/isc-projects/bind9/issues/225
-Patch167:bind-9.11-ed448-disable.patch
 # random_test fails too often by random, disable it
 Patch168:bind-9.11-unit-disable-random.patch
 Patch169:bind-9.11-feature-test-dlz.patch
@@ -520,12 +514,9 @@ are used for building ISC DHCP.
 %patch159 -p1 -b .rt46047
 %patch160 -p1 -b .rh1624100
 %patch161 -p1 -b .host-idn-disable
-%patch162 -p1 -b .dnstap-pkcs11
 %patch163 -p1 -b .rh1663318
 %patch164 -p1 -b .rh1666814
 %patch165 -p1 -b .rh1647829
-%patch166 -p1 -b .rh1647829-2
-%patch167 -p1 -b .noed448
 %patch168 -p1 -b .random_test-disable
 %patch169 -p1 -b .featuretest-dlz
 %patch170 -p1 -b .featuretest-named
