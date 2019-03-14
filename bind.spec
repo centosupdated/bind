@@ -140,6 +140,7 @@ Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
 Patch172:bind-9.11-tests-pkcs11.patch
 Patch173: bind-9.11-unit-dnstap-pkcs11.patch
+Patch174: bind-9.11-unit-timer-nothread.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -520,6 +521,7 @@ are used for building ISC DHCP.
 %patch171 -p1 -b .test-variant
 %patch172 -p1 -b .test-pkcs11
 %patch173 -p1 -b .unit-dnstap
+%patch174 -p1 -b .unit-timer
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
@@ -768,9 +770,15 @@ popd
 
 # export library unit tests
 %unit_prepare_build export-libs
-# Do not try pkcs11 and lwres in export libs
-sed -e '/^\s*include(.*-pkcs11/ d' -e '/^\s*include(.*lwres/ d' \
-        -i export-libs/lib/Kyuafile
+# Test just compiled libraries
+for lib in %{bind_export_libs}
+do
+	sed -e "s,^\s*include(.*${lib}/.*,-- use &," \
+        	-i export-libs/lib/Kyuafile
+done
+
+sed -e "/^\s*include(/ d" -e 's/^-- use //' \
+       	-i export-libs/lib/Kyuafile
 
 ## End of export libs
 %endif
@@ -1503,7 +1511,7 @@ fi;
 
 %changelog
 * Thu Mar 14 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.6-2
-- Fix dnstap issue in unit test once again
+- Fix dnstap and timer issues in unit test
 
 * Tue Mar 05 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.6-1
 - Update to 9.11.6
