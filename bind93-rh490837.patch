@@ -13,14 +13,14 @@ index 1f44b5a..a3625f9 100644
  
  #endif /* ISC_STDIO_H */
 diff --git a/lib/isc/lex.c b/lib/isc/lex.c
-index a8955bc..fc6103b 100644
+index ca5fe6d..b0152eb 100644
 --- a/lib/isc/lex.c
 +++ b/lib/isc/lex.c
-@@ -434,17 +434,14 @@ isc_lex_gettoken(isc_lex_t *lex, unsigned int options, isc_token_t *tokenp) {
+@@ -433,15 +433,11 @@ isc_lex_gettoken(isc_lex_t *lex, unsigned int options, isc_token_t *tokenp) {
  			if (source->is_file) {
  				stream = source->input;
  
--#if defined(HAVE_FLOCKFILE) && defined(HAVE_GETCUNLOCKED)
+-#if defined(HAVE_FLOCKFILE) && defined(HAVE_GETC_UNLOCKED)
 -				c = getc_unlocked(stream);
 -#else
 -				c = getc(stream);
@@ -36,15 +36,12 @@ index a8955bc..fc6103b 100644
 +						source->result = result;
  						goto done;
  					}
-+
  					source->at_eof = true;
- 				}
- 			} else {
 diff --git a/lib/isc/unix/errno2result.c b/lib/isc/unix/errno2result.c
-index 2f12bcc..5bfd648 100644
+index d72d56f..4287ff3 100644
 --- a/lib/isc/unix/errno2result.c
 +++ b/lib/isc/unix/errno2result.c
-@@ -40,6 +40,7 @@ isc___errno2result(int posixerrno, bool dolog,
+@@ -42,6 +42,7 @@ isc___errno2result(int posixerrno, bool dolog,
  	case EINVAL:		/* XXX sometimes this is not for files */
  	case ENAMETOOLONG:
  	case EBADF:
@@ -53,10 +50,10 @@ index 2f12bcc..5bfd648 100644
  	case ENOENT:
  		return (ISC_R_FILENOTFOUND);
 diff --git a/lib/isc/unix/stdio.c b/lib/isc/unix/stdio.c
-index e60fa65..77f0b13 100644
+index d2b1dda..79630b2 100644
 --- a/lib/isc/unix/stdio.c
 +++ b/lib/isc/unix/stdio.c
-@@ -149,3 +149,22 @@ isc_stdio_sync(FILE *f) {
+@@ -141,3 +141,22 @@ isc_stdio_sync(FILE *f) {
  		return (isc__errno2result(errno));
  }
  
@@ -68,7 +65,7 @@ index e60fa65..77f0b13 100644
 +#if defined(HAVE_FLOCKFILE) && defined(HAVE_GETCUNLOCKED)
 +	r = fgetc_unlocked(f);
 +#else
-+	r = fgets(f);
++	r = fgetc(f);
 +#endif
 +
 +	if (r == EOF)

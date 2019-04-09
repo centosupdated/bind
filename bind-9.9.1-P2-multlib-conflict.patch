@@ -1,18 +1,5 @@
-diff --git a/config.h.in b/config.h.in
-index 4ecaa8f..2f65ccc 100644
---- a/config.h.in
-+++ b/config.h.in
-@@ -600,7 +600,7 @@ int sigwait(const unsigned int *set, int *sig);
- #undef PREFER_GOSTASN1
- 
- /* The size of `void *', as computed by sizeof. */
--#undef SIZEOF_VOID_P
-+/* #undef SIZEOF_VOID_P */
- 
- /* Define to 1 if you have the ANSI C header files. */
- #undef STDC_HEADERS
 diff --git a/isc-config.sh.in b/isc-config.sh.in
-index a8a0a89..b5e94ed 100644
+index 40f9bba..e446da2 100644
 --- a/isc-config.sh.in
 +++ b/isc-config.sh.in
 @@ -13,7 +13,18 @@ prefix=@prefix@
@@ -35,7 +22,7 @@ index a8a0a89..b5e94ed 100644
  
  usage()
  {
-@@ -132,6 +143,16 @@ if test x"$echo_libs" = x"true"; then
+@@ -128,6 +139,16 @@ if test x"$echo_libs" = x"true"; then
  	if test x"${exec_prefix_set}" = x"true"; then
  		libs="-L${exec_prefix}/lib"
  	else
