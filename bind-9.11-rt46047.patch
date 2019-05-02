@@ -1,4 +1,4 @@
-From 2b7a633f29c2ae8fe801f2a98541013837ebaeaa Mon Sep 17 00:00:00 2001
+From 55e649d82a1adc5209738fb8402624f03287ca87 Mon Sep 17 00:00:00 2001
 From: Evan Hunt <each@isc.org>
 Date: Thu, 28 Sep 2017 10:09:22 -0700
 Subject: [PATCH] completed and corrected the crypto-random change
@@ -39,14 +39,14 @@ Subject: [PATCH] completed and corrected the crypto-random change
  bin/tests/system/tkey/keycreate.c        |  4 +-
  bin/tests/system/tkey/keydelete.c        |  4 +-
  doc/arm/Bv9ARM-book.xml                  | 55 +++++++++++++++++-------
- doc/arm/notes.xml                        | 26 +++++++++++
+ doc/arm/notes.xml                        | 31 +++++++++++++
  lib/dns/dst_api.c                        |  4 +-
  lib/dns/include/dst/dst.h                | 14 +++++-
  lib/dns/openssl_link.c                   |  3 +-
  lib/isc/include/isc/entropy.h            | 50 +++++++++++++++------
  lib/isc/include/isc/random.h             | 28 +++++++-----
  lib/isccfg/namedconf.c                   |  2 +-
- 22 files changed, 220 insertions(+), 107 deletions(-)
+ 22 files changed, 225 insertions(+), 107 deletions(-)
 
 diff --git a/bin/confgen/keygen.c b/bin/confgen/keygen.c
 index 295e16f..0f79aa8 100644
@@ -140,10 +140,10 @@ index 31a99e7..38c83ed 100644
  					   usekeyboard);
  
 diff --git a/bin/named/client.c b/bin/named/client.c
-index d425df2..7ab3dec 100644
+index ce24670..0ce02a9 100644
 --- a/bin/named/client.c
 +++ b/bin/named/client.c
-@@ -1609,7 +1609,8 @@ ns_client_addopt(ns_client_t *client, dns_message_t *message,
+@@ -1754,7 +1754,8 @@ ns_client_addopt(ns_client_t *client, dns_message_t *message,
  
  		isc_buffer_init(&buf, cookie, sizeof(cookie));
  		isc_stdtime_get(&now);
@@ -241,7 +241,7 @@ index f5ed2b7..b2c1d05 100644
  
  struct ns_altsecret {
 diff --git a/bin/named/interfacemgr.c b/bin/named/interfacemgr.c
-index 419927b..d721f47 100644
+index d9f6df5..662eb6c 100644
 --- a/bin/named/interfacemgr.c
 +++ b/bin/named/interfacemgr.c
 @@ -17,6 +17,7 @@
@@ -436,7 +436,7 @@ index 2146f9b..ac2c311 100644
  	}
  #endif
 diff --git a/doc/arm/Bv9ARM-book.xml b/doc/arm/Bv9ARM-book.xml
-index dd5365c..1a463b0 100644
+index bb79723..888959c 100644
 --- a/doc/arm/Bv9ARM-book.xml
 +++ b/doc/arm/Bv9ARM-book.xml
 @@ -5071,22 +5071,45 @@ badresp:1,adberr:0,findfail:0,valfail:0]
@@ -502,13 +502,15 @@ index dd5365c..1a463b0 100644
  	    </listitem>
  	  </varlistentry>
 diff --git a/doc/arm/notes.xml b/doc/arm/notes.xml
-index ad4b34c..2685b8e 100644
+index ba9a7cf..c0256f1 100644
 --- a/doc/arm/notes.xml
 +++ b/doc/arm/notes.xml
-@@ -229,6 +229,32 @@
- 	  is used from the shell scripts.
- 	</para>
-       </listitem>
+@@ -117,6 +117,37 @@
+     </itemizedlist>
+   </section>
+ 
++  <section xml:id="relnotes_rh_changes"><info><title>Red Hat Specific Changes</title></info>
++    <itemizedlist>
 +       <listitem>
 +	<para>
 +	  By default, BIND now uses the random number generation functions
@@ -535,9 +537,12 @@ index ad4b34c..2685b8e 100644
 +	  entropy source.  [RT #31459] [RT #46047]
 +	</para>
 +      </listitem>
-     </itemizedlist>
-   </section>
- 
++    </itemizedlist>
++  </section>
++
+   <section xml:id="end_of_life"><info><title>End of Life</title></info>
+     <para>
+       BIND 9.11 (Extended Support Version) will be supported until at
 diff --git a/lib/dns/dst_api.c b/lib/dns/dst_api.c
 index b55ebe0..d2b43d3 100644
 --- a/lib/dns/dst_api.c
