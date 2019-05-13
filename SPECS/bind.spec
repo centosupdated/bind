@@ -53,7 +53,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  16%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  17%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -122,6 +122,8 @@ Patch158:bind-9.11-rh1624100.patch
 Patch159:bind-9.11-host-idn-disable.patch
 Patch160:bind-9.11-CVE-2018-5744.patch
 Patch161:bind-9.11-CVE-2018-5744-test.patch
+Patch162:bind-9.11-CVE-2018-5743.patch
+Patch163:bind-9.11-CVE-2018-5743-atomic.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -457,6 +459,8 @@ are used for building ISC DHCP.
 %patch159 -p1 -b .host-idn-disable
 %patch160 -p1 -b .CVE-2018-5744
 %patch161 -p1 -b .CVE-2018-5744-test
+%patch162 -p1 -b .CVE-2018-5743
+%patch163 -p1 -b .CVE-2018-5743-atomic
 
 %if %{with PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1426,6 +1430,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Wed Apr 24 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-17.P2
+- Fix inefective limit of TCP clients (CVE-2018-5743)
+
 * Thu Feb 21 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-16.P2
 - Fix CVE-2018-5744
 
