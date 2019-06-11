@@ -45,7 +45,7 @@
 
 # lib*.so.X versions of selected libraries
 %global sover_dns 1106
-%global sover_isc 1102
+%global sover_isc 1100
 %global sover_irs 161
 %global sover_isccfg 163
 
