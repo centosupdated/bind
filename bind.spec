@@ -10,7 +10,9 @@
 # bcond_without is built by default, unless --without X is passed
 # bcond_with is built only when --with X is passed to build
 %bcond_with    SYSTEMTEST
-%bcond_without SDB
+# TODO: sdb tools from contrib were removed.
+# Disable SDB for now
+%bcond_with SDB
 %bcond_without GSSTSIG
 # it is not possible to build the package without PKCS11 sub-package
 # due to extensive changes to Makefiles
@@ -55,10 +57,10 @@
 #
 
 # lib*.so.X versions of selected libraries
-%global sover_dns 1107
-%global sover_isc 1104
-%global sover_irs 161
-%global sover_isccfg 163
+%global sover_dns 1306
+%global sover_isc 1306
+%global sover_irs 1301
+%global sover_isccfg 1302
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
@@ -106,7 +108,6 @@ Source46: named-setup-rndc.service
 Source47: named-pkcs11.service
 Source48: setup-named-softhsm.sh
 Source49: named-chroot.files
-Source50: random.data
 
 # Common patches
 Patch10: bind-9.5-PIE.patch
@@ -118,7 +119,7 @@ Patch112:bind97-rh645544.patch
 Patch130:bind-9.9.1-P2-dlz-libdb.patch
 Patch131:bind-9.9.1-P2-multlib-conflict.patch
 Patch133:bind99-rh640538.patch
-Patch134:bind97-rh669163.patch
+#Patch134:bind97-rh669163.patch # lwres discontinued
 # Fedora specific patch to distribute native-pkcs#11 functionality
 Patch136:bind-9.10-dist-native-pkcs11.patch
 
@@ -153,10 +154,12 @@ Patch164:bind-9.11-rh1666814.patch
 # random_test fails too often by random, disable it
 # not present on 9.14.0
 Patch168:bind-9.11-unit-disable-random.patch
+#Patch169:bind-9.11-feature-test-dlz.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
 Patch172:bind-9.11-tests-pkcs11.patch
 Patch173:bind-9.11-rh1732883.patch
+#Patch174: bind-9.11-unit-timer-nothread.patch
 # Make sure jsonccp-devel does not interfere
 Patch174:bind-9.11-json-c.patch
 Patch175:bind-9.11-fips-disable.patch
@@ -556,10 +559,12 @@ are used for building ISC DHCP.
 #%patch163 -p1 -b .rh1663318
 %patch164 -p1 -b .rh1666814
 %patch168 -p1 -b .random_test-disable
+#%patch169 -p1 -b .featuretest-dlz
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
 %patch172 -p1 -b .test-pkcs11
 %patch173 -p1 -b .rh1732883
+#%patch174 -p1 -b .unit-timer
 %patch174 -p1 -b .json-c
 %patch175 -p1 -b .rh1709553
 %patch177 -p1 -b .serve-stale
@@ -569,9 +574,6 @@ are used for building ISC DHCP.
 %patch185 -p1 -b .rh1736762-7
 %patch186 -p1 -b .rh1736762-8
 %patch187 -p1 -b .oot-gen
-
-mkdir lib/dns/tests/testdata/dstrandom
-cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
 
 %if %{with PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -612,7 +614,7 @@ cp -fp contrib/sdb/sqlite/zone2sqlite.c bin/sdb_tools
 %endif
 
 %patch133 -p1 -b .rh640538
-%patch134 -p1 -b .rh669163
+#%patch134 -p1 -b .rh669163
 
 # Sparc and s390 arches need to use -fPIE
 %ifarch sparcv9 sparc64 s390 s390x
@@ -669,15 +671,11 @@ export LIBDIR_SUFFIX
   --with-python=%{__python3} \
   --with-libtool \
   --localstatedir=/var \
-  --enable-threads \
-  --enable-ipv6 \
-  --enable-filter-aaaa \
   --with-pic \
   --disable-static \
   --includedir=%{_includedir}/bind9 \
   --with-tuning=large \
   --with-libidn2 \
-  --enable-openssl-hash \
 %if %{with GEOIP}
   --with-geoip \
 %endif
@@ -785,7 +783,6 @@ export LIBDIR_SUFFIX
         --libdir=%{_libdir}%{_export_dir} \
         --includedir=%{_includedir}%{_export_dir}/ \
         --disable-threads \
-        --enable-openssl-hash \
 %if %{with GSSTSIG}
         --with-gssapi=yes \
         --disable-isc-spnego \
@@ -1341,9 +1338,9 @@ fi;
 %endif
 
 %files libs
-%{_libdir}/libbind9.so.161*
-%{_libdir}/libisccc.so.161*
-%{_libdir}/liblwres.so.161*
+%{_libdir}/libbind9.so.1302*
+%{_libdir}/libisccc.so.1302*
+%{_libdir}/libns.so.1304*
 
 %files libs-lite
 %{_libdir}/libdns.so.%{sover_dns}*
@@ -1408,7 +1405,7 @@ fi;
 %{_includedir}/bind9/config.h
 %{_includedir}/bind9/bind9
 %{_includedir}/bind9/isccc
-%{_includedir}/bind9/lwres
+%{_includedir}/bind9/ns
 %{_mandir}/man1/isc-config.sh.1*
 %{_mandir}/man1/bind9-config.1*
 %{_mandir}/man3/lwres*
@@ -1569,7 +1566,9 @@ fi;
 
 %if %{with DLZ} && %{with BDB}
 %files dlz-bdb
+%if %{with SDB}
 %{_sbindir}/dlzbdb
+%endif
 %{_libdir}/bind/dlz_bdbhpt_dynamic.so
 %doc contrib/dlz/modules/bdbhpt/testing/*
 %doc contrib/dlz/modules/bdbhpt/README*
