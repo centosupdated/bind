@@ -21,8 +21,11 @@
 %bcond_without LMDB
 %bcond_without JSON
 %bcond_without DNSTAP
-%bcond_without DLZ
+# TODO: mysql is not well suported without SDB.
 %bcond_with    BDB
+# skip DLZ for now
+%bcond_with DLZ
+# Support for builds without threads removed. DHCP no longer needs it anyway.
 %bcond_with    EXPORT_LIBS
 # Legacy GeoIP support
 %bcond_with    GEOIP
@@ -163,6 +166,7 @@ Patch173:bind-9.11-rh1732883.patch
 # Make sure jsonccp-devel does not interfere
 Patch174:bind-9.11-json-c.patch
 Patch175:bind-9.11-fips-disable.patch
+Patch176: bind-9.11-unit-dnstap-pkcs11.patch
 Patch177: bind-9.11-serve-stale.patch
 Patch178: bind-9.11-serve-stale-dbfix.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1736762
@@ -567,6 +571,7 @@ are used for building ISC DHCP.
 #%patch174 -p1 -b .unit-timer
 %patch174 -p1 -b .json-c
 %patch175 -p1 -b .rh1709553
+%patch176 -p1 -b .unit-dnstap
 %patch177 -p1 -b .serve-stale
 %patch178 -p1 -b .rh1770492
 %patch183 -p1 -b .rh1736762-5
@@ -706,7 +711,7 @@ export LIBDIR_SUFFIX
   --with-lmdb=no \
 %endif
 %if %{with JSON}
-  --with-libjson \
+  --without-libjson --with-json-c \
 %endif
 %if %{with DNSTAP}
   --enable-dnstap \
@@ -1401,14 +1406,13 @@ fi;
 %files devel
 %{_libdir}/libbind9.so
 %{_libdir}/libisccc.so
-%{_libdir}/liblwres.so
+%{_libdir}/libns.so
 %{_includedir}/bind9/config.h
 %{_includedir}/bind9/bind9
 %{_includedir}/bind9/isccc
 %{_includedir}/bind9/ns
 %{_mandir}/man1/isc-config.sh.1*
 %{_mandir}/man1/bind9-config.1*
-%{_mandir}/man3/lwres*
 %{_bindir}/isc-config.sh
 %{_bindir}/bind9-config
 %endif

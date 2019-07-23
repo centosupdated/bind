@@ -247,7 +247,7 @@ index 856463f..dc826dd 100644
  @DLZ_DRIVER_RULES@
  
 diff --git a/bin/pkcs11/Makefile.in b/bin/pkcs11/Makefile.in
-index 454d145..0e542f3 100644
+index 96aec05..0e542f3 100644
 --- a/bin/pkcs11/Makefile.in
 +++ b/bin/pkcs11/Makefile.in
 @@ -13,13 +13,13 @@ top_srcdir =	@top_srcdir@
@@ -259,7 +259,8 @@ index 454d145..0e542f3 100644
  
  CDEFINES =
  
- ISCLIBS =	../../lib/isc-pkcs11/libisc-pkcs11.@A@ @OPENSSL_LIBS@
+-ISCLIBS =	../../lib/isc/libisc.@A@ @OPENSSL_LIBS@
++ISCLIBS =	../../lib/isc-pkcs11/libisc-pkcs11.@A@ @OPENSSL_LIBS@
  
 -ISCDEPLIBS =	../../lib/isc/libisc.@A@
 +ISCDEPLIBS =	../../lib/isc-pkcs11/libisc-pkcs11.@A@

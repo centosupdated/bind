@@ -1,4 +1,4 @@
-From f37b26cb7c8f7351d22dfea79df33edb74d42e23 Mon Sep 17 00:00:00 2001
+From 0b1c2b11ccec87da88bcdceeda814c489163461b Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Petr=20Men=C5=A1=C3=ADk?= <pemensik@redhat.com>
 Date: Thu, 2 Aug 2018 23:46:45 +0200
 Subject: [PATCH] FIPS tests changes
@@ -77,7 +77,7 @@ Date:   Wed Mar 7 10:44:23 2018 +0100
  bin/tests/system/checkconf/bad-tsig.conf      |  2 +-
  bin/tests/system/checkconf/good.conf          |  2 +-
  bin/tests/system/dlv/ns3/sign.sh              |  1 +
- bin/tests/system/feature-test.c               | 13 ++++
+ bin/tests/system/feature-test.c               | 14 ++++
  bin/tests/system/notify/ns5/named.conf.in     |  6 +-
  bin/tests/system/notify/tests.sh              |  6 +-
  bin/tests/system/nsupdate/ns1/named.conf.in   |  2 +-
@@ -91,7 +91,7 @@ Date:   Wed Mar 7 10:44:23 2018 +0100
  bin/tests/system/tsig/tests.sh                | 67 ++++++++++++-------
  bin/tests/system/upforwd/ns1/named.conf.in    |  2 +-
  bin/tests/system/upforwd/tests.sh             |  2 +-
- 33 files changed, 151 insertions(+), 107 deletions(-)
+ 33 files changed, 152 insertions(+), 107 deletions(-)
 
 diff --git a/bin/tests/system/acl/ns2/named1.conf.in b/bin/tests/system/acl/ns2/named1.conf.in
 index 0ea6502..026db3f 100644
@@ -574,7 +574,7 @@ index fa51ae1..bc46942 100755
  zone=child1.utld.
  infile=child.db.in
 diff --git a/bin/tests/system/feature-test.c b/bin/tests/system/feature-test.c
-index 8b9deb6..ceb4fe8 100644
+index 8b9deb6..e5d8997 100644
 --- a/bin/tests/system/feature-test.c
 +++ b/bin/tests/system/feature-test.c
 @@ -19,6 +19,7 @@
@@ -585,16 +585,17 @@ index 8b9deb6..ceb4fe8 100644
  #include <dns/edns.h>
  
  #ifdef WIN32
-@@ -159,6 +160,18 @@ main(int argc, char **argv) {
+@@ -159,6 +160,19 @@ main(int argc, char **argv) {
  #endif
  	}
  
 +	if (strcmp(argv[1], "--md5") == 0) {
 +		unsigned char digest[ISC_MAX_MD_SIZE];
-+		const char test[] = test;
++		const unsigned char test[] = "test";
++		unsigned int size = sizeof(digest);
 +
 +		if (isc_md(ISC_MD_MD5, test, sizeof(test),
-+		           digest, sizeof(digest)) == ISC_R_SUCCESS) {
++		           digest, &size) == ISC_R_SUCCESS) {
 +			return (0);
 +		} else {
 +			return (1);
