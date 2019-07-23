@@ -133,23 +133,25 @@ Patch150:bind-9.11-engine-pkcs11.patch
 Patch153:bind-9.11-export-suffix.patch
 Patch154:bind-9.11-oot-manual.patch
 Patch155:bind-9.11-pk11.patch
-Patch156:bind-9.11-fips-code.patch
+# FIXME: needs review. Should not be required
+#Patch156:bind-9.11-fips-code.patch
 Patch157:bind-9.11-fips-tests.patch
 # [RT #31459] commit 06a8051d2476fb526fe6960832209392c763a9af
-Patch158:bind-9.11-rt31459.patch
+#Patch158:bind-9.11-rt31459.patch
 # [RT #46047] commit 24172bd2eeba91441ab1c65d2717b0692309244a ISC 4724
-Patch159:bind-9.11-rt46047.patch
+#Patch159:bind-9.11-rt46047.patch
 # commit 66ba2fdad583d962a1f4971c85d58381f0849e4d
 # commit b105ccee68ccc3c18e6ea530063b3c8e5a42571c
 # commit 083461d3329ff6f2410745848a926090586a9846
-Patch160:bind-9.11-rh1624100.patch
+#Patch160:bind-9.11-rh1624100.patch
 # https://gitlab.isc.org/isc-projects/bind9/issues/555
-Patch161:bind-9.11-host-idn-disable.patch
+#Patch161:bind-9.11-host-idn-disable.patch
 # https://gitlab.isc.org/isc-projects/bind9/commit/8a98277811e
-Patch163:bind-9.11-rh1663318.patch
+#Patch163:bind-9.11-rh1663318.patch
 # https://gitlab.isc.org/isc-projects/bind9/issues/819
 Patch164:bind-9.11-rh1666814.patch
 # random_test fails too often by random, disable it
+# not present on 9.14.0
 Patch168:bind-9.11-unit-disable-random.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
@@ -545,13 +547,13 @@ are used for building ISC DHCP.
 %patch153 -p1 -b .export_suffix
 %patch154 -p1 -b .oot-man
 %patch155 -p1 -b .pk11-internal
-%patch156 -p1 -b .fips-code
+#%patch156 -p1 -b .fips-code
 %patch157 -p1 -b .fips-tests
-%patch158 -p1 -b .rt31459
-%patch159 -p1 -b .rt46047
-%patch160 -p1 -b .rh1624100
-%patch161 -p1 -b .host-idn-disable
-%patch163 -p1 -b .rh1663318
+#%patch158 -p1 -b .rt31459
+#%patch159 -p1 -b .rt46047
+#%patch160 -p1 -b .rh1624100
+#%patch161 -p1 -b .host-idn-disable
+#%patch163 -p1 -b .rh1663318
 %patch164 -p1 -b .rh1666814
 %patch168 -p1 -b .random_test-disable
 %patch170 -p1 -b .featuretest-named
