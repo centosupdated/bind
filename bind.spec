@@ -69,7 +69,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.14.0
-Release:  0%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -1608,7 +1608,10 @@ fi;
 
 
 %changelog
-* Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.14-4
+* Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.14.0-1
+- Update to 9.14.0, disabled SDB and DLZ
+
+ * Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.14-4
 - Remove libmaxminddb-devel from devel package dependencies
 
 * Fri Jan 03 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.14-3
