@@ -1,4 +1,4 @@
-From b45cc1caf018d46753a03d59bb9e75cdeef1deeb Mon Sep 17 00:00:00 2001
+From 36e3d1b08f697190b259a8421472ec16b52315b5 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Petr=20Men=C5=A1=C3=ADk?= <pemensik@redhat.com>
 Date: Wed, 30 Jan 2019 14:37:17 +0100
 Subject: [PATCH] Create feature-test in source directory
@@ -12,10 +12,10 @@ compile feature-test for each of them this way.
  2 files changed, 11 insertions(+), 2 deletions(-)
 
 diff --git a/bin/named/Makefile.in b/bin/named/Makefile.in
-index 10d568f..856463f 100644
+index 4e8006d..eecfa76 100644
 --- a/bin/named/Makefile.in
 +++ b/bin/named/Makefile.in
-@@ -82,7 +82,7 @@ NOSYMLIBS =	${NSLIBS} ${DNSLIBS} ${BIND9LIBS} \
+@@ -83,7 +83,7 @@ NOSYMLIBS =	${NSLIBS} ${DNSLIBS} ${BIND9LIBS} \
  
  SUBDIRS =	unix
  
@@ -23,8 +23,8 @@ index 10d568f..856463f 100644
 +TARGETS =	named@EXEEXT@ feature-test@EXEEXT@
  
  GEOIPLINKOBJS = geoip.@O@
- 
-@@ -148,6 +148,15 @@ named@EXEEXT@: ${OBJS} ${DEPLIBS}
+ GEOIP2LINKOBJS = geoip.@O@
+@@ -154,6 +154,15 @@ named@EXEEXT@: ${OBJS} ${DEPLIBS}
  	export BASEOBJS="${OBJS} ${UOBJS}"; \
  	${FINALBUILDCMD}
  
@@ -41,10 +41,10 @@ index 10d568f..856463f 100644
  
  docclean manclean maintainer-clean::
 diff --git a/bin/tests/system/conf.sh.in b/bin/tests/system/conf.sh.in
-index d9efc63..0f4ead0 100644
+index c713d96..20366e5 100644
 --- a/bin/tests/system/conf.sh.in
 +++ b/bin/tests/system/conf.sh.in
-@@ -38,7 +38,7 @@ DELV=$TOP/bin/delv/delv
+@@ -34,7 +34,7 @@ DELV=$TOP/bin/delv/delv
  DIG=$TOP/bin/dig/dig
  DNSTAPREAD=$TOP/bin/tools/dnstap-read
  DSFROMKEY=$TOP/bin/dnssec/dnssec-dsfromkey

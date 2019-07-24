@@ -68,7 +68,7 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.14.0
+Version:  9.14.4
 Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
@@ -166,7 +166,7 @@ Patch173:bind-9.11-rh1732883.patch
 # Make sure jsonccp-devel does not interfere
 Patch174:bind-9.11-json-c.patch
 Patch175:bind-9.11-fips-disable.patch
-Patch176: bind-9.11-unit-dnstap-pkcs11.patch
+#Patch176: bind-9.11-unit-dnstap-pkcs11.patch
 Patch177: bind-9.11-serve-stale.patch
 Patch178: bind-9.11-serve-stale-dbfix.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1736762
@@ -571,7 +571,7 @@ are used for building ISC DHCP.
 #%patch174 -p1 -b .unit-timer
 %patch174 -p1 -b .json-c
 %patch175 -p1 -b .rh1709553
-%patch176 -p1 -b .unit-dnstap
+#%patch176 -p1 -b .unit-dnstap
 %patch177 -p1 -b .serve-stale
 %patch178 -p1 -b .rh1770492
 %patch183 -p1 -b .rh1736762-5
@@ -877,7 +877,7 @@ export TSAN_OPTIONS="log_exe_name=true log_path=ThreadSanitizer exitcode=0"
     fi;
     popd
   %endif
-
+## End of UNITTEST
 %endif
 
 %if %{with SYSTEMTEST}
@@ -1608,6 +1608,9 @@ fi;
 
 
 %changelog
+* Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.14.4-1
+- Update to 9.14.4
+
 * Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.14.0-1
 - Update to 9.14.0, disabled SDB and DLZ
 
