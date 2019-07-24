@@ -1280,7 +1280,6 @@ fi;
 %{_sbindir}/named-checkconf
 %{_bindir}/named-rrchecker
 %{_bindir}/mdig
-%{_sbindir}/lwresd
 %{_sbindir}/named
 %{_sbindir}/rndc*
 %{_libexecdir}/generate-rndc-key.sh
@@ -1290,7 +1289,6 @@ fi;
 %{_mandir}/man5/rndc.conf.5*
 %{_mandir}/man8/rndc.8*
 %{_mandir}/man8/named.8*
-%{_mandir}/man8/lwresd.8*
 %{_mandir}/man8/named-checkconf.8*
 %{_mandir}/man8/rndc-confgen.8*
 %{_mandir}/man8/named-journalprint.8*
