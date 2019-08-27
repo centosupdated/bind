@@ -48,7 +48,7 @@
 #
 
 # lib*.so.X versions of selected libraries
-%global sover_dns 1106
+%global sover_dns 1107
 %global sover_isc 1100
 %global sover_irs 161
 %global sover_isccfg 163
@@ -56,8 +56,8 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.11.9
-Release:  4%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.11.10
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -1541,6 +1541,9 @@ fi;
 
 
 %changelog
+* Tue Aug 27 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.10-1
+- Update to 9.11.10
+
 * Mon Aug 19 2019 Miro Hrončok <mhroncok@redhat.com> - 32:9.11.9-4
 - Rebuilt for Python 3.8
 
