@@ -70,7 +70,7 @@ rlJournalStart
 
         # download src rpm
 	if ! ls bind*.src.rpm; then
-		rlRun "dnf --enablerepo='*-source' download bind.src" 0 "Fetch source from repository"
+		rlRun "dnf --enablerepo='*-source' download --source bind" 0 "Fetch source from repository"
 		rlRun "rpm -i bind*.src.rpm"
 	fi
 	
