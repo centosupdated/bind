@@ -1,4 +1,4 @@
-From f0eee3c150b9b913819ecd864581ba50dd4ae9cf Mon Sep 17 00:00:00 2001
+From 9f62d68da08d21a8b35e27aeebd00afe6e5fb7be Mon Sep 17 00:00:00 2001
 From: Evan Hunt <each@isc.org>
 Date: Tue, 12 Sep 2017 19:05:46 -0700
 Subject: [PATCH] rebased rt31459c
@@ -293,7 +293,7 @@ index fbc7ece..31a99e7 100644
  					   usekeyboard);
  
 diff --git a/bin/named/server.c b/bin/named/server.c
-index 767d83f..d3c2f9d 100644
+index c917cad..436a93a 100644
 --- a/bin/named/server.c
 +++ b/bin/named/server.c
 @@ -36,6 +36,7 @@
@@ -304,7 +304,7 @@ index 767d83f..d3c2f9d 100644
  #include <isc/portset.h>
  #include <isc/print.h>
  #include <isc/random.h>
-@@ -8208,6 +8209,10 @@ load_configuration(const char *filename, ns_server_t *server,
+@@ -8209,6 +8210,10 @@ load_configuration(const char *filename, ns_server_t *server,
  				      "no source of entropy found");
  		} else {
  			const char *randomdev = cfg_obj_asstring(obj);
@@ -315,7 +315,7 @@ index 767d83f..d3c2f9d 100644
  			int level = ISC_LOG_ERROR;
  			result = isc_entropy_createfilesource(ns_g_entropy,
  							      randomdev);
-@@ -8242,6 +8247,7 @@ load_configuration(const char *filename, ns_server_t *server,
+@@ -8243,6 +8248,7 @@ load_configuration(const char *filename, ns_server_t *server,
  				}
  				isc_entropy_detach(&ns_g_fallbackentropy);
  			}
@@ -671,10 +671,10 @@ index 9f90dd7..fad6c83 100644
          echo "I:failed"
  	status=`expr $status + $ret`
 diff --git a/bin/tools/mdig.c b/bin/tools/mdig.c
-index b27fc1d..e28871b 100644
+index 53579d4..e2f6810 100644
 --- a/bin/tools/mdig.c
 +++ b/bin/tools/mdig.c
-@@ -1969,12 +1969,11 @@ main(int argc, char *argv[]) {
+@@ -1972,12 +1972,11 @@ main(int argc, char *argv[]) {
  
  	ectx = NULL;
  	RUNCHECK(isc_entropy_create(mctx, &ectx));
@@ -689,7 +689,7 @@ index b27fc1d..e28871b 100644
  	parse_args(false, argc, argv);
  	if (server == NULL)
 diff --git a/configure b/configure
-index 4a5db6c..64aca10 100755
+index 2a4d9ed..e4e8ea6 100755
 --- a/configure
 +++ b/configure
 @@ -640,6 +640,7 @@ ac_includes_default="\
@@ -724,7 +724,7 @@ index 4a5db6c..64aca10 100755
    --enable-largefile      64-bit file support
    --enable-backtrace      log stack backtrace on abort [default=yes]
    --enable-symtable       use internal symbol table for backtrace
-@@ -17156,6 +17160,7 @@ case "$use_openssl" in
+@@ -17117,6 +17121,7 @@ case "$use_openssl" in
  $as_echo "disabled because of native PKCS11" >&6; }
  		DST_OPENSSL_INC=""
  		CRYPTO="-DPKCS11CRYPTO"
@@ -732,7 +732,7 @@ index 4a5db6c..64aca10 100755
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -17170,6 +17175,7 @@ $as_echo "disabled because of native PKCS11" >&6; }
+@@ -17131,6 +17136,7 @@ $as_echo "disabled because of native PKCS11" >&6; }
  $as_echo "no" >&6; }
  		DST_OPENSSL_INC=""
  		CRYPTO=""
@@ -740,7 +740,7 @@ index 4a5db6c..64aca10 100755
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -17182,6 +17188,7 @@ $as_echo "no" >&6; }
+@@ -17143,6 +17149,7 @@ $as_echo "no" >&6; }
  	auto)
  		DST_OPENSSL_INC=""
  		CRYPTO=""
@@ -748,7 +748,7 @@ index 4a5db6c..64aca10 100755
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -17191,7 +17198,7 @@ $as_echo "no" >&6; }
+@@ -17152,7 +17159,7 @@ $as_echo "no" >&6; }
  		OPENSSLLINKOBJS=""
  		OPENSSLLINKSRCS=""
  		as_fn_error $? "OpenSSL was not found in any of $openssldirs; use --with-openssl=/path
@@ -757,7 +757,7 @@ index 4a5db6c..64aca10 100755
  		;;
  	*)
  		if test "yes" = "$want_native_pkcs11"
-@@ -17222,6 +17229,7 @@ $as_echo "not found" >&6; }
+@@ -17183,6 +17190,7 @@ $as_echo "not found" >&6; }
  			as_fn_error $? "\"$use_openssl/include/openssl/opensslv.h\" not found" "$LINENO" 5
  		fi
  		CRYPTO='-DOPENSSL'
@@ -765,7 +765,7 @@ index 4a5db6c..64aca10 100755
  		if test "/usr" = "$use_openssl"
  		then
  			DST_OPENSSL_INC=""
-@@ -17883,8 +17891,6 @@ fi
+@@ -17808,8 +17816,6 @@ fi
  # Use OpenSSL for hash functions
  #
  
@@ -774,7 +774,7 @@ index 4a5db6c..64aca10 100755
  ISC_PLATFORM_OPENSSLHASH="#undef ISC_PLATFORM_OPENSSLHASH"
  case $want_openssl_hash in
  	yes)
-@@ -18259,6 +18265,86 @@ if test "rt" = "$have_clock_gt"; then
+@@ -18184,6 +18190,86 @@ if test "rt" = "$have_clock_gt"; then
  	LIBS="-lrt $LIBS"
  fi
  
@@ -861,7 +861,7 @@ index 4a5db6c..64aca10 100755
  #
  # was --with-lmdb specified?
  #
-@@ -20341,9 +20427,12 @@ _ACEOF
+@@ -20266,9 +20352,12 @@ _ACEOF
  if ac_fn_c_try_compile "$LINENO"; then :
    { $as_echo "$as_me:${as_lineno-$LINENO}: result: size_t for buflen; int for flags" >&5
  $as_echo "size_t for buflen; int for flags" >&6; }
@@ -876,7 +876,7 @@ index 4a5db6c..64aca10 100755
  
  	 $as_echo "#define IRS_GETNAMEINFO_FLAGS_T int" >>confdefs.h
  
-@@ -21658,12 +21747,7 @@ ISC_PLATFORM_USEGCCASM="#undef ISC_PLATFORM_USEGCCASM"
+@@ -21583,12 +21672,7 @@ ISC_PLATFORM_USEGCCASM="#undef ISC_PLATFORM_USEGCCASM"
  ISC_PLATFORM_USESTDASM="#undef ISC_PLATFORM_USESTDASM"
  ISC_PLATFORM_USEMACASM="#undef ISC_PLATFORM_USEMACASM"
  if test "yes" = "$use_atomic"; then
@@ -890,7 +890,7 @@ index 4a5db6c..64aca10 100755
  # version HP92453-01 B.11.11.23709.GP, which incorrectly rejects
  # declarations like `int a3[[(sizeof (unsigned char)) >= 0]];'.
  # This bug is HP SR number 8606223364.
-@@ -21696,6 +21780,11 @@ cat >>confdefs.h <<_ACEOF
+@@ -21621,6 +21705,11 @@ cat >>confdefs.h <<_ACEOF
  _ACEOF
  
  
@@ -902,7 +902,7 @@ index 4a5db6c..64aca10 100755
  		if test $ac_cv_sizeof_void_p = 8; then
  			arch=x86_64
  			have_xaddq=yes
-@@ -21704,39 +21793,6 @@ _ACEOF
+@@ -21629,39 +21718,6 @@ _ACEOF
  		fi
  	;;
  	x86_64-*|amd64-*)
@@ -942,7 +942,7 @@ index 4a5db6c..64aca10 100755
  		if test $ac_cv_sizeof_void_p = 8; then
  			arch=x86_64
  			have_xaddq=yes
-@@ -21767,6 +21823,10 @@ $as_echo_n "checking architecture type for atomic operations... " >&6; }
+@@ -21692,6 +21748,10 @@ $as_echo_n "checking architecture type for atomic operations... " >&6; }
  $as_echo "$arch" >&6; }
  fi
  
@@ -953,7 +953,7 @@ index 4a5db6c..64aca10 100755
  if test "yes" = "$have_atomic"; then
  	{ $as_echo "$as_me:${as_lineno-$LINENO}: checking compiler support for inline assembly code" >&5
  $as_echo_n "checking compiler support for inline assembly code... " >&6; }
-@@ -24372,6 +24432,30 @@ CFLAGS="$CFLAGS $SO_CFLAGS"
+@@ -24297,6 +24357,30 @@ CFLAGS="$CFLAGS $SO_CFLAGS"
  #
  dlzdir='${DLZ_DRIVER_DIR}'
  
@@ -984,7 +984,7 @@ index 4a5db6c..64aca10 100755
  #
  # Private autoconf macro to simplify configuring drivers:
  #
-@@ -24702,11 +24786,11 @@ $as_echo "no" >&6; }
+@@ -24627,11 +24711,11 @@ $as_echo "no" >&6; }
  $as_echo "using mysql with libs ${mysql_lib} and includes ${mysql_include}" >&6; }
  		;;
  	*)
@@ -999,7 +999,7 @@ index 4a5db6c..64aca10 100755
  		fi
  
  	CONTRIB_DLZ="$CONTRIB_DLZ -DDLZ_MYSQL"
-@@ -24791,7 +24875,7 @@ $as_echo "" >&6; }
+@@ -24716,7 +24800,7 @@ $as_echo "" >&6; }
  			# Check other locations for includes.
  			# Order is important (sigh).
  
@@ -1008,7 +1008,7 @@ index 4a5db6c..64aca10 100755
  			# include a blank element first
  			for d in "" $bdb_incdirs
  			do
-@@ -24816,57 +24900,9 @@ $as_echo "" >&6; }
+@@ -24741,57 +24825,9 @@ $as_echo "" >&6; }
  			bdb_libnames="db53 db-5.3 db51 db-5.1 db48 db-4.8 db47 db-4.7 db46 db-4.6 db45 db-4.5 db44 db-4.4 db43 db-4.3 db42 db-4.2 db41 db-4.1 db"
  			for d in $bdb_libnames
  			do
@@ -1068,7 +1068,7 @@ index 4a5db6c..64aca10 100755
  					break
  				fi
  			done
-@@ -25025,10 +25061,10 @@ $as_echo "no" >&6; }
+@@ -24950,10 +24986,10 @@ $as_echo "no" >&6; }
  		DLZ_DRIVER_INCLUDES="$DLZ_DRIVER_INCLUDES -I$use_dlz_ldap/include"
  		DLZ_DRIVER_LDAP_INCLUDES="-I$use_dlz_ldap/include"
  	fi
@@ -1082,7 +1082,7 @@ index 4a5db6c..64aca10 100755
  	fi
  
  
-@@ -25114,11 +25150,11 @@ fi
+@@ -25039,11 +25075,11 @@ fi
  		odbcdirs="/usr /usr/local /usr/pkg"
  		for d in $odbcdirs
  		do
@@ -1096,7 +1096,7 @@ index 4a5db6c..64aca10 100755
  				break
  			fi
  		done
-@@ -25393,6 +25429,8 @@ DNS_CRYPTO_LIBS="$NEWFLAGS"
+@@ -25318,6 +25354,8 @@ DNS_CRYPTO_LIBS="$NEWFLAGS"
  
  
  
@@ -1105,7 +1105,7 @@ index 4a5db6c..64aca10 100755
  #
  # Commands to run at the end of config.status.
  # Don't just put these into configure, it won't work right if somebody
-@@ -27772,6 +27810,8 @@ report() {
+@@ -27697,6 +27735,8 @@ report() {
  	    echo "    IPv6 support (--enable-ipv6)"
  	test "X$CRYPTO" = "X" -o "yes" = "$want_native_pkcs11" || \
  		echo "    OpenSSL cryptography/DNSSEC (--with-openssl)"
@@ -1114,7 +1114,7 @@ index 4a5db6c..64aca10 100755
  	test "X$PYTHON" = "X" || echo "    Python tools (--with-python)"
  	test "X$XMLSTATS" = "X" || echo "    XML statistics (--with-libxml2)"
  	test "X$JSONSTATS" = "X" || echo "    JSON statistics (--with-libjson)"
-@@ -27812,6 +27852,8 @@ report() {
+@@ -27737,6 +27777,8 @@ report() {
  	echo "    Very verbose query trace logging (--enable-querytrace)"
      test "no" = "$with_cmocka" || echo "    CMocka Unit Testing Framework (--with-cmocka)"
  
@@ -1123,7 +1123,7 @@ index 4a5db6c..64aca10 100755
      echo "    Dynamically loadable zone (DLZ) drivers:"
      test "no" = "$use_dlz_bdb" || \
  	echo "        Berkeley DB (--with-dlz-bdb)"
-@@ -27859,6 +27901,8 @@ report() {
+@@ -27784,6 +27826,8 @@ report() {
  	echo "    ECDSA algorithm support (--with-ecdsa)"
      test "X$CRYPTO" = "X" -o "yes" = "$OPENSSL_ED25519" -o "yes" = "$PKCS11_ED25519" || \
  	echo "    EDDSA algorithm support (--with-eddsa)"
@@ -1133,10 +1133,10 @@ index 4a5db6c..64aca10 100755
      test "yes" = "$enable_seccomp" || \
  	echo "    Use libseccomp system call filtering (--enable-seccomp)"
 diff --git a/configure.ac b/configure.ac
-index 0dc552c..3b88105 100644
+index 0e22d02..828581e 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -1572,6 +1572,7 @@ case "$use_openssl" in
+@@ -1537,6 +1537,7 @@ case "$use_openssl" in
  		AC_MSG_RESULT(disabled because of native PKCS11)
  		DST_OPENSSL_INC=""
  		CRYPTO="-DPKCS11CRYPTO"
@@ -1144,7 +1144,7 @@ index 0dc552c..3b88105 100644
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -1585,6 +1586,7 @@ case "$use_openssl" in
+@@ -1550,6 +1551,7 @@ case "$use_openssl" in
  		AC_MSG_RESULT(no)
  		DST_OPENSSL_INC=""
  		CRYPTO=""
@@ -1152,7 +1152,7 @@ index 0dc552c..3b88105 100644
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -1597,6 +1599,7 @@ case "$use_openssl" in
+@@ -1562,6 +1564,7 @@ case "$use_openssl" in
  	auto)
  		DST_OPENSSL_INC=""
  		CRYPTO=""
@@ -1160,7 +1160,7 @@ index 0dc552c..3b88105 100644
  		OPENSSLECDSALINKOBJS=""
  		OPENSSLECDSALINKSRCS=""
  		OPENSSLEDDSALINKOBJS=""
-@@ -1607,7 +1610,7 @@ case "$use_openssl" in
+@@ -1572,7 +1575,7 @@ case "$use_openssl" in
  		OPENSSLLINKSRCS=""
  		AC_MSG_ERROR(
  [OpenSSL was not found in any of $openssldirs; use --with-openssl=/path
@@ -1169,7 +1169,7 @@ index 0dc552c..3b88105 100644
  		;;
  	*)
  		if test "yes" = "$want_native_pkcs11"
-@@ -1637,6 +1640,7 @@ If you don't want OpenSSL, use --without-openssl])
+@@ -1602,6 +1605,7 @@ If you don't want OpenSSL, use --without-openssl])
  			AC_MSG_ERROR(["$use_openssl/include/openssl/opensslv.h" not found])
  		fi
  		CRYPTO='-DOPENSSL'
@@ -1177,7 +1177,7 @@ index 0dc552c..3b88105 100644
  		if test "/usr" = "$use_openssl"
  		then
  			DST_OPENSSL_INC=""
-@@ -2110,7 +2114,6 @@ fi
+@@ -2037,7 +2041,6 @@ fi
  # Use OpenSSL for hash functions
  #
  
@@ -1185,7 +1185,7 @@ index 0dc552c..3b88105 100644
  ISC_PLATFORM_OPENSSLHASH="#undef ISC_PLATFORM_OPENSSLHASH"
  case $want_openssl_hash in
  	yes)
-@@ -2382,6 +2385,67 @@ if test "rt" = "$have_clock_gt"; then
+@@ -2309,6 +2312,67 @@ if test "rt" = "$have_clock_gt"; then
  	LIBS="-lrt $LIBS"
  fi
  
@@ -1253,7 +1253,7 @@ index 0dc552c..3b88105 100644
  #
  # was --with-lmdb specified?
  #
-@@ -4178,12 +4242,12 @@ ISC_PLATFORM_USEGCCASM="#undef ISC_PLATFORM_USEGCCASM"
+@@ -4105,12 +4169,12 @@ ISC_PLATFORM_USEGCCASM="#undef ISC_PLATFORM_USEGCCASM"
  ISC_PLATFORM_USESTDASM="#undef ISC_PLATFORM_USESTDASM"
  ISC_PLATFORM_USEMACASM="#undef ISC_PLATFORM_USEMACASM"
  if test "yes" = "$use_atomic"; then
@@ -1267,7 +1267,7 @@ index 0dc552c..3b88105 100644
  		if test $ac_cv_sizeof_void_p = 8; then
  			arch=x86_64
  			have_xaddq=yes
-@@ -4192,7 +4256,6 @@ if test "yes" = "$use_atomic"; then
+@@ -4119,7 +4183,6 @@ if test "yes" = "$use_atomic"; then
  		fi
  	;;
  	x86_64-*|amd64-*)
@@ -1275,7 +1275,7 @@ index 0dc552c..3b88105 100644
  		if test $ac_cv_sizeof_void_p = 8; then
  			arch=x86_64
  			have_xaddq=yes
-@@ -5607,6 +5670,8 @@ report() {
+@@ -5534,6 +5597,8 @@ report() {
  	    echo "    IPv6 support (--enable-ipv6)"
  	test "X$CRYPTO" = "X" -o "yes" = "$want_native_pkcs11" || \
  		echo "    OpenSSL cryptography/DNSSEC (--with-openssl)"
@@ -1284,7 +1284,7 @@ index 0dc552c..3b88105 100644
  	test "X$PYTHON" = "X" || echo "    Python tools (--with-python)"
  	test "X$XMLSTATS" = "X" || echo "    XML statistics (--with-libxml2)"
  	test "X$JSONSTATS" = "X" || echo "    JSON statistics (--with-libjson)"
-@@ -5647,6 +5712,8 @@ report() {
+@@ -5574,6 +5639,8 @@ report() {
  	echo "    Very verbose query trace logging (--enable-querytrace)"
      test "no" = "$with_cmocka" || echo "    CMocka Unit Testing Framework (--with-cmocka)"
  
@@ -1293,7 +1293,7 @@ index 0dc552c..3b88105 100644
      echo "    Dynamically loadable zone (DLZ) drivers:"
      test "no" = "$use_dlz_bdb" || \
  	echo "        Berkeley DB (--with-dlz-bdb)"
-@@ -5694,6 +5761,8 @@ report() {
+@@ -5621,6 +5688,8 @@ report() {
  	echo "    ECDSA algorithm support (--with-ecdsa)"
      test "X$CRYPTO" = "X" -o "yes" = "$OPENSSL_ED25519" -o "yes" = "$PKCS11_ED25519" || \
  	echo "    EDDSA algorithm support (--with-eddsa)"
@@ -2016,10 +2016,10 @@ index 5b8a2c9..913a2ce 100644
   * Define if the hash functions must be provided by OpenSSL.
   */
 diff --git a/win32utils/Configure b/win32utils/Configure
-index 93939f3..8bacf54 100644
+index 6f93814..4286baf 100644
 --- a/win32utils/Configure
 +++ b/win32utils/Configure
-@@ -381,6 +381,7 @@ my @substdefh = ("AES_CC",
+@@ -378,6 +378,7 @@ my @substdefh = ("ALLOW_FILTER_AAAA",
  my %configdefp;
  
  my @substdefp = ("ISC_PLATFORM_BUSYWAITNOP",
@@ -2027,7 +2027,7 @@ index 93939f3..8bacf54 100644
                   "ISC_PLATFORM_HAVEATOMICSTORE",
                   "ISC_PLATFORM_HAVEATOMICSTOREQ",
                   "ISC_PLATFORM_HAVECMPXCHG",
-@@ -511,7 +512,8 @@ my @allcond = (@substcond, "NOTYET", "NOLONGER");
+@@ -508,7 +509,8 @@ my @allcond = (@substcond, "NOTYET", "NOLONGER");
  
  # enable-xxx/disable-xxx
  
@@ -2037,7 +2037,7 @@ index 93939f3..8bacf54 100644
                    "fixed-rrset",
                    "intrinsics",
                    "isc-spnego",
-@@ -575,6 +577,7 @@ my @help = (
+@@ -572,6 +574,7 @@ my @help = (
  "\nOptional Features:\n",
  "  enable-intrinsics     enable instrinsic/atomic functions [default=yes]\n",
  "  enable-native-pkcs11  use native PKCS#11 for all crypto [default=no]\n",
@@ -2045,7 +2045,7 @@ index 93939f3..8bacf54 100644
  "  enable-openssl-hash   use OpenSSL for hash functions [default=yes]\n",
  "  enable-isc-spnego     use SPNEGO from lib/dns [default=yes]\n",
  "  enable-filter-aaaa    enable filtering of AAAA records [default=yes]\n",
-@@ -620,7 +623,9 @@ my $want_clean = "no";
+@@ -617,7 +620,9 @@ my $want_clean = "no";
  my $want_unknown = "no";
  my $unknown_value;
  my $enable_intrinsics = "yes";
@@ -2055,7 +2055,7 @@ index 93939f3..8bacf54 100644
  my $enable_openssl_hash = "auto";
  my $enable_filter_aaaa = "yes";
  my $enable_isc_spnego = "yes";
-@@ -840,6 +845,10 @@ sub myenable {
+@@ -837,6 +842,10 @@ sub myenable {
          if ($val =~ /^yes$/i) {
              $enable_native_pkcs11 = "yes";
          }
@@ -2066,7 +2066,7 @@ index 93939f3..8bacf54 100644
      } elsif ($key =~ /^openssl-hash$/i) {
          if ($val =~ /^yes$/i) {
              $enable_openssl_hash = "yes";
-@@ -1142,6 +1151,11 @@ if ($verbose) {
+@@ -1139,6 +1148,11 @@ if ($verbose) {
      } else {
          print "native-pkcs11: disabled\n";
      }
@@ -2078,7 +2078,7 @@ index 93939f3..8bacf54 100644
      if ($enable_openssl_hash eq "yes") {
          print "openssl-hash: enabled\n";
      } else {
-@@ -1500,6 +1514,7 @@ if ($enable_intrinsics eq "yes") {
+@@ -1497,6 +1511,7 @@ if ($enable_intrinsics eq "yes") {
  
  # enable-native-pkcs11
  if ($enable_native_pkcs11 eq "yes") {
@@ -2086,7 +2086,7 @@ index 93939f3..8bacf54 100644
      if ($use_openssl eq "auto") {
          $use_openssl = "no";
      }
-@@ -1709,6 +1724,7 @@ if ($use_openssl eq "yes") {
+@@ -1706,6 +1721,7 @@ if ($use_openssl eq "yes") {
          $openssl_dll = File::Spec->catdir($openssl_path, "@dirlist[0]");
      }   
  
@@ -2094,9 +2094,9 @@ index 93939f3..8bacf54 100644
      $configcond{"OPENSSL"} = 1;
      $configdefd{"CRYPTO"} = "OPENSSL";
      $configvar{"OPENSSL_PATH"} = "$openssl_path";
-@@ -2260,6 +2276,15 @@ if ($cookie_algorithm eq "sha1") {
-     die "Unrecognized cookie algorithm: $cookie_algorithm\n";
+@@ -2242,6 +2258,15 @@ if ($use_aes eq "yes") {
  }
+ 
  
 +# enable-crypto-rand
 +if ($enable_crypto_rand eq "yes") {
@@ -2110,7 +2110,7 @@ index 93939f3..8bacf54 100644
  # enable-openssl-hash
  if ($enable_openssl_hash eq "yes") {
      if ($use_openssl eq "no") {
-@@ -3635,6 +3660,7 @@ exit 0;
+@@ -3617,6 +3642,7 @@ exit 0;
  #  --enable-developer partially supported
  #  --enable-newstats (9.9/9.9sub only)
  #  --enable-native-pkcs11 supported
