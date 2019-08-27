@@ -150,12 +150,14 @@ rlJournalStart
 		rlLog "Running normal variant"
 		export NAMED_VARIANT= DNSSEC_VARIANT=
 		run_testsuite
+		rlLog "Finished normal variant"
 	fi
 
 	if echo "${TEST_VARIANTS:-$DEFAULT_VARIANTS}" | grep -q sdb; then
 		rlLog "Running sdb variant"
 		export NAMED_VARIANT=-sdb DNSSEC_VARIANT=
 		run_testsuite
+		rlLog "Finished sdb variant"
 	fi
 
 	if echo "${TEST_VARIANTS:-$DEFAULT_VARIANTS}" | grep -q pkcs11; then
@@ -164,6 +166,7 @@ rlJournalStart
 		# It cannot use more threads for that reason
 		export NAMED_VARIANT=-pkcs11 DNSSEC_VARIANT=-pkcs11
 		CORES=1 run_testsuite
+		rlLog "Finished pkcs11 variant"
 	fi
 
         rlRun "popd"
