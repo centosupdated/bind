@@ -250,7 +250,9 @@ For other supported HSM modules please check the BIND documentation.
 %package pkcs11-utils
 Summary: Bind tools with native PKCS#11 for using DNSSEC
 Requires: bind-pkcs11-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Obsoletes: bind-pkcs11 < 32:9.9.4-16.P2 
+Obsoletes: bind-pkcs11 < 32:9.9.4-16.P2
+# Used manual pages are just links to dnssec-utils. Propose it to installation
+Recommends: bind-dnssec-utils
 
 %description pkcs11-utils
 This is a set of PKCS#11 utilities that when used together create rsa
@@ -1543,6 +1545,7 @@ fi;
 * Tue Sep 03 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.10-2
 - Move some administration utilities back to bind-utils (#1720380)
 - Add GeoIP to bind-chroot (#1497646)
+- Recommend bind-dnssec-utils from bind-pkcs11-utils
 
 * Tue Aug 27 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.10-1
 - Update to 9.11.10
