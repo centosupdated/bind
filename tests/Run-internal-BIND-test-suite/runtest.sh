@@ -33,7 +33,8 @@
 PACKAGE="bind"
 
 # Set those variables to n to skip tests on variants
-DEFAULT_VARIANTS="normal pkcs11 sdb"
+#DEFAULT_VARIANTS="normal pkcs11 sdb"
+DEFAULT_VARIANTS="normal"
 #TEST_VARIANTS="normal"
 
 #
