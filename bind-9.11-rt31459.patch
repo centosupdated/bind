@@ -1,4 +1,4 @@
-From 9f62d68da08d21a8b35e27aeebd00afe6e5fb7be Mon Sep 17 00:00:00 2001
+From 108a0f57f423a27995ac96272832278f4aa3a612 Mon Sep 17 00:00:00 2001
 From: Evan Hunt <each@isc.org>
 Date: Tue, 12 Sep 2017 19:05:46 -0700
 Subject: [PATCH] rebased rt31459c
@@ -24,7 +24,7 @@ Include new unit test
  bin/named/server.c                       |   6 +
  bin/nsupdate/nsupdate.c                  |  14 +-
  bin/tests/makejournal.c                  |   6 +-
- bin/tests/system/pipelined/pipequeries.c |  21 +-
+ bin/tests/system/pipelined/pipequeries.c |  20 +-
  bin/tests/system/pipelined/tests.sh      |   4 +-
  bin/tests/system/rsabigexponent/bigkey.c |   4 +
  bin/tests/system/tkey/keycreate.c        |  26 ++-
@@ -49,7 +49,7 @@ Include new unit test
  lib/isc/pk11.c                           |  12 +-
  lib/isc/win32/include/isc/platform.h.in  |   5 +
  win32utils/Configure                     |  28 ++-
- 36 files changed, 702 insertions(+), 175 deletions(-)
+ 36 files changed, 701 insertions(+), 175 deletions(-)
  create mode 100644 lib/dns/tests/dstrandom_test.c
 
 diff --git a/bin/confgen/keygen.c b/bin/confgen/keygen.c
@@ -386,7 +386,7 @@ index 61a41b0..acc71a1 100644
  	isc_log_registercategories(lctx, categories);
  	isc_log_setcontext(lctx);
 diff --git a/bin/tests/system/pipelined/pipequeries.c b/bin/tests/system/pipelined/pipequeries.c
-index 2fcc064..7b4f617 100644
+index c6ab7f8..f0a6ff2 100644
 --- a/bin/tests/system/pipelined/pipequeries.c
 +++ b/bin/tests/system/pipelined/pipequeries.c
 @@ -204,6 +204,7 @@ sendqueries(isc_task_t *task, isc_event_t *event) {
@@ -397,17 +397,16 @@ index 2fcc064..7b4f617 100644
  	isc_sockaddr_t bind_any;
  	struct in_addr inaddr;
  	isc_result_t result;
-@@ -224,7 +225,8 @@ main(int argc, char *argv[]) {
- 	UNUSED(argv);
+@@ -222,7 +223,7 @@ main(int argc, char *argv[]) {
+ 	int c;
  
  	isc_commandline_errprint = false;
 -	while ((c = isc_commandline_parse(argc, argv, "p:")) != -1) {
-+	while ((c = isc_commandline_parse(argc, argv, "p:r:")) != -1)
-+	{
++	while ((c = isc_commandline_parse(argc, argv, "p:r:")) != -1) {
  		switch (c) {
  		case 'p':
  			result = isc_parse_uint16(&port,
-@@ -235,6 +237,9 @@ main(int argc, char *argv[]) {
+@@ -233,6 +234,9 @@ main(int argc, char *argv[]) {
  				exit(1);
  			}
  			break;
@@ -417,7 +416,7 @@ index 2fcc064..7b4f617 100644
  		case '?':
  			fprintf(stderr, "%s: invalid argument '%c'",
  				argv[0], c);
-@@ -276,10 +281,18 @@ main(int argc, char *argv[]) {
+@@ -275,10 +279,18 @@ main(int argc, char *argv[]) {
  
  	ectx = NULL;
  	RUNCHECK(isc_entropy_create(mctx, &ectx));
@@ -438,7 +437,7 @@ index 2fcc064..7b4f617 100644
  
  	taskmgr = NULL;
  	RUNCHECK(isc_taskmgr_create(mctx, 1, 0, &taskmgr));
-@@ -332,8 +345,8 @@ main(int argc, char *argv[]) {
+@@ -331,8 +343,8 @@ main(int argc, char *argv[]) {
  	isc_task_detach(&task);
  	isc_taskmgr_destroy(&taskmgr);
  
@@ -1974,7 +1973,7 @@ index 42ff7e0..8d87c44 100644
  typedef int (*isc_sockfdwatch_t)(isc_task_t *, isc_socket_t *, void *, int);
  
 diff --git a/lib/isc/pk11.c b/lib/isc/pk11.c
-index bb9912b..1f583a3 100644
+index 7809e7b..c43357a 100644
 --- a/lib/isc/pk11.c
 +++ b/lib/isc/pk11.c
 @@ -321,14 +321,16 @@ pk11_rand_seed_fromfile(const char *randomfile) {
