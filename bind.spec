@@ -131,8 +131,6 @@ Patch135:bind-9.14-config-pkcs11.patch
 # Fedora specific patch to distribute native-pkcs#11 functionality
 Patch136:bind-9.10-dist-native-pkcs11.patch
 # Do not use isc-pkcs11.
-# FIXME: should be part of Patch136
-Patch138:bind-9.14-disable-isc-pkcs11.patch
 Patch149:bind-9.11-kyua-pkcs11.patch
 
 # [ISC-Bugs #42525] non-portable use of strlcat in contrib/sdb/ldap/zone2ldap.c
@@ -588,10 +586,9 @@ are used for building ISC DHCP.
 %patch135 -p1 -b .config-pkcs11
 cp -r bin/named{,-pkcs11}
 cp -r bin/dnssec{,-pkcs11}
-cp -r lib/isc{,-pkcs11}
 cp -r lib/dns{,-pkcs11}
+cp -r lib/ns{,-pkcs11}
 %patch136 -p1 -b .dist_pkcs11
-%patch138 -p1 -b .no-isc-pkcs11
 %patch149 -p1 -b .kyua-pkcs11
 %patch150 -p1 -b .engine-pkcs11
 %endif

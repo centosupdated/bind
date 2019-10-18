@@ -1,4 +1,4 @@
-From 0427e970f0294cadf4dff04021f41e751c713e3c Mon Sep 17 00:00:00 2001
+From 233d3784d04bee37b772f391da8726f0cd7b223e Mon Sep 17 00:00:00 2001
 From: Petr Mensik <pemensik@redhat.com>
 Date: Fri, 18 Oct 2019 21:30:52 +0200
 Subject: [PATCH] Move USE_PKCS11 and USE_OPENSSL out of config.h
@@ -7,14 +7,15 @@ Building two variants with the same common code requires to unset
 USE_PKCS11 on part of build. That is not possible with config.h value.
 Move it as normal define to CDEFINES.
 ---
- bin/confgen/Makefile.in | 2 +-
- bin/dig/Makefile.in     | 2 +-
- bin/dnssec/Makefile.in  | 2 +-
- bin/named/Makefile.in   | 2 +-
- configure.ac            | 8 ++++++--
- lib/dns/Makefile.in     | 2 +-
- lib/ns/Makefile.in      | 2 +-
- 7 files changed, 12 insertions(+), 8 deletions(-)
+ bin/confgen/Makefile.in |  2 +-
+ bin/dig/Makefile.in     |  2 +-
+ bin/dnssec/Makefile.in  |  2 +-
+ bin/named/Makefile.in   |  2 +-
+ configure.ac            |  8 ++++++--
+ lib/dns/Makefile.in     |  2 +-
+ lib/dns/dst_internal.h  | 12 +++++++++---
+ lib/ns/Makefile.in      |  2 +-
+ 8 files changed, 21 insertions(+), 11 deletions(-)
 
 diff --git a/bin/confgen/Makefile.in b/bin/confgen/Makefile.in
 index dc3a7f6..1e0fe0e 100644
@@ -69,20 +70,20 @@ index eecfa76..e5b0d4b 100644
  CWARNINGS =
  
 diff --git a/configure.ac b/configure.ac
-index da6de97..6d4cdcc 100644
+index 80039b7..6cce3bb 100644
 --- a/configure.ac
 +++ b/configure.ac
 @@ -963,9 +963,13 @@ AS_CASE([$enable_native_pkcs11],
  AC_SUBST([PKCS11_TEST])
  AC_SUBST([PKCS11_TOOLS])
  
-+USE_PKCS11=
-+USE_OPENSSL=
++USE_PKCS11='-DUSE_PKCS11=0'
++USE_OPENSSL='-DUSE_OPENSSL=0'
  AS_CASE([$CRYPTO],
 -	[pkcs11],[AC_DEFINE([USE_PKCS11], [1], [define if PKCS11 is used for Public-Key Cryptography])],
 -	[AC_DEFINE([USE_OPENSSL], [1], [define if OpenSSL is used for Public-Key Cryptography])])
-+	[pkcs11],[USE_PKCS11='-DUSE_PKCS11'],
-+	[USE_OPENSSL='-DUSE_OPENSSL'])
++	[pkcs11],[USE_PKCS11='-DUSE_PKCS11=1'],
++	[USE_OPENSSL='-DUSE_OPENSSL=1'])
 +AC_SUBST(USE_PKCS11)
 +AC_SUBST(USE_OPENSSL)
  
@@ -101,6 +102,38 @@ index 60c87a8..9125b10 100644
  
  CWARNINGS =
  
+diff --git a/lib/dns/dst_internal.h b/lib/dns/dst_internal.h
+index bfa28f0..d3ff613 100644
+--- a/lib/dns/dst_internal.h
++++ b/lib/dns/dst_internal.h
+@@ -40,6 +40,13 @@
+ #include <isc/stdtime.h>
+ #include <isc/hmac.h>
+ 
++#ifndef USE_OPENSSL
++#define USE_OPENSSL 1
++#endif
++#ifndef USE_PKCS11
++#define USE_PKCS11 0
++#endif
++
+ #if USE_PKCS11
+ #include <pk11/pk11.h>
+ #include <pk11/site.h>
+@@ -99,11 +106,10 @@ struct dst_key {
+ 		void *generic;
+ 		gss_ctx_id_t gssctx;
+ 		DH *dh;
+-#if USE_OPENSSL
+-		EVP_PKEY *pkey;
+-#endif
+ #if USE_PKCS11
+ 		pk11_object_t *pkey;
++#else
++		EVP_PKEY *pkey;
+ #endif
+ 		dst_hmac_key_t *hmac_key;
+ 	} keydata;			/*%< pointer to key in crypto pkg fmt */
 diff --git a/lib/ns/Makefile.in b/lib/ns/Makefile.in
 index a14728d..58d731a 100644
 --- a/lib/ns/Makefile.in
