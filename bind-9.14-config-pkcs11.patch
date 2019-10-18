@@ -1,0 +1,119 @@
+From 0427e970f0294cadf4dff04021f41e751c713e3c Mon Sep 17 00:00:00 2001
+From: Petr Mensik <pemensik@redhat.com>
+Date: Fri, 18 Oct 2019 21:30:52 +0200
+Subject: [PATCH] Move USE_PKCS11 and USE_OPENSSL out of config.h
+
+Building two variants with the same common code requires to unset
+USE_PKCS11 on part of build. That is not possible with config.h value.
+Move it as normal define to CDEFINES.
+---
+ bin/confgen/Makefile.in | 2 +-
+ bin/dig/Makefile.in     | 2 +-
+ bin/dnssec/Makefile.in  | 2 +-
+ bin/named/Makefile.in   | 2 +-
+ configure.ac            | 8 ++++++--
+ lib/dns/Makefile.in     | 2 +-
+ lib/ns/Makefile.in      | 2 +-
+ 7 files changed, 12 insertions(+), 8 deletions(-)
+
+diff --git a/bin/confgen/Makefile.in b/bin/confgen/Makefile.in
+index dc3a7f6..1e0fe0e 100644
+--- a/bin/confgen/Makefile.in
++++ b/bin/confgen/Makefile.in
+@@ -22,7 +22,7 @@ VERSION=@BIND9_VERSION@
+ CINCLUDES = -I${srcdir}/include ${ISC_INCLUDES} ${ISCCC_INCLUDES} \
+ 	${ISCCFG_INCLUDES} ${DNS_INCLUDES} ${BIND9_INCLUDES}
+ 
+-CDEFINES =
++CDEFINES = @USE_PKCS11@
+ CWARNINGS =
+ 
+ ISCCFGLIBS =	../../lib/isccfg/libisccfg.@A@
+diff --git a/bin/dig/Makefile.in b/bin/dig/Makefile.in
+index 0601939..2317ec0 100644
+--- a/bin/dig/Makefile.in
++++ b/bin/dig/Makefile.in
+@@ -21,7 +21,7 @@ CINCLUDES =	-I${srcdir}/include ${DNS_INCLUDES} \
+ 		${BIND9_INCLUDES} ${ISC_INCLUDES} \
+ 		${IRS_INCLUDES} ${ISCCFG_INCLUDES} @LIBIDN2_CFLAGS@ @OPENSSL_INCLUDES@
+ 
+-CDEFINES =	-DVERSION=\"${VERSION}\"
++CDEFINES =	-DVERSION=\"${VERSION}\" @USE_PKCS11@
+ CWARNINGS =
+ 
+ ISCCFGLIBS =	../../lib/isccfg/libisccfg.@A@
+diff --git a/bin/dnssec/Makefile.in b/bin/dnssec/Makefile.in
+index 321058b..1dad340 100644
+--- a/bin/dnssec/Makefile.in
++++ b/bin/dnssec/Makefile.in
+@@ -17,7 +17,7 @@ VERSION=@BIND9_VERSION@
+ 
+ CINCLUDES =	${DNS_INCLUDES} ${ISC_INCLUDES} @OPENSSL_INCLUDES@
+ 
+-CDEFINES =	-DVERSION=\"${VERSION}\"
++CDEFINES =	-DVERSION=\"${VERSION}\" @USE_PKCS11@
+ CWARNINGS =
+ 
+ DNSLIBS =	../../lib/dns/libdns.@A@ ${MAXMINDDB_LIBS} @DNS_CRYPTO_LIBS@
+diff --git a/bin/named/Makefile.in b/bin/named/Makefile.in
+index eecfa76..e5b0d4b 100644
+--- a/bin/named/Makefile.in
++++ b/bin/named/Makefile.in
+@@ -49,7 +49,7 @@ CINCLUDES =	-I${srcdir}/include -I${srcdir}/unix/include -I. \
+ 		${DBDRIVER_INCLUDES} ${MAXMINDDB_CFLAGS} \
+ 		@OPENSSL_INCLUDES@
+ 
+-CDEFINES =      @CONTRIB_DLZ@
++CDEFINES =      @CONTRIB_DLZ@ @USE_PKCS11@
+ 
+ CWARNINGS =
+ 
+diff --git a/configure.ac b/configure.ac
+index da6de97..6d4cdcc 100644
+--- a/configure.ac
++++ b/configure.ac
+@@ -963,9 +963,13 @@ AS_CASE([$enable_native_pkcs11],
+ AC_SUBST([PKCS11_TEST])
+ AC_SUBST([PKCS11_TOOLS])
+ 
++USE_PKCS11=
++USE_OPENSSL=
+ AS_CASE([$CRYPTO],
+-	[pkcs11],[AC_DEFINE([USE_PKCS11], [1], [define if PKCS11 is used for Public-Key Cryptography])],
+-	[AC_DEFINE([USE_OPENSSL], [1], [define if OpenSSL is used for Public-Key Cryptography])])
++	[pkcs11],[USE_PKCS11='-DUSE_PKCS11'],
++	[USE_OPENSSL='-DUSE_OPENSSL'])
++AC_SUBST(USE_PKCS11)
++AC_SUBST(USE_OPENSSL)
+ 
+ # preparation for automake
+ # AM_CONDITIONAL([PKCS11_TOOLS], [test "$with_native_pkcs11" = "yes"])
+diff --git a/lib/dns/Makefile.in b/lib/dns/Makefile.in
+index 60c87a8..9125b10 100644
+--- a/lib/dns/Makefile.in
++++ b/lib/dns/Makefile.in
+@@ -30,7 +30,7 @@ CINCLUDES =	-I. -I${top_srcdir}/lib/dns -Iinclude ${DNS_INCLUDES} \
+ 		${ISC_INCLUDES} ${MAXMINDDB_CFLAGS} \
+ 		@OPENSSL_INCLUDES@ @DST_GSSAPI_INC@
+ 
+-CDEFINES =	@USE_GSSAPI@ ${USE_ISC_SPNEGO}
++CDEFINES =	@USE_GSSAPI@ ${USE_ISC_SPNEGO} @USE_OPENSSL@ @USE_PKCS11@
+ 
+ CWARNINGS =
+ 
+diff --git a/lib/ns/Makefile.in b/lib/ns/Makefile.in
+index a14728d..58d731a 100644
+--- a/lib/ns/Makefile.in
++++ b/lib/ns/Makefile.in
+@@ -24,7 +24,7 @@ CINCLUDES =	-I. -I${top_srcdir}/lib/ns -Iinclude \
+ 		${NS_INCLUDES} ${DNS_INCLUDES} ${ISC_INCLUDES} \
+ 		@OPENSSL_INCLUDES@ @DST_GSSAPI_INC@
+ 
+-CDEFINES =	-DNAMED_PLUGINDIR=\"${plugindir}\"
++CDEFINES =	@USE_PKCS11@ -DNAMED_PLUGINDIR=\"${plugindir}\"
+ 
+ CWARNINGS =
+ 
+-- 
+2.20.1
+
