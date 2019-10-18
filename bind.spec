@@ -64,15 +64,15 @@
 #
 
 # lib*.so.X versions of selected libraries
-%global sover_dns 1309
-%global sover_isc 1308
+%global sover_dns 1310
+%global sover_isc 1309
 %global sover_irs 1301
 %global sover_isccfg 1302
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.14.4
+Version:  9.14.7
 Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
@@ -1269,6 +1269,7 @@ fi;
 %endif
 
 %files
+# TODO: Move from lib/bind to lib/named, as used by upstream
 %{_libdir}/bind
 %{_libdir}/named
 %config(noreplace) %verify(not md5 size mtime) %{_sysconfdir}/sysconfig/named
@@ -1284,7 +1285,6 @@ fi;
 %{_sbindir}/named
 %{_sbindir}/rndc*
 %{_libexecdir}/generate-rndc-key.sh
-%{_libdir}/named/filter-aaaa.so
 %{_mandir}/man1/mdig.1*
 %{_mandir}/man1/named-rrchecker.1*
 %{_mandir}/man5/named.conf.5*
@@ -1346,7 +1346,7 @@ fi;
 %files libs
 %{_libdir}/libbind9.so.1302*
 %{_libdir}/libisccc.so.1302*
-%{_libdir}/libns.so.1306*
+%{_libdir}/libns.so.1307*
 
 %files libs-lite
 %{_libdir}/libdns.so.%{sover_dns}*
@@ -1605,6 +1605,9 @@ fi;
 
 
 %changelog
+* Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.14.7-1
+- Update to 9.14.7
+
 * Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.14.4-1
 - Update to 9.14.4
 - Add GeoLite2 support
