@@ -1556,6 +1556,7 @@ fi;
 %changelog
 * Mon Nov 04 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.12-2
 - Move data files outside config archive
+- Specify geoip data directory in config file (#1768258)
 
 * Mon Oct 21 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.12-1
 - Update to 9.11.12 (#1557762)
