@@ -53,7 +53,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  17%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.1
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -86,6 +86,7 @@ Source46: named-setup-rndc.service
 Source47: named-pkcs11.service
 Source48: setup-named-softhsm.sh
 Source49: named-chroot.files
+Source50: random.data
 
 # Common patches
 Patch10: bind-9.5-PIE.patch
@@ -124,7 +125,20 @@ Patch160:bind-9.11-CVE-2018-5744.patch
 Patch161:bind-9.11-CVE-2018-5744-test.patch
 Patch162:bind-9.11-CVE-2018-5743.patch
 Patch163:bind-9.11-CVE-2018-5743-atomic.patch
-Patch164:bind-9.11-CVE-2019-6471.patch
+Patch164:bind-9.11-fips-code-includes.patch
+# [RT #31459] commit 06a8051d2476fb526fe6960832209392c763a9af
+Patch165:bind-9.11-rt31459.patch
+# [RT #46047] commit 24172bd2eeba91441ab1c65d2717b0692309244a ISC 4724
+Patch166:bind-9.11-rt46047.patch
+Patch167:bind-9.11-rh1668682.patch
+# random_test fails too often by random, disable it
+Patch168:bind-9.11-unit-disable-random.patch
+Patch169:bind-9.11-rt46047-2.patch
+Patch170:bind-9.11-CVE-2019-6471.patch
+Patch171:bind-9.11-rh1679307.patch
+Patch172:bind-9.11-CVE-2018-5745.patch
+Patch173:bind-9.11-CVE-2019-6465.patch
+Patch174:bind-9.11-fips-disable.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -135,6 +149,7 @@ Patch135:bind-9.11-export-isc-config.patch
 
 # needs inpection
 Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
+Patch18: bind-9.11-zone2ldap.patch
 
 Requires(post):   systemd
 Requires(preun):  systemd
@@ -462,7 +477,20 @@ are used for building ISC DHCP.
 %patch161 -p1 -b .CVE-2018-5744-test
 %patch162 -p1 -b .CVE-2018-5743
 %patch163 -p1 -b .CVE-2018-5743-atomic
-%patch164 -p1 -b .CVE-2019-6471
+%patch164 -p1 -b .fips-includes
+%patch165 -p1 -b .rt31459
+%patch166 -p1 -b .rt46047
+%patch167 -p1 -b .rh1668682
+%patch168 -p1 -b .random_test-disable
+%patch169 -p1 -b .rt46047-2
+%patch170 -p1 -b .CVE-2019-6471
+%patch171 -p1 -b .rh1679307
+%patch172 -p1 -b .CVE-2018-5745
+%patch173 -p1 -b .CVE-2019-6465
+%patch174 -p1 -b .rh1737407
+
+mkdir lib/dns/tests/testdata/dstrandom
+cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
 
 %if %{with PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -498,6 +526,7 @@ cp -fp contrib/sdb/pgsql/zonetodb.c bin/sdb_tools
 cp -fp contrib/sdb/sqlite/zone2sqlite.c bin/sdb_tools
 %patch12 -p1 -b .sdb
 %patch17 -p1 -b .fix_sdb_ldap
+%patch18 -p1 -b .fix_zone2ldap
 %patch137 -p1 -b .strlcat_fix
 %endif
 
@@ -1276,6 +1305,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %defattr(0664,root,named,-)
 %ghost %dev(c,1,3) %verify(not mtime) %{chroot_prefix}/dev/null
 %ghost %dev(c,1,8) %verify(not mtime) %{chroot_prefix}/dev/random
+%ghost %dev(c,1,9) %verify(not mtime) %{chroot_prefix}/dev/urandom
 %ghost %dev(c,1,5) %verify(not mtime) %{chroot_prefix}/dev/zero
 %defattr(0640,root,named,0750)
 %dir %{chroot_prefix}
@@ -1311,6 +1341,7 @@ rm -rf ${RPM_BUILD_ROOT}
 %defattr(0664,root,named,-)
 %ghost %dev(c,1,3) %verify(not mtime) %{chroot_sdb_prefix}/dev/null
 %ghost %dev(c,1,8) %verify(not mtime) %{chroot_sdb_prefix}/dev/random
+%ghost %dev(c,1,9) %verify(not mtime) %{chroot_sdb_prefix}/dev/urandom
 %ghost %dev(c,1,5) %verify(not mtime) %{chroot_sdb_prefix}/dev/zero
 %defattr(0640,root,named,0750)
 %dir %{chroot_sdb_prefix}
@@ -1432,8 +1463,36 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
-* Wed Jun 19 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-17.P2.1
+* Thu Aug 08 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2
+- Permit explicit disabling of RSAMD5 in FIPS mode (#1737407)
+
+* Wed Jul 17 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-25.P2
+- Fix CVE-2018-5745
+- Fix CVE-2019-6465
+
+* Wed Jul 17 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-24.P2
+- Do not override random numbers provider in DHCP (#1668682)
+
+* Wed Jul 17 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-23.P2
+- Report errors on invalid IDN 2008 names (#1679307)
+
+* Wed Jun 19 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-22.P2
 - Fix CVE-2019-6471
+
+* Thu Jun 13 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-21.P2
+- Fix random generator initialization
+
+* Wed Apr 24 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-20.P2
+- Fix multilib conflict of devel packages (#1666785)
+
+* Wed Apr 24 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-19.P2
+- Add support for OpenSSL provided random data
+- Disable often failing unit test random_test
+- Add /dev/urandom to chroot
+
+* Wed Apr 24 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-18.P2
+- Fix zone2ldap tool memory management (#1602451)
+- Add support for OpenSSL provided random data
 
 * Wed Apr 24 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-17.P2
 - Fix inefective limit of TCP clients (CVE-2018-5743)

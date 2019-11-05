@@ -44,9 +44,10 @@ dev_create()
 
 dev_chroot_prep()
 {
-  dev_create random c 1 8
-  dev_create zero   c 1 5
-  dev_create null   c 1 3
+  dev_create random  c 1 8
+  dev_create urandom c 1 9
+  dev_create zero    c 1 5
+  dev_create null    c 1 3
 }
 
 files_comment_filter()
