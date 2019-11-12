@@ -61,7 +61,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.12
-Release:  4%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  5%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -159,6 +159,7 @@ Patch174:bind-9.11-json-c.patch
 Patch175:bind-9.11-fips-disable.patch
 Patch176: bind-9.11-rh1768258.patch
 Patch177: bind-9.11-serve-stale.patch
+Patch178: bind-9.11-serve-stale-dbfix.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -552,6 +553,7 @@ are used for building ISC DHCP.
 %patch175 -p1 -b .rh1709553
 %patch176 -p1 -b .rh1768258
 %patch177 -p1 -b .serve-stale
+%patch178 -p1 -b .rh1770492
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
@@ -1567,6 +1569,9 @@ fi;
 
 
 %changelog
+* Tue Nov 12 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.12-5
+- Fix binary compatibility after serve-stale patch (#1770492)
+
 * Wed Nov 06 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.12-4
 - Backported serve-stale feature
 
