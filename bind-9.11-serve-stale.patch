@@ -1,4 +1,4 @@
-From 1196b07e79e1d8d23afd1003a7a242ac06a2f2a2 Mon Sep 17 00:00:00 2001
+From 2bdcb7159b1ac097355e95864e979b4f68bc1a4e Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Petr=20Men=C5=A1=C3=ADk?= <pemensik@redhat.com>
 Date: Thu, 7 Nov 2019 14:31:03 +0100
 Subject: [PATCH] Implement serve-stale in 9.11
@@ -276,7 +276,7 @@ Signed-off-by: Petr Menšík <pemensik@redhat.com>
  create mode 100755 bin/tests/system/serve-stale/tests.sh
 
 diff --git a/bin/named/config.c b/bin/named/config.c
-index 63da4b03f6..b598f9bfe3 100644
+index 63da4b0..b598f9b 100644
 --- a/bin/named/config.c
 +++ b/bin/named/config.c
 @@ -182,13 +182,14 @@ options {\n\
@@ -312,7 +312,7 @@ index 63da4b03f6..b598f9bfe3 100644
  	transfer-format many-answers;\n\
  	v6-bias 50;\n\
 diff --git a/bin/named/control.c b/bin/named/control.c
-index df23c26507..8b79850b3d 100644
+index df23c26..8b79850 100644
 --- a/bin/named/control.c
 +++ b/bin/named/control.c
 @@ -282,6 +282,8 @@ ns_control_docommand(isccc_sexpr_t *message, bool readonly,
@@ -325,7 +325,7 @@ index df23c26507..8b79850b3d 100644
  		isc_log_write(ns_g_lctx, NS_LOGCATEGORY_GENERAL,
  			      NS_LOGMODULE_CONTROL, ISC_LOG_WARNING,
 diff --git a/bin/named/include/named/control.h b/bin/named/include/named/control.h
-index 8705fdd68a..1634154c1c 100644
+index 8705fdd..1634154 100644
 --- a/bin/named/include/named/control.h
 +++ b/bin/named/include/named/control.h
 @@ -69,6 +69,7 @@
@@ -337,7 +337,7 @@ index 8705fdd68a..1634154c1c 100644
  isc_result_t
  ns_controls_create(ns_server_t *server, ns_controls_t **ctrlsp);
 diff --git a/bin/named/include/named/log.h b/bin/named/include/named/log.h
-index 56bfcd4668..cd8db60ed4 100644
+index 56bfcd4..cd8db60 100644
 --- a/bin/named/include/named/log.h
 +++ b/bin/named/include/named/log.h
 @@ -32,6 +32,7 @@
@@ -349,7 +349,7 @@ index 56bfcd4668..cd8db60ed4 100644
  /*
   * Backwards compatibility.
 diff --git a/bin/named/include/named/query.h b/bin/named/include/named/query.h
-index 9661f56b72..445b578c08 100644
+index 9661f56..445b578 100644
 --- a/bin/named/include/named/query.h
 +++ b/bin/named/include/named/query.h
 @@ -35,6 +35,18 @@ typedef struct ns_dbversion {
@@ -389,22 +389,22 @@ index 9661f56b72..445b578c08 100644
  	bool root_key_sentinel_is_ta;
  	bool root_key_sentinel_not_ta;
 diff --git a/bin/named/include/named/server.h b/bin/named/include/named/server.h
-index b2c1d05497..86f0b2bfb7 100644
+index 8982d26..919ac28 100644
 --- a/bin/named/include/named/server.h
 +++ b/bin/named/include/named/server.h
-@@ -222,7 +222,10 @@ enum {
+@@ -224,7 +224,10 @@ enum {
  
- 	dns_nsstatscounter_keytagopt = 56,
+ 	dns_nsstatscounter_tcphighwater = 57,
  
--	dns_nsstatscounter_max = 57
-+	dns_nsstatscounter_trystale = 57,
-+	dns_nsstatscounter_usedstale = 58,
+-	dns_nsstatscounter_max = 58
++	dns_nsstatscounter_trystale = 58,
++	dns_nsstatscounter_usedstale = 59,
 +
-+	dns_nsstatscounter_max = 59
++	dns_nsstatscounter_max = 60
  };
  
  /*%
-@@ -761,4 +764,12 @@ ns_server_mkeys(ns_server_t *server, isc_lex_t *lex, isc_buffer_t **text);
+@@ -763,4 +766,12 @@ ns_server_mkeys(ns_server_t *server, isc_lex_t *lex, isc_buffer_t **text);
  isc_result_t
  ns_server_dnstap(ns_server_t *server, isc_lex_t *lex, isc_buffer_t **text);
  
@@ -418,7 +418,7 @@ index b2c1d05497..86f0b2bfb7 100644
 +		     isc_buffer_t **text);
  #endif /* NAMED_SERVER_H */
 diff --git a/bin/named/log.c b/bin/named/log.c
-index 3aa25e9a95..12f178b342 100644
+index 3aa25e9..12f178b 100644
 --- a/bin/named/log.c
 +++ b/bin/named/log.c
 @@ -38,6 +38,7 @@ static isc_logcategory_t categories[] = {
@@ -430,7 +430,7 @@ index 3aa25e9a95..12f178b342 100644
  };
  
 diff --git a/bin/named/query.c b/bin/named/query.c
-index 55b7b7cbde..f872dfc842 100644
+index 0940714..882d69c 100644
 --- a/bin/named/query.c
 +++ b/bin/named/query.c
 @@ -125,10 +125,14 @@
@@ -733,7 +733,7 @@ index 55b7b7cbde..f872dfc842 100644
  	    (!PARTIALANSWER(client) || WANTRECURSION(client)
  	     || eresult == DNS_R_DROP)) {
 diff --git a/bin/named/server.c b/bin/named/server.c
-index 109f0dd09f..9580d9e095 100644
+index 0c1f08b..d195bca 100644
 --- a/bin/named/server.c
 +++ b/bin/named/server.c
 @@ -1722,7 +1722,8 @@ static bool
@@ -754,7 +754,7 @@ index 109f0dd09f..9580d9e095 100644
  	    dns_cache_getcachesize(originview->cache) != new_max_cache_size) {
  		return (false);
  	}
-@@ -3289,6 +3291,7 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
+@@ -3292,6 +3294,7 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
  	size_t max_acache_size;
  	size_t max_adb_size;
  	uint32_t lame_ttl, fail_ttl;
@@ -762,7 +762,7 @@ index 109f0dd09f..9580d9e095 100644
  	dns_tsig_keyring_t *ring = NULL;
  	dns_view_t *pview = NULL;	/* Production view */
  	isc_mem_t *cmctx = NULL, *hmctx = NULL;
-@@ -3317,6 +3320,7 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
+@@ -3320,6 +3323,7 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
  	bool old_rpz_ok = false;
  	isc_dscp_t dscp4 = -1, dscp6 = -1;
  	dns_dyndbctx_t *dctx = NULL;
@@ -770,7 +770,7 @@ index 109f0dd09f..9580d9e095 100644
  
  	REQUIRE(DNS_VIEW_VALID(view));
  
-@@ -3731,6 +3735,24 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
+@@ -3734,6 +3738,24 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
  	if (view->maxncachettl > 7 * 24 * 3600)
  		view->maxncachettl = 7 * 24 * 3600;
  
@@ -795,7 +795,7 @@ index 109f0dd09f..9580d9e095 100644
  	/*
  	 * Configure the view's cache.
  	 *
-@@ -3764,7 +3786,8 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
+@@ -3767,7 +3789,8 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
  	nsc = cachelist_find(cachelist, cachename, view->rdclass);
  	if (nsc != NULL) {
  		if (!cache_sharable(nsc->primaryview, view, zero_no_soattl,
@@ -805,7 +805,7 @@ index 109f0dd09f..9580d9e095 100644
  			isc_log_write(ns_g_lctx, NS_LOGCATEGORY_GENERAL,
  				      NS_LOGMODULE_SERVER, ISC_LOG_ERROR,
  				      "views %s and %s can't share the cache "
-@@ -3863,9 +3886,15 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
+@@ -3866,9 +3889,15 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
  
  	dns_cache_setcleaninginterval(cache, cleaning_interval);
  	dns_cache_setcachesize(cache, max_cache_size);
@@ -821,7 +821,7 @@ index 109f0dd09f..9580d9e095 100644
  	/*
  	 * Resolver.
  	 *
-@@ -4054,6 +4083,21 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
+@@ -4057,6 +4086,21 @@ configure_view(dns_view_t *view, dns_viewlist_t *viewlist,
  		maxbits = 4096;
  	view->maxbits = maxbits;
  
@@ -843,7 +843,7 @@ index 109f0dd09f..9580d9e095 100644
  	/*
  	 * Set supported DNSSEC algorithms.
  	 */
-@@ -14414,3 +14458,132 @@ ns_server_dnstap(ns_server_t *server, isc_lex_t *lex, isc_buffer_t **text) {
+@@ -14423,3 +14467,132 @@ ns_server_dnstap(ns_server_t *server, isc_lex_t *lex, isc_buffer_t **text) {
  	return (ISC_R_NOTIMPLEMENTED);
  #endif
  }
@@ -977,10 +977,10 @@ index 109f0dd09f..9580d9e095 100644
 +	return (result);
 +}
 diff --git a/bin/named/statschannel.c b/bin/named/statschannel.c
-index 7e9ba43a73..92cfcc5e07 100644
+index 4cdf7d6..5b413e7 100644
 --- a/bin/named/statschannel.c
 +++ b/bin/named/statschannel.c
-@@ -295,6 +295,12 @@ init_desc(void) {
+@@ -297,6 +297,12 @@ init_desc(void) {
  		"QryNXRedirRLookup");
  	SET_NSSTATDESC(badcookie, "sent badcookie response", "QryBADCOOKIE");
  	SET_NSSTATDESC(keytagopt, "Keytag option received", "KeyTagOpt");
@@ -994,7 +994,7 @@ index 7e9ba43a73..92cfcc5e07 100644
  
  	/* Initialize resolver statistics */
 diff --git a/bin/rndc/rndc.c b/bin/rndc/rndc.c
-index 8083654ac7..d519983b88 100644
+index 8083654..d519983 100644
 --- a/bin/rndc/rndc.c
 +++ b/bin/rndc/rndc.c
 @@ -160,6 +160,8 @@ command is one of the following:\n\
@@ -1007,7 +1007,7 @@ index 8083654ac7..d519983b88 100644
  		Print a zone's configuration.\n\
    sign zone [class [view]]\n\
 diff --git a/bin/rndc/rndc.docbook b/bin/rndc/rndc.docbook
-index 06b073aaea..6ae8e5da6b 100644
+index 06b073a..6ae8e5d 100644
 --- a/bin/rndc/rndc.docbook
 +++ b/bin/rndc/rndc.docbook
 @@ -688,6 +688,25 @@
@@ -1037,7 +1037,7 @@ index 06b073aaea..6ae8e5da6b 100644
  	<term><userinput>secroots <optional>-</optional> <optional><replaceable>view ...</replaceable></optional></userinput></term>
  	<listitem>
 diff --git a/bin/tests/system/chain/prereq.sh b/bin/tests/system/chain/prereq.sh
-index f3f1939b2a..9ff3f07941 100644
+index f3f1939..9ff3f07 100644
 --- a/bin/tests/system/chain/prereq.sh
 +++ b/bin/tests/system/chain/prereq.sh
 @@ -48,3 +48,10 @@ else
@@ -1052,7 +1052,7 @@ index f3f1939b2a..9ff3f07941 100644
 +    exit 1
 +fi
 diff --git a/bin/tests/system/conf.sh.in b/bin/tests/system/conf.sh.in
-index 81b8e30236..166f0e77f0 100644
+index f781966..d20a830 100644
 --- a/bin/tests/system/conf.sh.in
 +++ b/bin/tests/system/conf.sh.in
 @@ -125,7 +125,7 @@ PARALLELDIRS="dnssec rpzrecurse \
@@ -1065,7 +1065,7 @@ index 81b8e30236..166f0e77f0 100644
  	unknown upforwd verify views wildcard \
  	xfer xferquota zero zonechecks"
 diff --git a/bin/tests/system/dyndb/driver/db.c b/bin/tests/system/dyndb/driver/db.c
-index 02aa6ab2ef..a77c7de98f 100644
+index 02aa6ab..a77c7de 100644
 --- a/bin/tests/system/dyndb/driver/db.c
 +++ b/bin/tests/system/dyndb/driver/db.c
 @@ -629,6 +629,8 @@ static dns_dbmethods_t sampledb_methods = {
@@ -1079,7 +1079,7 @@ index 02aa6ab2ef..a77c7de98f 100644
  /* Auxiliary driver functions. */
 diff --git a/bin/tests/system/serve-stale/.gitignore b/bin/tests/system/serve-stale/.gitignore
 new file mode 100644
-index 0000000000..2272eef9ec
+index 0000000..2272eef
 --- /dev/null
 +++ b/bin/tests/system/serve-stale/.gitignore
 @@ -0,0 +1,11 @@
@@ -1096,7 +1096,7 @@ index 0000000000..2272eef9ec
 +named.run
 diff --git a/bin/tests/system/serve-stale/ans2/ans.pl.in b/bin/tests/system/serve-stale/ans2/ans.pl.in
 new file mode 100644
-index 0000000000..2b39eca916
+index 0000000..2b39eca
 --- /dev/null
 +++ b/bin/tests/system/serve-stale/ans2/ans.pl.in
 @@ -0,0 +1,178 @@
@@ -1280,7 +1280,7 @@ index 0000000000..2b39eca916
 +}
 diff --git a/bin/tests/system/serve-stale/clean.sh b/bin/tests/system/serve-stale/clean.sh
 new file mode 100644
-index 0000000000..2397326374
+index 0000000..2397326
 --- /dev/null
 +++ b/bin/tests/system/serve-stale/clean.sh
 @@ -0,0 +1,15 @@
@@ -1301,7 +1301,7 @@ index 0000000000..2397326374
 +rm -f ns*/named.run
 diff --git a/bin/tests/system/serve-stale/ns1/named1.conf.in b/bin/tests/system/serve-stale/ns1/named1.conf.in
 new file mode 100644
-index 0000000000..8a75a10753
+index 0000000..8a75a10
 --- /dev/null
 +++ b/bin/tests/system/serve-stale/ns1/named1.conf.in
 @@ -0,0 +1,35 @@
@@ -1342,7 +1342,7 @@ index 0000000000..8a75a10753
 +};
 diff --git a/bin/tests/system/serve-stale/ns1/named2.conf.in b/bin/tests/system/serve-stale/ns1/named2.conf.in
 new file mode 100644
-index 0000000000..072e6ec40d
+index 0000000..072e6ec
 --- /dev/null
 +++ b/bin/tests/system/serve-stale/ns1/named2.conf.in
 @@ -0,0 +1,35 @@
@@ -1383,7 +1383,7 @@ index 0000000000..072e6ec40d
 +};
 diff --git a/bin/tests/system/serve-stale/ns1/root.db b/bin/tests/system/serve-stale/ns1/root.db
 new file mode 100644
-index 0000000000..eb9ad3ecf1
+index 0000000..eb9ad3e
 --- /dev/null
 +++ b/bin/tests/system/serve-stale/ns1/root.db
 @@ -0,0 +1,5 @@
@@ -1394,7 +1394,7 @@ index 0000000000..eb9ad3ecf1
 +ns.example.	300	A	10.53.0.2
 diff --git a/bin/tests/system/serve-stale/ns3/named.conf.in b/bin/tests/system/serve-stale/ns3/named.conf.in
 new file mode 100644
-index 0000000000..24a3293fb9
+index 0000000..24a3293
 --- /dev/null
 +++ b/bin/tests/system/serve-stale/ns3/named.conf.in
 @@ -0,0 +1,35 @@
@@ -1435,7 +1435,7 @@ index 0000000000..24a3293fb9
 +};
 diff --git a/bin/tests/system/serve-stale/prereq.sh b/bin/tests/system/serve-stale/prereq.sh
 new file mode 100644
-index 0000000000..a3bbef8f03
+index 0000000..a3bbef8
 --- /dev/null
 +++ b/bin/tests/system/serve-stale/prereq.sh
 @@ -0,0 +1,38 @@
@@ -1479,7 +1479,7 @@ index 0000000000..a3bbef8f03
 +fi
 diff --git a/bin/tests/system/serve-stale/setup.sh b/bin/tests/system/serve-stale/setup.sh
 new file mode 100644
-index 0000000000..690f43c813
+index 0000000..690f43c
 --- /dev/null
 +++ b/bin/tests/system/serve-stale/setup.sh
 @@ -0,0 +1,13 @@
@@ -1498,7 +1498,7 @@ index 0000000000..690f43c813
 +copy_setports ns3/named.conf.in ns3/named.conf
 diff --git a/bin/tests/system/serve-stale/tests.sh b/bin/tests/system/serve-stale/tests.sh
 new file mode 100755
-index 0000000000..201c996921
+index 0000000..201c996
 --- /dev/null
 +++ b/bin/tests/system/serve-stale/tests.sh
 @@ -0,0 +1,536 @@
@@ -2039,7 +2039,7 @@ index 0000000000..201c996921
 +echo "I:exit status: $status"
 +[ $status -eq 0 ] || exit 1
 diff --git a/doc/arm/Bv9ARM-book.xml b/doc/arm/Bv9ARM-book.xml
-index c161e71058..ec1f6f591d 100644
+index 539973c..8528649 100644
 --- a/doc/arm/Bv9ARM-book.xml
 +++ b/doc/arm/Bv9ARM-book.xml
 @@ -4376,6 +4376,9 @@ badresp:1,adberr:0,findfail:0,valfail:0]
@@ -2090,7 +2090,7 @@ index c161e71058..ec1f6f591d 100644
  	  <varlistentry>
  	    <term><command>serial-update-method</command></term>
  	    <listitem>
-@@ -6257,6 +6275,22 @@ options {
+@@ -6275,6 +6293,22 @@ options {
  	      </listitem>
  	    </varlistentry>
  
@@ -2113,7 +2113,7 @@ index c161e71058..ec1f6f591d 100644
  	    <varlistentry>
  	      <term><command>nocookie-udp-size</command></term>
  	      <listitem>
-@@ -7465,14 +7499,20 @@ options {
+@@ -7483,14 +7517,20 @@ options {
  	      <term><command>resolver-query-timeout</command></term>
  	      <listitem>
  		<para>
@@ -2137,7 +2137,7 @@ index c161e71058..ec1f6f591d 100644
  	      </listitem>
  	    </varlistentry>
  	  </variablelist>
-@@ -8956,6 +8996,27 @@ avoid-v6-udp-ports { 40000; range 50000 60000; };
+@@ -8976,6 +9016,27 @@ avoid-v6-udp-ports { 40000; range 50000 60000; };
  	      </listitem>
  	    </varlistentry>
  
@@ -2166,7 +2166,7 @@ index c161e71058..ec1f6f591d 100644
  	      <term><command>min-roots</command></term>
  	      <listitem>
 diff --git a/doc/arm/logging-categories.xml b/doc/arm/logging-categories.xml
-index 181def7077..59f6afb049 100644
+index 181def7..59f6afb 100644
 --- a/doc/arm/logging-categories.xml
 +++ b/doc/arm/logging-categories.xml
 @@ -311,6 +311,17 @@
@@ -2188,7 +2188,7 @@ index 181def7077..59f6afb049 100644
  	<entry colname="1">
  	  <para><command>spill</command></para>
 diff --git a/doc/arm/notes-rh-changes.xml b/doc/arm/notes-rh-changes.xml
-index 11c3a7ccd5..ba3c2cce9c 100644
+index 11c3a7c..ba3c2cc 100644
 --- a/doc/arm/notes-rh-changes.xml
 +++ b/doc/arm/notes-rh-changes.xml
 @@ -13,6 +13,9 @@
@@ -2220,7 +2220,7 @@ index 11c3a7ccd5..ba3c2cce9c 100644
  </section>
  
 diff --git a/doc/misc/options b/doc/misc/options
-index e11beed292..fde93c7093 100644
+index e11beed..fde93c7 100644
 --- a/doc/misc/options
 +++ b/doc/misc/options
 @@ -225,6 +225,7 @@ options {
@@ -2278,7 +2278,7 @@ index e11beed292..fde93c7093 100644
          topology { <address_match_element>; ... }; // not implemented
          transfer-format ( many-answers | one-answer );
 diff --git a/lib/bind9/check.c b/lib/bind9/check.c
-index e0803d4fa6..296e364bd9 100644
+index 5c057a4..7b82618 100644
 --- a/lib/bind9/check.c
 +++ b/lib/bind9/check.c
 @@ -99,7 +99,8 @@ check_orderent(const cfg_obj_t *ent, isc_log_t *logctx) {
@@ -2489,7 +2489,7 @@ index e0803d4fa6..296e364bd9 100644
  			}
  		}
  	}
-@@ -1523,7 +1542,8 @@ check_options(const cfg_obj_t *options, isc_log_t *logctx, isc_mem_t *mctx,
+@@ -1508,7 +1527,8 @@ check_options(const cfg_obj_t *options, isc_log_t *logctx, isc_mem_t *mctx,
  				    "%" PRId64 "' "
  				    "is too small",
  				    mapsize);
@@ -2499,7 +2499,7 @@ index e0803d4fa6..296e364bd9 100644
  		} else if (mapsize > (1ULL << 40)) { /* 1 terabyte */
  			cfg_obj_log(obj, logctx,
  				    ISC_LOG_ERROR,
-@@ -1531,10 +1551,20 @@ check_options(const cfg_obj_t *options, isc_log_t *logctx, isc_mem_t *mctx,
+@@ -1516,10 +1536,20 @@ check_options(const cfg_obj_t *options, isc_log_t *logctx, isc_mem_t *mctx,
  				    "%" PRId64 "' "
  				    "is too large",
  				    mapsize);
@@ -2522,7 +2522,7 @@ index e0803d4fa6..296e364bd9 100644
  }
  
 diff --git a/lib/dns/cache.c b/lib/dns/cache.c
-index 4701ff8574..97e427a53c 100644
+index 4701ff8..97e427a 100644
 --- a/lib/dns/cache.c
 +++ b/lib/dns/cache.c
 @@ -138,6 +138,7 @@ struct dns_cache {
@@ -2592,7 +2592,7 @@ index 4701ff8574..97e427a53c 100644
   * The cleaner task is shutting down; do the necessary cleanup.
   */
 diff --git a/lib/dns/db.c b/lib/dns/db.c
-index ee3e00d53c..576aa65992 100644
+index ee3e00d..576aa65 100644
 --- a/lib/dns/db.c
 +++ b/lib/dns/db.c
 @@ -1130,3 +1130,25 @@ dns_db_nodefullname(dns_db_t *db, dns_dbnode_t *node, dns_name_t *name) {
@@ -2622,7 +2622,7 @@ index ee3e00d53c..576aa65992 100644
 +	return (ISC_R_NOTIMPLEMENTED);
 +}
 diff --git a/lib/dns/ecdb.c b/lib/dns/ecdb.c
-index 6e5a4ae4e4..3aa0ac478d 100644
+index 47994ea..23bfe7d 100644
 --- a/lib/dns/ecdb.c
 +++ b/lib/dns/ecdb.c
 @@ -588,7 +588,9 @@ static dns_dbmethods_t ecdb_methods = {
@@ -2637,7 +2637,7 @@ index 6e5a4ae4e4..3aa0ac478d 100644
  
  static isc_result_t
 diff --git a/lib/dns/include/dns/cache.h b/lib/dns/include/dns/cache.h
-index 62797dbbd4..714b78eb74 100644
+index 62797db..714b78e 100644
 --- a/lib/dns/include/dns/cache.h
 +++ b/lib/dns/include/dns/cache.h
 @@ -260,6 +260,27 @@ dns_cache_getcachesize(dns_cache_t *cache);
@@ -2669,7 +2669,7 @@ index 62797dbbd4..714b78eb74 100644
  dns_cache_flush(dns_cache_t *cache);
  /*%<
 diff --git a/lib/dns/include/dns/db.h b/lib/dns/include/dns/db.h
-index ae6ae36596..5079053d91 100644
+index ae6ae36..5079053 100644
 --- a/lib/dns/include/dns/db.h
 +++ b/lib/dns/include/dns/db.h
 @@ -197,6 +197,8 @@ typedef struct dns_dbmethods {
@@ -2729,7 +2729,7 @@ index ae6ae36596..5079053d91 100644
  
  #endif /* DNS_DB_H */
 diff --git a/lib/dns/include/dns/rdataset.h b/lib/dns/include/dns/rdataset.h
-index 5295d8e4d7..97071ed496 100644
+index 5295d8e..97071ed 100644
 --- a/lib/dns/include/dns/rdataset.h
 +++ b/lib/dns/include/dns/rdataset.h
 @@ -128,6 +128,7 @@ struct dns_rdataset {
@@ -2783,7 +2783,7 @@ index 5295d8e4d7..97071ed496 100644
  /*%
   * _OMITDNSSEC:
 diff --git a/lib/dns/include/dns/resolver.h b/lib/dns/include/dns/resolver.h
-index 6da41b7a5a..7b397cb6d2 100644
+index 6da41b7..7b397cb 100644
 --- a/lib/dns/include/dns/resolver.h
 +++ b/lib/dns/include/dns/resolver.h
 @@ -547,9 +547,12 @@ dns_resolver_getmustbesecure(dns_resolver_t *resolver, dns_name_t *name);
@@ -2852,7 +2852,7 @@ index 6da41b7a5a..7b397cb6d2 100644
  dns_resolver_getoptions(dns_resolver_t *resolver);
  
 diff --git a/lib/dns/include/dns/types.h b/lib/dns/include/dns/types.h
-index 567e8a879e..7bf2b60d42 100644
+index 567e8a8..7bf2b60 100644
 --- a/lib/dns/include/dns/types.h
 +++ b/lib/dns/include/dns/types.h
 @@ -385,6 +385,12 @@ typedef enum {
@@ -2869,7 +2869,7 @@ index 567e8a879e..7bf2b60d42 100644
   * Functions.
   */
 diff --git a/lib/dns/include/dns/view.h b/lib/dns/include/dns/view.h
-index c849dec154..647ca2ac08 100644
+index c849dec..647ca2a 100644
 --- a/lib/dns/include/dns/view.h
 +++ b/lib/dns/include/dns/view.h
 @@ -229,6 +229,9 @@ struct dns_view {
@@ -2883,7 +2883,7 @@ index c849dec154..647ca2ac08 100644
  
  #define DNS_VIEW_MAGIC			ISC_MAGIC('V','i','e','w')
 diff --git a/lib/dns/master.c b/lib/dns/master.c
-index 2a87bca3bc..ac4bb195ca 100644
+index 2a87bca..ac4bb19 100644
 --- a/lib/dns/master.c
 +++ b/lib/dns/master.c
 @@ -1948,12 +1948,18 @@ load_text(dns_loadctx_t *lctx) {
@@ -2910,7 +2910,7 @@ index 2a87bca3bc..ac4bb195ca 100644
  
  		/*
 diff --git a/lib/dns/masterdump.c b/lib/dns/masterdump.c
-index 7edef6ad9b..daf355748b 100644
+index 13d1a3e..873b694 100644
 --- a/lib/dns/masterdump.c
 +++ b/lib/dns/masterdump.c
 @@ -81,6 +81,9 @@ struct dns_master_style {
@@ -2931,7 +2931,7 @@ index 7edef6ad9b..daf355748b 100644
  } dns_totext_ctx_t;
  
  LIBDNS_EXTERNAL_DATA const dns_master_style_t
-@@ -386,6 +390,7 @@ totext_ctx_init(const dns_master_style_t *style, dns_totext_ctx_t *ctx) {
+@@ -382,6 +386,7 @@ totext_ctx_init(const dns_master_style_t *style, dns_totext_ctx_t *ctx) {
  	ctx->neworigin = NULL;
  	ctx->current_ttl = 0;
  	ctx->current_ttl_valid = false;
@@ -2939,7 +2939,7 @@ index 7edef6ad9b..daf355748b 100644
  
  	return (ISC_R_SUCCESS);
  }
-@@ -1036,6 +1041,11 @@ dump_rdatasets_text(isc_mem_t *mctx, dns_name_t *name,
+@@ -1028,6 +1033,11 @@ dump_rdatasets_text(isc_mem_t *mctx, dns_name_t *name,
  		    (ctx->style.flags & DNS_STYLEFLAG_NCACHE) == 0) {
  			/* Omit negative cache entries */
  		} else {
@@ -2951,7 +2951,7 @@ index 7edef6ad9b..daf355748b 100644
  			isc_result_t result =
  				dump_rdataset(mctx, name, rds, ctx,
  					       buffer, f);
-@@ -1504,6 +1514,16 @@ dumpctx_create(isc_mem_t *mctx, dns_db_t *db, dns_dbversion_t *version,
+@@ -1496,6 +1506,16 @@ dumpctx_create(isc_mem_t *mctx, dns_db_t *db, dns_dbversion_t *version,
  	dns_db_attach(db, &dctx->db);
  
  	dctx->do_date = dns_db_iscache(dctx->db);
@@ -2968,7 +2968,7 @@ index 7edef6ad9b..daf355748b 100644
  
  	if (dctx->format == dns_masterformat_text &&
  	    (dctx->tctx.style.flags & DNS_STYLEFLAG_REL_OWNER) != 0) {
-@@ -1563,6 +1583,9 @@ writeheader(dns_dumpctx_t *dctx) {
+@@ -1555,6 +1575,9 @@ writeheader(dns_dumpctx_t *dctx) {
  		 * it in the zone case.
  		 */
  		if (dctx->do_date) {
@@ -2979,7 +2979,7 @@ index 7edef6ad9b..daf355748b 100644
  			RUNTIME_CHECK(result == ISC_R_SUCCESS);
  			isc_buffer_usedregion(&buffer, &r);
 diff --git a/lib/dns/rbtdb.c b/lib/dns/rbtdb.c
-index ada888cff9..39499359c8 100644
+index 738aa20..5055fcb 100644
 --- a/lib/dns/rbtdb.c
 +++ b/lib/dns/rbtdb.c
 @@ -488,6 +488,7 @@ typedef ISC_LIST(rdatasetheader_t)      rdatasetheaderlist_t;
@@ -3310,7 +3310,7 @@ index ada888cff9..39499359c8 100644
  				}
  			}
  			if (rbtversion != NULL && !header_nx) {
-@@ -8313,6 +8433,30 @@ nodefullname(dns_db_t *db, dns_dbnode_t *node, dns_name_t *name) {
+@@ -8310,6 +8430,30 @@ nodefullname(dns_db_t *db, dns_dbnode_t *node, dns_name_t *name) {
  	return (result);
  }
  
@@ -3341,7 +3341,7 @@ index ada888cff9..39499359c8 100644
  static dns_dbmethods_t zone_methods = {
  	attach,
  	detach,
-@@ -8358,7 +8502,9 @@ static dns_dbmethods_t zone_methods = {
+@@ -8355,7 +8499,9 @@ static dns_dbmethods_t zone_methods = {
  	NULL,
  	hashsize,
  	nodefullname,
@@ -3352,7 +3352,7 @@ index ada888cff9..39499359c8 100644
  };
  
  static dns_dbmethods_t cache_methods = {
-@@ -8406,7 +8552,9 @@ static dns_dbmethods_t cache_methods = {
+@@ -8403,7 +8549,9 @@ static dns_dbmethods_t cache_methods = {
  	setcachestats,
  	hashsize,
  	nodefullname,
@@ -3363,7 +3363,7 @@ index ada888cff9..39499359c8 100644
  };
  
  isc_result_t
-@@ -8677,7 +8825,7 @@ dns_rbtdb_create
+@@ -8674,7 +8822,7 @@ dns_rbtdb_create
  	rbtdb->rpzs = NULL;
  	rbtdb->load_rpzs = NULL;
  	rbtdb->rpz_num = DNS_RPZ_INVALID_NUM;
@@ -3372,7 +3372,7 @@ index ada888cff9..39499359c8 100644
  	/*
  	 * Version Initialization.
  	 */
-@@ -9095,7 +9243,8 @@ rdatasetiter_first(dns_rdatasetiter_t *iterator) {
+@@ -9092,7 +9240,8 @@ rdatasetiter_first(dns_rdatasetiter_t *iterator) {
  				 * rdatasets to work.
  				 */
  				if (NONEXISTENT(header) ||
@@ -3382,7 +3382,7 @@ index ada888cff9..39499359c8 100644
  					header = NULL;
  				break;
  			} else
-@@ -10283,7 +10432,7 @@ static inline bool
+@@ -10280,7 +10429,7 @@ static inline bool
  need_headerupdate(rdatasetheader_t *header, isc_stdtime_t now) {
  	if ((header->attributes &
  	     (RDATASET_ATTR_NONEXISTENT |
@@ -3391,7 +3391,7 @@ index ada888cff9..39499359c8 100644
  	      RDATASET_ATTR_ZEROTTL)) != 0)
  		return (false);
  
-@@ -10389,7 +10538,7 @@ expire_header(dns_rbtdb_t *rbtdb, rdatasetheader_t *header,
+@@ -10386,7 +10535,7 @@ expire_header(dns_rbtdb_t *rbtdb, rdatasetheader_t *header,
  	      bool tree_locked, expire_t reason)
  {
  	set_ttl(rbtdb, header, 0);
@@ -3401,7 +3401,7 @@ index ada888cff9..39499359c8 100644
  	/*
  	 * Caller must hold the node (write) lock.
 diff --git a/lib/dns/resolver.c b/lib/dns/resolver.c
-index cefa53d904..54a624fc25 100644
+index 04a58c0..164fc01 100644
 --- a/lib/dns/resolver.c
 +++ b/lib/dns/resolver.c
 @@ -141,16 +141,17 @@
@@ -3445,7 +3445,7 @@ index cefa53d904..54a624fc25 100644
  	/* Locked by lock. */
  	unsigned int			references;
  	bool			exiting;
-@@ -1602,14 +1607,12 @@ fctx_setretryinterval(fetchctx_t *fctx, unsigned int rtt) {
+@@ -1617,14 +1622,12 @@ fctx_setretryinterval(fetchctx_t *fctx, unsigned int rtt) {
  	unsigned int seconds;
  	unsigned int us;
  
@@ -3464,7 +3464,7 @@ index cefa53d904..54a624fc25 100644
  
  	/*
  	 * Add a fudge factor to the expected rtt based on the current
-@@ -4453,7 +4456,8 @@ fctx_create(dns_resolver_t *res, dns_name_t *name, dns_rdatatype_t type,
+@@ -4481,7 +4484,8 @@ fctx_create(dns_resolver_t *res, dns_name_t *name, dns_rdatatype_t type,
  	/*
  	 * Compute an expiration time for the entire fetch.
  	 */
@@ -3474,7 +3474,7 @@ index cefa53d904..54a624fc25 100644
  	iresult = isc_time_nowplusinterval(&fctx->expires, &interval);
  	if (iresult != ISC_R_SUCCESS) {
  		UNEXPECTED_ERROR(__FILE__, __LINE__,
-@@ -8937,6 +8941,8 @@ dns_resolver_create(dns_view_t *view,
+@@ -8965,6 +8969,8 @@ dns_resolver_create(dns_view_t *view,
  	res->spillattimer = NULL;
  	res->zspill = 0;
  	res->zero_no_soa_ttl = false;
@@ -3483,7 +3483,7 @@ index cefa53d904..54a624fc25 100644
  	res->query_timeout = DEFAULT_QUERY_TIMEOUT;
  	res->maxdepth = DEFAULT_RECURSION_DEPTH;
  	res->maxqueries = DEFAULT_MAX_QUERIES;
-@@ -10263,17 +10269,20 @@ dns_resolver_gettimeout(dns_resolver_t *resolver) {
+@@ -10291,17 +10297,20 @@ dns_resolver_gettimeout(dns_resolver_t *resolver) {
  }
  
  void
@@ -3512,7 +3512,7 @@ index cefa53d904..54a624fc25 100644
  }
  
  void
-@@ -10370,3 +10379,34 @@ dns_resolver_getquotaresponse(dns_resolver_t *resolver, dns_quotatype_t which)
+@@ -10398,3 +10407,34 @@ dns_resolver_getquotaresponse(dns_resolver_t *resolver, dns_quotatype_t which)
  
  	return (resolver->quotaresp[which]);
  }
@@ -3548,7 +3548,7 @@ index cefa53d904..54a624fc25 100644
 +	resolver->nonbackofftries = tries;
 +}
 diff --git a/lib/dns/sdb.c b/lib/dns/sdb.c
-index d4c8c673c8..ee9be79cb9 100644
+index d4c8c67..ee9be79 100644
 --- a/lib/dns/sdb.c
 +++ b/lib/dns/sdb.c
 @@ -1368,7 +1368,9 @@ static dns_dbmethods_t sdb_methods = {
@@ -3563,7 +3563,7 @@ index d4c8c673c8..ee9be79cb9 100644
  
  static isc_result_t
 diff --git a/lib/dns/sdlz.c b/lib/dns/sdlz.c
-index 0b9620c76c..331992ebdd 100644
+index 0b9620c..331992e 100644
 --- a/lib/dns/sdlz.c
 +++ b/lib/dns/sdlz.c
 @@ -1336,7 +1336,9 @@ static dns_dbmethods_t sdlzdb_methods = {
@@ -3578,7 +3578,7 @@ index 0b9620c76c..331992ebdd 100644
  
  /*
 diff --git a/lib/dns/tests/db_test.c b/lib/dns/tests/db_test.c
-index 35cf21d0f2..bf39545d4f 100644
+index 35cf21d..bf39545 100644
 --- a/lib/dns/tests/db_test.c
 +++ b/lib/dns/tests/db_test.c
 @@ -28,8 +28,9 @@
@@ -3809,7 +3809,7 @@ index 35cf21d0f2..bf39545d4f 100644
  						_setup, _teardown),
  		cmocka_unit_test_setup_teardown(dbtype_test,
 diff --git a/lib/dns/view.c b/lib/dns/view.c
-index a1a4301b5d..abf6a4cce9 100644
+index a1a4301..abf6a4c 100644
 --- a/lib/dns/view.c
 +++ b/lib/dns/view.c
 @@ -229,6 +229,9 @@ dns_view_create(isc_mem_t *mctx, dns_rdataclass_t rdclass,
@@ -3823,7 +3823,7 @@ index a1a4301b5d..abf6a4cce9 100644
  	view->maxbits = 0;
  	view->v4_aaaa = dns_aaaa_ok;
 diff --git a/lib/isccfg/namedconf.c b/lib/isccfg/namedconf.c
-index 7bad989be1..bbf4b45c10 100644
+index 7bad989..bbf4b45 100644
 --- a/lib/isccfg/namedconf.c
 +++ b/lib/isccfg/namedconf.c
 @@ -1778,6 +1778,7 @@ view_clauses[] = {

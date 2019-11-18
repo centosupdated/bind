@@ -53,15 +53,15 @@
 
 # lib*.so.X versions of selected libraries
 %global sover_dns 1107
-%global sover_isc 1100
+%global sover_isc 1104
 %global sover_irs 161
 %global sover_isccfg 163
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.11.12
-Release:  6%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.11.13
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -157,7 +157,6 @@ Patch173:bind-9.11-rh1732883.patch
 # Make sure jsonccp-devel does not interfere
 Patch174:bind-9.11-json-c.patch
 Patch175:bind-9.11-fips-disable.patch
-Patch176: bind-9.11-rh1768258.patch
 Patch177: bind-9.11-serve-stale.patch
 Patch178: bind-9.11-serve-stale-dbfix.patch
 
@@ -551,7 +550,6 @@ are used for building ISC DHCP.
 %patch173 -p1 -b .rh1732883
 %patch174 -p1 -b .json-c
 %patch175 -p1 -b .rh1709553
-%patch176 -p1 -b .rh1768258
 %patch177 -p1 -b .serve-stale
 %patch178 -p1 -b .rh1770492
 
@@ -1569,6 +1567,9 @@ fi;
 
 
 %changelog
+* Tue Nov 19 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.13-1
+- Update to 9.11.13
+
 * Tue Nov 19 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.12-6
 - Report failures on systemctl reload
 
