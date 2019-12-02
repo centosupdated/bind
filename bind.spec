@@ -161,6 +161,11 @@ Patch174:bind-9.11-json-c.patch
 Patch175:bind-9.11-fips-disable.patch
 Patch177: bind-9.11-serve-stale.patch
 Patch178: bind-9.11-serve-stale-dbfix.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=1736762
+Patch179: bind-9.11-rh1736762-1.patch
+Patch180: bind-9.11-rh1736762-2.patch
+Patch181: bind-9.11-rh1736762-3.patch
+Patch182: bind-9.11-rh1736762-4.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -556,6 +561,10 @@ are used for building ISC DHCP.
 %patch175 -p1 -b .rh1709553
 %patch177 -p1 -b .serve-stale
 %patch178 -p1 -b .rh1770492
+%patch179 -p1 -b .rh1736762-1
+%patch180 -p1 -b .rh1736762-2
+%patch181 -p1 -b .rh1736762-3
+%patch182 -p1 -b .rh1736762-4
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
