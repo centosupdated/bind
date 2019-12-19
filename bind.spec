@@ -168,6 +168,7 @@ Patch183: bind-9.11-rh1736762-5.patch
 Patch184: bind-9.11-rh1736762-6.patch
 Patch185: bind-9.11-rh1736762-7.patch
 Patch186: bind-9.11-rh1736762-8.patch
+Patch187: bind-9.11-oot-gen.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -577,6 +578,7 @@ are used for building ISC DHCP.
 %patch184 -p1 -b .rh1736762-6
 %patch185 -p1 -b .rh1736762-7
 %patch186 -p1 -b .rh1736762-8
+%patch187 -p1 -b .oot-gen
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
