@@ -63,8 +63,8 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.11.13
-Release:  4%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.11.14
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -164,10 +164,6 @@ Patch175:bind-9.11-fips-disable.patch
 Patch177: bind-9.11-serve-stale.patch
 Patch178: bind-9.11-serve-stale-dbfix.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=1736762
-Patch179: bind-9.11-rh1736762-1.patch
-Patch180: bind-9.11-rh1736762-2.patch
-Patch181: bind-9.11-rh1736762-3.patch
-Patch182: bind-9.11-rh1736762-4.patch
 Patch183: bind-9.11-rh1736762-5.patch
 
 # SDB patches
@@ -574,10 +570,6 @@ are used for building ISC DHCP.
 %patch175 -p1 -b .rh1709553
 %patch177 -p1 -b .serve-stale
 %patch178 -p1 -b .rh1770492
-%patch179 -p1 -b .rh1736762-1
-%patch180 -p1 -b .rh1736762-2
-%patch181 -p1 -b .rh1736762-3
-%patch182 -p1 -b .rh1736762-4
 %patch183 -p1 -b .rh1736762-5
 
 mkdir lib/dns/tests/testdata/dstrandom
@@ -1615,6 +1607,9 @@ fi;
 
 
 %changelog
+* Thu Dec 19 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.14-1
+- Update to 9.11.14
+
 * Tue Dec 03 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.13-4
 - Disable Berkeley DB support (#1779190)
 
