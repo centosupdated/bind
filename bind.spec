@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.14
-Release:  3%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  4%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -405,12 +405,6 @@ Requires:  json-c-devel%{?_isa}
 %endif
 %if %{with DNSTAP}
 Requires:  fstrm-devel%{?_isa} protobuf-c-devel%{?_isa}
-%endif
-%if %{with GEOIP}
-Requires:  GeoIP-devel%{?_isa}
-%endif
-%if %{with GEOIP2}
-Requires:  libmaxminddb-devel%{?_isa}
 %endif
 
 %description lite-devel
@@ -1615,6 +1609,9 @@ fi;
 
 
 %changelog
+* Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.14-4
+- Remove libmaxminddb-devel from devel package dependencies
+
 * Fri Jan 03 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.14-3
 - Preserve symlinks to named.conf on iscdlv modification (#1786626)
 
