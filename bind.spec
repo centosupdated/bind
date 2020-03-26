@@ -16,7 +16,7 @@
 %bcond_without GSSTSIG
 # it is not possible to build the package without PKCS11 sub-package
 # due to extensive changes to Makefiles
-%bcond_without PKCS11
+%bcond_with PKCS11
 %bcond_without DEVEL
 %bcond_without LMDB
 %bcond_without JSON
@@ -62,24 +62,27 @@
 # Visit https://bugzilla.redhat.com/show_bug.cgi?id=1540300
 %undefine _strict_symbol_defs_build
 #
+# significant changes:
+# no more isc-config.sh and bind9-config
 
 # lib*.so.X versions of selected libraries
-%global sover_dns 1310
-%global sover_isc 1309
-%global sover_irs 1301
-%global sover_isccfg 1302
+%global sover_dns 1601
+%global sover_isc 1601
+%global sover_irs 1600
+%global sover_isccfg 1600
+
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.14.7
+Version:  9.16.1
 Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
-Source:   https://ftp.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.gz
+Source:   https://ftp.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.xz
 Source1:  named.sysconfig
-Source2:  https://ftp.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.gz.asc
+Source2:  https://ftp.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.xz.asc
 Source3:  named.logrotate
 Source4:  https://downloads.isc.org/isc/pgpkeys/codesign2019.txt
 Source7:  bind-9.3.1rc1-sdb_tools-Makefile.in
@@ -124,7 +127,6 @@ Patch101:bind-96-old-api.patch
 Patch106:bind93-rh490837.patch
 Patch112:bind97-rh645544.patch
 Patch130:bind-9.9.1-P2-dlz-libdb.patch
-Patch131:bind-9.9.1-P2-multlib-conflict.patch
 Patch133:bind99-rh640538.patch
 # Make PKCS11 used only for pkcs11 parts
 Patch135:bind-9.14-config-pkcs11.patch
@@ -141,7 +143,6 @@ Patch140:bind-9.11-rh1410433.patch
 Patch150:bind-9.11-engine-pkcs11.patch
 Patch153:bind-9.11-export-suffix.patch
 Patch154:bind-9.11-oot-manual.patch
-Patch155:bind-9.11-pk11.patch
 # FIXME: needs review. Should not be required
 #Patch156:bind-9.11-fips-code.patch
 Patch157:bind-9.11-fips-tests.patch
@@ -151,9 +152,6 @@ Patch157:bind-9.11-fips-tests.patch
 #Patch159:bind-9.11-rt46047.patch
 # https://gitlab.isc.org/isc-projects/bind9/issues/819
 Patch164:bind-9.11-rh1666814.patch
-# random_test fails too often by random, disable it
-# not present on 9.14.0
-Patch168:bind-9.11-unit-disable-random.patch
 #Patch169:bind-9.11-feature-test-dlz.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
@@ -209,6 +207,7 @@ BuildRequires:  python3-devel
 BuildRequires:  python3-ply
 BuildRequires:  findutils sed
 BuildRequires:  gnupg2
+BuildRequires:  libuv-devel
 %if %{with SDB}
 BuildRequires:  openldap-devel, libpq-devel, sqlite-devel, mariadb-connector-c-devel
 %endif
@@ -551,11 +550,11 @@ are used for building ISC DHCP.
 %patch106 -p1 -b .rh490837
 %patch112 -p1 -b .rh645544
 %patch130 -p1 -b .libdb
-%patch131 -p1 -b .multlib-conflict
 %patch140 -p1 -b .rh1410433
+%if %{with EXPORT_LIBS}
 %patch153 -p1 -b .export_suffix
+%endif
 %patch154 -p1 -b .oot-man
-%patch155 -p1 -b .pk11-internal
 #%patch156 -p1 -b .fips-code
 %patch157 -p1 -b .fips-tests
 #%patch158 -p1 -b .rt31459
@@ -564,7 +563,6 @@ are used for building ISC DHCP.
 #%patch161 -p1 -b .host-idn-disable
 #%patch163 -p1 -b .rh1663318
 %patch164 -p1 -b .rh1666814
-%patch168 -p1 -b .random_test-disable
 #%patch169 -p1 -b .featuretest-dlz
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
@@ -654,7 +652,6 @@ CFLAGS="$CFLAGS $RPM_OPT_FLAGS"
   CFLAGS+=" -O1 -fsanitize=thread -fPIE -pie"
 %endif
 export CFLAGS
-export CPPFLAGS="$CPPFLAGS -DDIG_SIGCHASE"
 export STD_CDEFINES="$CPPFLAGS"
 
 
@@ -775,7 +772,6 @@ popd # build
 %systemtest_prepare_build build
 
 %if %{with EXPORT_LIBS}
-cp isc-config.sh.1 isc-export-config.sh.1
 
 ## Create export libs ##
 mkdir -p export-libs
@@ -812,12 +808,9 @@ export LIBDIR_SUFFIX
 ## FIXME this should be in patch instead of SED'ing
 ## but do we really like/want to patch generated files?
 
-mv isc-config.sh isc-export-config.sh
 
 sed -i \
 -e '/^SUBDIRS =/s/.*/SUBDIRS = make lib/i' \
--e 's/isc-config.sh/isc-export-config.sh/g' \
--e 's/bind9-config/bind9-export-config/g' \
 Makefile
 
 sed -i -e \
@@ -987,6 +980,11 @@ install -m 644 %{SOURCE45} ${RPM_BUILD_ROOT}%{_unitdir}
 
 %if %{with PKCS11}
 install -m 644 %{SOURCE47} ${RPM_BUILD_ROOT}%{_unitdir}
+%else
+# Not packaged without PKCS11
+find ${RPM_BUILD_ROOT}%{_includedir}/bind9/pk11 ${RPM_BUILD_ROOT}%{_includedir}/bind9/pkcs11 \
+	 -name '*.h' \! -name site.h -delete
+
 %endif
 
 mkdir -p ${RPM_BUILD_ROOT}%{_libexecdir}
@@ -1043,9 +1041,7 @@ find ${RPM_BUILD_ROOT}/%{_libdir} -name '*.la' -exec '/bin/rm' '-f' '{}' ';';
 %if !%{with DEVEL}
 rm -f ${RPM_BUILD_ROOT}/%{_libdir}/bind9/*so
 rm -rf ${RPM_BUILD_ROOT}/%{_includedir}/bind9
-rm -f ${RPM_BUILD_ROOT}/%{_mandir}/man1/isc-config.sh.1*
 rm -f ${RPM_BUILD_ROOT}/%{_mandir}/man3/lwres*
-rm -f ${RPM_BUILD_ROOT}/%{_bindir}/isc-config.sh
 %endif
 
 # SDB manpages
@@ -1347,9 +1343,9 @@ fi;
 %endif
 
 %files libs
-%{_libdir}/libbind9.so.1302*
-%{_libdir}/libisccc.so.1302*
-%{_libdir}/libns.so.1307*
+%{_libdir}/libbind9.so.1600*
+%{_libdir}/libisccc.so.1600*
+%{_libdir}/libns.so.1601*
 
 %files libs-lite
 %{_libdir}/libdns.so.%{sover_dns}*
@@ -1411,10 +1407,6 @@ fi;
 %{_includedir}/bind9/bind9
 %{_includedir}/bind9/isccc
 %{_includedir}/bind9/ns
-%{_mandir}/man1/isc-config.sh.1*
-%{_mandir}/man1/bind9-config.1*
-%{_bindir}/isc-config.sh
-%{_bindir}/bind9-config
 %endif
 
 %files lite-devel
@@ -1608,6 +1600,9 @@ fi;
 
 
 %changelog
+* Thu Mar 26 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.1-1
+- Update to 9.16.1
+
 * Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.14.7-1
 - Update to 9.14.7
 
