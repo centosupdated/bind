@@ -143,22 +143,11 @@ Patch140:bind-9.11-rh1410433.patch
 Patch150:bind-9.11-engine-pkcs11.patch
 Patch153:bind-9.11-export-suffix.patch
 Patch154:bind-9.11-oot-manual.patch
-# FIXME: needs review. Should not be required
-#Patch156:bind-9.11-fips-code.patch
 Patch157:bind-9.11-fips-tests.patch
-# [RT #31459] commit 06a8051d2476fb526fe6960832209392c763a9af
-#Patch158:bind-9.11-rt31459.patch
-# [RT #46047] commit 24172bd2eeba91441ab1c65d2717b0692309244a ISC 4724
-#Patch159:bind-9.11-rt46047.patch
-# https://gitlab.isc.org/isc-projects/bind9/issues/819
 Patch164:bind-9.11-rh1666814.patch
-#Patch169:bind-9.11-feature-test-dlz.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
 Patch172:bind-9.11-tests-pkcs11.patch
-# Make sure jsonccp-devel does not interfere
-#Patch175:bind-9.11-fips-disable.patch
-#Patch176: bind-9.11-unit-dnstap-pkcs11.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -545,21 +534,11 @@ are used for building ISC DHCP.
 %patch153 -p1 -b .export_suffix
 %endif
 %patch154 -p1 -b .oot-man
-#%patch156 -p1 -b .fips-code
 %patch157 -p1 -b .fips-tests
-#%patch158 -p1 -b .rt31459
-#%patch159 -p1 -b .rt46047
-#%patch160 -p1 -b .rh1624100
-#%patch161 -p1 -b .host-idn-disable
-#%patch163 -p1 -b .rh1663318
 %patch164 -p1 -b .rh1666814
-#%patch169 -p1 -b .featuretest-dlz
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
 %patch172 -p1 -b .test-pkcs11
-#%patch174 -p1 -b .unit-timer
-#%patch175 -p1 -b .rh1709553
-#%patch176 -p1 -b .unit-dnstap
 
 %if %{with PKCS11}
 %patch135 -p1 -b .config-pkcs11
