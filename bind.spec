@@ -24,7 +24,7 @@
 # TODO: mysql is not well suported without SDB.
 %bcond_with    BDB
 # skip DLZ for now
-%bcond_with DLZ
+%bcond_without DLZ
 # New MaxMind GeoLite support
 %bcond_without GEOIP2
 %if 0%{?fedora} >= 28
@@ -115,7 +115,6 @@ Source49: named-chroot.files
 Patch10: bind-9.5-PIE.patch
 Patch16: bind-9.3.2-redhat_doc.patch
 Patch72: bind-9.5-dlz-64bit.patch
-Patch101:bind-96-old-api.patch
 Patch106:bind93-rh490837.patch
 Patch112:bind97-rh645544.patch
 Patch130:bind-9.9.1-P2-dlz-libdb.patch
@@ -141,7 +140,6 @@ Patch171:bind-9.11-tests-variants.patch
 Patch172:bind-9.11-tests-pkcs11.patch
 
 # SDB patches
-Patch11: bind-9.3.2b2-sdbsrc.patch
 Patch12: bind-9.10-sdb.patch
 
 # needs inpection
@@ -501,10 +499,8 @@ cp -r lib/ns{,-pkcs11}
 %endif
 
 %if %{with SDB}
-%patch101 -p1 -b .old-api
 mkdir bin/named-sdb
 cp -r bin/named/* bin/named-sdb
-%patch11 -p1 -b .sdbsrc
 # SDB ldap
 cp -fp contrib/sdb/ldap/ldapdb.[ch] bin/named-sdb
 # SDB postgreSQL
@@ -602,8 +598,8 @@ export LIBDIR_SUFFIX
   --enable-native-pkcs11 \
   --with-pkcs11=%{_libdir}/pkcs11/libsofthsm2.so \
 %endif
-%if %{with SDB}
   --with-dlopen=yes \
+%if %{with SDB} || %{with DLZ}
   --with-dlz-ldap=yes \
   --with-dlz-postgres=yes \
   --with-dlz-mysql=yes \
