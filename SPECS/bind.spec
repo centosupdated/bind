@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  9%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  16%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -153,6 +153,14 @@ Patch166:bind-9.11-rh1685940.patch
 Patch167:bind-9.11-CVE-2018-5743.patch
 Patch168:bind-9.11-CVE-2018-5743-atomic.patch
 Patch169:bind-9.11-CVE-2019-6471.patch
+Patch170:bind-9.11-CVE-2018-5745.patch
+Patch171:bind-9.11-CVE-2019-6465.patch
+Patch172:bind-9.11-rh1732883.patch
+Patch173: bind-9.11-CVE-2018-5745-testfix.patch
+Patch174: bind-9.11-rh1743572.patch
+Patch175: bind-9.11.4-CVE-2019-6477.patch
+Patch176: bind-9.11-rh1753259.patch
+Patch177: bind-9.11-rh1743572-2.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -500,6 +508,14 @@ are used for building ISC DHCP.
 %patch167 -p1 -b .CVE-2018-5743
 %patch168 -p1 -b .CVE-2018-5743-atomic
 %patch169 -p1 -b .CVE-2019-6471
+%patch170 -p1 -b .CVE-2018-5745
+%patch171 -p1 -b .CVE-2019-6465
+%patch172 -p1 -b .rh1732883
+%patch173 -p1 -b .CVE-2018-5745-testfix
+%patch174 -p1 -b .rh1743572
+%patch175 -p1 -b .CVE-2019-6477
+%patch176 -p1 -b .rh1753259
+%patch177 -p1 -b .rh1743572
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1474,6 +1490,28 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Thu Dec 12 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-16.P2
+- Finish dig query when name is too long (#1743572)
+
+* Wed Nov 27 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-15.P2
+- Stop listening on IPv6 by default (#1753259)
+
+* Tue Nov 19 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-14.P2
+- Limit number of queries per TCP connection (CVE-2019-6477)
+
+* Wed Oct 02 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-13.P2
+- Revert not searching names with dot (#1743572)
+
+* Thu Sep 05 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-12.P2
+- Fix mkeys test validating CVE-2018-5745 fix
+
+* Tue Aug  6 2019 Pavel Zhukov <pzhukov@redhat.com> - 32:9.11.4-11.P2
+- Use monotonic time in export library (#1093803)
+
+* Wed Jul 17 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-10.P2
+- Fix CVE-2018-5745
+- Fix CVE-2019-6465
+
 * Wed Jun 19 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-9.P2
 - Fix CVE-2019-6471
 
