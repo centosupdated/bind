@@ -169,9 +169,8 @@ Patch183: bind-9.11-rh1736762-5.patch
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
 Patch12: bind-9.10-sdb.patch
-
 # needs inpection
-Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
+Patch13: bind-9.3.2b1-fix_sdb_ldap.patch
 
 Requires(post):   systemd
 Requires(preun):  systemd
@@ -603,7 +602,7 @@ cp -fp contrib/sdb/ldap/{zone2ldap.1,zone2ldap.c} bin/sdb_tools
 cp -fp contrib/sdb/pgsql/zonetodb.c bin/sdb_tools
 cp -fp contrib/sdb/sqlite/zone2sqlite.c bin/sdb_tools
 %patch12 -p1 -b .sdb
-%patch17 -p1 -b .fix_sdb_ldap
+%patch13 -p1 -b .fix_sdb_ldap
 %patch137 -p1 -b .strlcat_fix
 %endif
 
