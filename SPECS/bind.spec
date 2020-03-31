@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  16%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  16%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.2
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -161,6 +161,8 @@ Patch174: bind-9.11-rh1743572.patch
 Patch175: bind-9.11.4-CVE-2019-6477.patch
 Patch176: bind-9.11-rh1753259.patch
 Patch177: bind-9.11-rh1743572-2.patch
+Patch178: bind-9.11-rh1781576.patch
+Patch179: bind-9.11-disab-timer-test.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -516,6 +518,7 @@ are used for building ISC DHCP.
 %patch175 -p1 -b .CVE-2019-6477
 %patch176 -p1 -b .rh1753259
 %patch177 -p1 -b .rh1743572
+%patch178 -p1 -b .rh1781576
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -527,6 +530,10 @@ cp -r lib/isc{,-pkcs11}
 cp -r lib/dns{,-pkcs11}
 %patch136 -p1 -b .dist_pkcs11
 %patch149 -p1 -b .kyua-pkcs11
+%endif
+
+%ifarch ppc64le
+%patch179 -p1 -b .timer-test-ppc64le
 %endif
 
 %if %{with SDB}
@@ -1490,6 +1497,12 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Sat Feb 22 2020 Tomas Korbar <tkorbar@redhat.com> - 32:9.11.4-16.P2.2
+- Disable unit test timer_test on ppc64le because of its instability
+
+* Fri Feb 21 2020 Tomas Korbar <tkorbar@redhat.com> - 32:9.11.4-16.P2.1
+- Prevent deadlock on reload (#1805685)
+
 * Thu Dec 12 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-16.P2
 - Finish dig query when name is too long (#1743572)
 
