@@ -68,7 +68,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.16.1
-Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  2%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -138,6 +138,7 @@ Patch164:bind-9.11-rh1666814.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
 Patch172:bind-9.11-tests-pkcs11.patch
+Patch173:bind-9.16-libisc-link.patch
 
 # SDB patches
 Patch12: bind-9.10-sdb.patch
@@ -486,6 +487,7 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
 %patch172 -p1 -b .test-pkcs11
+%patch173 -p1 -b .link-isc
 
 %if %{with PKCS11}
 %patch135 -p1 -b .config-pkcs11
@@ -1373,6 +1375,9 @@ fi;
 
 
 %changelog
+* Wed Apr 01 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.1-2
+- Link all used libraries to libisc
+
 * Thu Mar 26 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.1-1
 - Update to 9.16.1
 
