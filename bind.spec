@@ -10,9 +10,6 @@
 # bcond_without is built by default, unless --without X is passed
 # bcond_with is built only when --with X is passed to build
 %bcond_with    SYSTEMTEST
-# TODO: sdb tools from contrib were removed.
-# Disable SDB for now
-%bcond_with SDB
 %bcond_without GSSTSIG
 # it is not possible to build the package without PKCS11 sub-package
 # due to extensive changes to Makefiles
@@ -21,7 +18,6 @@
 %bcond_without LMDB
 %bcond_without JSON
 %bcond_without DNSTAP
-# TODO: mysql is not well suported without SDB.
 %bcond_with    BDB
 # skip DLZ for now
 %bcond_without DLZ
@@ -38,9 +34,6 @@
 %{?!bind_gid:  %global bind_gid  25}
 %global        bind_dir          /var/named
 %global        chroot_prefix     %{bind_dir}/chroot
-%if %{with SDB}
-%global        chroot_sdb_prefix %{bind_dir}/chroot_sdb
-%endif
 %global        chroot_create_directories /dev /run/named %{_localstatedir}/{log,named,tmp} \\\
                                          %{_sysconfdir}/{crypto-policies/back-ends,pki/dnssec-keys,named} \\\
                                          %{_libdir}/bind %{_datadir}/GeoIP
@@ -77,9 +70,6 @@ Source1:  named.sysconfig
 Source2:  https://ftp.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.xz.asc
 Source3:  named.logrotate
 Source4:  https://downloads.isc.org/isc/pgpkeys/codesign2019.txt
-Source7:  bind-9.3.1rc1-sdb_tools-Makefile.in
-Source8:  dnszone.schema
-Source12: README.sdb_pgsql
 Source16: named.conf
 # Refresh by command: dig @a.root-servers.net. +tcp +norec
 # or from URL
@@ -90,22 +80,14 @@ Source20: named.empty
 Source23: named.rfc1912.zones
 Source25: named.conf.sample
 Source27: named.root.key
-Source30: ldap2zone.c
-Source31: ldap2zone.1
-Source32: named-sdb.8
-Source33: zonetodb.1
-Source34: zone2sqlite.1
 Source35: bind.tmpfiles.d
 Source36: trusted-key.key
 Source37: named.service
 Source38: named-chroot.service
-Source39: named-sdb.service
-Source40: named-sdb-chroot.service
 Source41: setup-named-chroot.sh
 Source42: generate-rndc-key.sh
 Source43: named.rwtab
 Source44: named-chroot-setup.service
-Source45: named-sdb-chroot-setup.service
 Source46: named-setup-rndc.service
 Source47: named-pkcs11.service
 Source48: setup-named-softhsm.sh
@@ -139,12 +121,6 @@ Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
 Patch172:bind-9.11-tests-pkcs11.patch
 Patch173:bind-9.16-libisc-link.patch
-
-# SDB patches
-Patch12: bind-9.10-sdb.patch
-
-# needs inpection
-Patch17: bind-9.3.2b1-fix_sdb_ldap.patch
 
 Requires(post):   systemd
 Requires(preun):  systemd
@@ -268,25 +244,6 @@ This a set of development files for BIND libraries (dns, isc) compiled
 with native PKCS#11 functionality.
 %endif
 
-%if %{with SDB}
-%package sdb
-Summary: BIND server with database backends and DLZ support
-Requires: systemd
-Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
-Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Requires: bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
-
-%description sdb
-BIND (Berkeley Internet Name Domain) is an implementation of the DNS
-(Domain Name System) protocols. BIND includes a DNS server (named-sdb)
-which has compiled-in SDB (Simplified Database Backend) which includes
-support for using alternative Zone Databases stored in an LDAP server
-(ldapdb), a postgreSQL database (pgsqldb), an sqlite database (sqlitedb),
-or in the filesystem (dirdb), in addition to the standard in-memory RBT
-(Red Black Tree) zone database. It also includes support for DLZ
-(Dynamic Loadable Zones)
-%endif
-
 %package libs-lite
 Summary:  Libraries for working with the DNS protocol
 Obsoletes:bind-libbind-devel < 31:9.3.3-4.fc7
@@ -393,20 +350,6 @@ This package contains a tree of files which can be used as a
 chroot(2) jail for the named(8) program from the BIND package.
 Based on the code from Jan "Yenya" Kasprzak <kas@fi.muni.cz>
 
-%if %{with SDB}
-%package sdb-chroot
-Summary:        A chroot runtime environment for the ISC BIND DNS server, named-sdb(8)
-Prefix:         %{chroot_sdb_prefix}
-# grep is required due to setup-named-chroot.sh script
-Requires:       grep
-Requires:       bind-sdb%{?_isa} = %{epoch}:%{version}-%{release}
-
-%description sdb-chroot
-This package contains a tree of files which can be used as a
-chroot(2) jail for the named-sdb(8) program from the BIND package.
-Based on the code from Jan "Yenya" Kasprzak <kas@fi.muni.cz>
-%endif
-
 
 %if %{with DLZ}
 %if %{with BDB}
@@ -500,32 +443,6 @@ cp -r lib/ns{,-pkcs11}
 %patch150 -p1 -b .engine-pkcs11
 %endif
 
-%if %{with SDB}
-mkdir bin/named-sdb
-cp -r bin/named/* bin/named-sdb
-# SDB ldap
-cp -fp contrib/sdb/ldap/ldapdb.[ch] bin/named-sdb
-# SDB postgreSQL
-cp -fp contrib/sdb/pgsql/pgsqldb.[ch] bin/named-sdb
-# SDB sqlite
-cp -fp contrib/sdb/sqlite/sqlitedb.[ch] bin/named-sdb
-# SDB Berkeley DB - needs to be ported to DB4!
-#cp -fp contrib/sdb/bdb/bdb.[ch] bin/named_sdb
-# SDB dir
-cp -fp contrib/sdb/dir/dirdb.[ch] bin/named-sdb
-# SDB tools
-mkdir -p bin/sdb_tools
-cp -fp %{SOURCE30} bin/sdb_tools/ldap2zone.c
-cp -fp %{SOURCE7} bin/sdb_tools/Makefile.in
-#cp -fp contrib/sdb/bdb/zone2bdb.c bin/sdb_tools
-cp -fp contrib/sdb/ldap/{zone2ldap.1,zone2ldap.c} bin/sdb_tools
-cp -fp contrib/sdb/pgsql/zonetodb.c bin/sdb_tools
-cp -fp contrib/sdb/sqlite/zone2sqlite.c bin/sdb_tools
-%patch12 -p1 -b .sdb
-%patch17 -p1 -b .fix_sdb_ldap
-%patch137 -p1 -b .strlcat_fix
-%endif
-
 %patch133 -p1 -b .rh640538
 #%patch134 -p1 -b .rh669163
 
@@ -534,11 +451,6 @@ cp -fp contrib/sdb/sqlite/zone2sqlite.c bin/sdb_tools
 for i in bin/named/{,unix}/Makefile.in; do
   sed -i 's|fpie|fPIE|g' $i
 done
-%if %{with SDB}
-for i in bin/named-sdb/{,unix}/Makefile.in; do
-  sed -i 's|fpie|fPIE|g' $i
-done
-%endif
 %endif
 :;
 
@@ -601,7 +513,7 @@ export LIBDIR_SUFFIX
   --with-pkcs11=%{_libdir}/pkcs11/libsofthsm2.so \
 %endif
   --with-dlopen=yes \
-%if %{with SDB} || %{with DLZ}
+%if %{with DLZ}
   --with-dlz-ldap=yes \
   --with-dlz-postgres=yes \
   --with-dlz-mysql=yes \
@@ -756,23 +668,6 @@ popd
 touch ${RPM_BUILD_ROOT}/%{chroot_prefix}%{_sysconfdir}/named.conf
 #end chroot
 
-#sdb-chroot
-%if %{with SDB}
-for D in %{chroot_create_directories}
-do
-  mkdir -p ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}${D}
-done
-
-# create symlink as it is on real filesystem
-pushd ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}%{_localstatedir}
-ln -s ../run run
-popd
-
-# these are required to prevent them being erased during upgrade of previous
-touch ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}%{_sysconfdir}/named.conf
-%endif
-#end sdb-chroot
-
 pushd build
 make DESTDIR=${RPM_BUILD_ROOT} install
 popd
@@ -786,12 +681,6 @@ install -m 644 %{SOURCE37} ${RPM_BUILD_ROOT}%{_unitdir}
 install -m 644 %{SOURCE38} ${RPM_BUILD_ROOT}%{_unitdir}
 install -m 644 %{SOURCE44} ${RPM_BUILD_ROOT}%{_unitdir}
 install -m 644 %{SOURCE46} ${RPM_BUILD_ROOT}%{_unitdir}
-
-%if %{with SDB}
-install -m 644 %{SOURCE39} ${RPM_BUILD_ROOT}%{_unitdir}
-install -m 644 %{SOURCE40} ${RPM_BUILD_ROOT}%{_unitdir}
-install -m 644 %{SOURCE45} ${RPM_BUILD_ROOT}%{_unitdir}
-%endif
 
 %if %{with PKCS11}
 install -m 644 %{SOURCE47} ${RPM_BUILD_ROOT}%{_unitdir}
@@ -814,11 +703,6 @@ install -m 644 %SOURCE3 ${RPM_BUILD_ROOT}/etc/logrotate.d/named
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
 install -m 644 %{SOURCE1} ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/named
 install -m 644 %{SOURCE49} ${RPM_BUILD_ROOT}%{_sysconfdir}/named-chroot.files
-%if %{with SDB}
-mkdir -p ${RPM_BUILD_ROOT}/etc/openldap/schema
-install -m 644 %{SOURCE8} ${RPM_BUILD_ROOT}/etc/openldap/schema/dnszone.schema
-install -m 644 %{SOURCE12} contrib/sdb/pgsql/
-%endif
 
 %if %{with DLZ}
   pushd build
@@ -857,14 +741,6 @@ find ${RPM_BUILD_ROOT}/%{_libdir} -name '*.la' -exec '/bin/rm' '-f' '{}' ';';
 rm -f ${RPM_BUILD_ROOT}/%{_libdir}/bind9/*so
 rm -rf ${RPM_BUILD_ROOT}/%{_includedir}/bind9
 rm -f ${RPM_BUILD_ROOT}/%{_mandir}/man3/lwres*
-%endif
-
-# SDB manpages
-%if %{with SDB}
-install -m 644 %{SOURCE31} ${RPM_BUILD_ROOT}%{_mandir}/man1/ldap2zone.1
-install -m 644 %{SOURCE32} ${RPM_BUILD_ROOT}%{_mandir}/man8/named-sdb.8
-install -m 644 %{SOURCE33} ${RPM_BUILD_ROOT}%{_mandir}/man1/zonetodb.1
-install -m 644 %{SOURCE34} ${RPM_BUILD_ROOT}%{_mandir}/man1/zone2sqlite.1
 %endif
 
 # PKCS11 versions manpages
@@ -972,20 +848,6 @@ if [ -e "%{_sysconfdir}/selinux/config" ]; then
   %selinux_unset_booleans -s mls %{selinuxbooleans}
 fi
 
-%if %{with SDB}
-%post sdb
-# Initial installation 
-%systemd_post named-sdb.service
-
-%preun sdb
-# Package removal, not upgrade
-%systemd_preun named-sdb.service
-
-%postun sdb
-# Package upgrade, not uninstall
-%systemd_postun_with_restart named-sdb.service
-%endif
-
 %if %{with PKCS11}
 %post pkcs11
 # Initial installation
@@ -1051,29 +913,6 @@ fi;
 %systemd_postun_with_restart named-chroot.service
 
 
-%if %{with SDB}
-
-%post sdb-chroot
-%systemd_post named-sdb-chroot.service
-%chroot_fix_devices %{chroot_sdb_prefix}
-:;
-
-%posttrans sdb-chroot
-if [ -x /usr/sbin/selinuxenabled ] && /usr/sbin/selinuxenabled; then
-  [ -x /sbin/restorecon ] && /sbin/restorecon %{chroot_sdb_prefix}/dev/* > /dev/null 2>&1;
-fi;
-:;
-
-%preun sdb-chroot
-%systemd_preun named-sdb-chroot.service 
-:;
-
-%postun sdb-chroot
-# Package upgrade, not uninstall
-%systemd_postun_with_restart named-sdb-chroot.service
-
-%endif
-
 %files
 # TODO: Move from lib/bind to lib/named, as used by upstream
 %{_libdir}/bind
@@ -1130,24 +969,6 @@ fi;
 %config(noreplace) %{_sysconfdir}/logrotate.d/named
 %defattr(-,named,named,-)
 %dir /run/named
-
-%if %{with SDB}
-%files sdb
-%{_unitdir}/named-sdb.service
-%{_mandir}/man1/zone2ldap.1*
-%{_mandir}/man1/ldap2zone.1*
-%{_mandir}/man1/zonetodb.1*
-%{_mandir}/man1/zone2sqlite.1*
-%{_mandir}/man8/named-sdb.8*
-%doc contrib/sdb/ldap/README.ldap contrib/sdb/ldap/INSTALL.ldap contrib/sdb/pgsql/README.sdb_pgsql
-%dir %{_sysconfdir}/openldap/schema
-%config(noreplace) %{_sysconfdir}/openldap/schema/dnszone.schema
-%{_sbindir}/named-sdb
-%{_sbindir}/zone2ldap
-%{_sbindir}/ldap2zone
-%{_sbindir}/zonetodb
-%{_sbindir}/zone2sqlite
-%endif
 
 %files libs
 %{_libdir}/libbind9.so.1600*
@@ -1266,44 +1087,6 @@ fi;
 %dir %{chroot_prefix}/run/named
 %{chroot_prefix}%{_localstatedir}/run
 
-%if %{with SDB}
-%files sdb-chroot
-%config(noreplace) %{_sysconfdir}/named-chroot.files
-%{_unitdir}/named-sdb-chroot.service
-%{_unitdir}/named-sdb-chroot-setup.service
-%{_libexecdir}/setup-named-chroot.sh
-%defattr(0664,root,named,-)
-%ghost %dev(c,1,3) %verify(not mtime) %{chroot_sdb_prefix}/dev/null
-%ghost %dev(c,1,8) %verify(not mtime) %{chroot_sdb_prefix}/dev/random
-%ghost %dev(c,1,9) %verify(not mtime) %{chroot_sdb_prefix}/dev/urandom
-%ghost %dev(c,1,5) %verify(not mtime) %{chroot_sdb_prefix}/dev/zero
-%defattr(0640,root,named,0750)
-%dir %{chroot_sdb_prefix}
-%dir %{chroot_sdb_prefix}/dev
-%dir %{chroot_sdb_prefix}%{_sysconfdir}
-%dir %{chroot_sdb_prefix}%{_sysconfdir}/named
-%dir %{chroot_sdb_prefix}%{_sysconfdir}/pki
-%dir %{chroot_sdb_prefix}%{_sysconfdir}/pki/dnssec-keys
-%dir %{chroot_sdb_prefix}%{_sysconfdir}/crypto-policies
-%dir %{chroot_sdb_prefix}%{_sysconfdir}/crypto-policies/back-ends
-%dir %{chroot_sdb_prefix}%{_localstatedir}
-%dir %{chroot_sdb_prefix}/run
-%ghost %config(noreplace) %{chroot_sdb_prefix}%{_sysconfdir}/named.conf
-%defattr(0660,root,named,01770)
-%dir %{chroot_sdb_prefix}%{_localstatedir}/named
-%defattr(-,root,root,-)
-%dir %{chroot_sdb_prefix}/usr
-%dir %{chroot_sdb_prefix}/%{_libdir}
-%dir %{chroot_sdb_prefix}/%{_libdir}/bind
-%dir %{chroot_sdb_prefix}/%{_datadir}/GeoIP
-%defattr(0660,named,named,0770)
-%dir %{chroot_sdb_prefix}%{_localstatedir}/tmp
-%dir %{chroot_sdb_prefix}%{_localstatedir}/log
-%defattr(-,named,named,-)
-%dir %{chroot_sdb_prefix}/run/named
-%{chroot_sdb_prefix}%{_localstatedir}/run
-%endif
-
 %if %{with PKCS11}
 %files pkcs11
 %{_sbindir}/named-pkcs11
@@ -1337,9 +1120,6 @@ fi;
 
 %if %{with DLZ} && %{with BDB}
 %files dlz-bdb
-%if %{with SDB}
-%{_sbindir}/dlzbdb
-%endif
 %{_libdir}/bind/dlz_bdbhpt_dynamic.so
 %doc contrib/dlz/modules/bdbhpt/testing/*
 %doc contrib/dlz/modules/bdbhpt/README*
