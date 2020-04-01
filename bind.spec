@@ -177,7 +177,7 @@ BuildRequires:  python3-ply
 BuildRequires:  findutils sed
 BuildRequires:  gnupg2
 BuildRequires:  libuv-devel
-%if %{with SDB}
+%if %{with DLZ}
 BuildRequires:  openldap-devel, libpq-devel, sqlite-devel, mariadb-connector-c-devel
 %endif
 %if %{with BDB}
