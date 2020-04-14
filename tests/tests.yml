@@ -8,7 +8,7 @@
     repositories:
     - repo: "https://github.com/InfrastructureServices/bind-tests.git"
       dest: "bind-tests"
-      branch: "sanity-tests"
+      branch: "master"
     fmf_filter: "tier: 1"
     required_packages:
     - bind
