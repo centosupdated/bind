@@ -1,4 +1,4 @@
-From df27b2a23a195f844687c424a9117d4da14bc6dd Mon Sep 17 00:00:00 2001
+From 64f29512679fd00c89473d93d8b22017b018dd8f Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Petr=20Men=C5=A1=C3=ADk?= <pemensik@redhat.com>
 Date: Wed, 30 Jan 2019 14:37:17 +0100
 Subject: [PATCH] Create feature-test in source directory
@@ -41,7 +41,7 @@ index dd25774..cb187e5 100644
  
  docclean manclean maintainer-clean::
 diff --git a/bin/tests/system/conf.sh.in b/bin/tests/system/conf.sh.in
-index 0d83fdf..be4123b 100644
+index 2317bd8..5015d5c 100644
 --- a/bin/tests/system/conf.sh.in
 +++ b/bin/tests/system/conf.sh.in
 @@ -37,7 +37,7 @@ DELV=$TOP/bin/delv/delv
@@ -51,8 +51,8 @@ index 0d83fdf..be4123b 100644
 -FEATURETEST=$TOP/bin/tests/system/feature-test
 +FEATURETEST=$TOP/bin/named/feature-test
  FSTRM_CAPTURE=@FSTRM_CAPTURE@
+ HOST=$TOP/bin/dig/host
  IMPORTKEY=$TOP/bin/dnssec/dnssec-importkey
- JOURNALPRINT=$TOP/bin/tools/named-journalprint
 -- 
 2.21.1
 
