@@ -57,6 +57,7 @@
 %global sover_isc 1602
 %global sover_irs 1600
 %global sover_isccfg 1600
+%global sover_ns 1602
 
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
@@ -115,7 +116,6 @@ Patch149:bind-9.11-kyua-pkcs11.patch
 Patch137:bind-9.10-use-of-strlcat.patch
 Patch140:bind-9.11-rh1410433.patch
 # Avoid conflicts with OpenSSL PKCS11 engine
-Patch150:bind-9.11-engine-pkcs11.patch
 Patch154:bind-9.11-oot-manual.patch
 Patch157:bind-9.11-fips-tests.patch
 Patch164:bind-9.11-rh1666814.patch
@@ -445,7 +445,6 @@ cp -r lib/dns{,-pkcs11}
 cp -r lib/ns{,-pkcs11}
 %patch136 -p1 -b .dist_pkcs11
 %patch149 -p1 -b .kyua-pkcs11
-%patch150 -p1 -b .engine-pkcs11
 %endif
 
 %patch133 -p1 -b .rh640538
@@ -978,7 +977,7 @@ fi;
 %files libs
 %{_libdir}/libbind9.so.1600*
 %{_libdir}/libisccc.so.1600*
-%{_libdir}/libns.so.1602*
+%{_libdir}/libns.so.%{sover_ns}*
 
 %files libs-lite
 %{_libdir}/libdns.so.%{sover_dns}*
@@ -1113,14 +1112,14 @@ fi;
 
 %files pkcs11-libs
 %{_libdir}/libdns-pkcs11.so.%{sover_dns}*
-%{_libdir}/libisc-pkcs11.so.%{sover_isc}*
+%{_libdir}/libns-pkcs11.so.%{sover_ns}*
 
 %files pkcs11-devel
 %{_includedir}/bind9/pk11/*.h
 %exclude %{_includedir}/bind9/pk11/site.h
 %{_includedir}/bind9/pkcs11
 %{_libdir}/libdns-pkcs11.so
-%{_libdir}/libisc-pkcs11.so
+%{_libdir}/libns-pkcs11.so
 %endif
 
 %if %{with DLZ} && %{with BDB}
