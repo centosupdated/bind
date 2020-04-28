@@ -1,4 +1,4 @@
-From 38ae0949251e7bd228858120d8eaa2a697f84f1a Mon Sep 17 00:00:00 2001
+From 83b889c238282b210f874a3ad81bb56299767495 Mon Sep 17 00:00:00 2001
 From: Petr Mensik <pemensik@redhat.com>
 Date: Mon, 5 Aug 2019 11:54:03 +0200
 Subject: [PATCH] Allow explicit disabling of autodisabled MD5
@@ -15,16 +15,16 @@ other usage.
  3 files changed, 21 insertions(+), 20 deletions(-)
 
 diff --git a/bin/named/server.c b/bin/named/server.c
-index 1afb461226..8116cab0cb 100644
+index 5b57371..51702ab 100644
 --- a/bin/named/server.c
 +++ b/bin/named/server.c
-@@ -1530,12 +1530,12 @@ disable_algorithms(const cfg_obj_t *disabled, dns_resolver_t *resolver) {
+@@ -1547,12 +1547,12 @@ disable_algorithms(const cfg_obj_t *disabled, dns_resolver_t *resolver) {
  		r.length = strlen(r.base);
  
  		result = dns_secalg_fromtext(&alg, &r);
 -		if (result != ISC_R_SUCCESS) {
 +		if (result != ISC_R_SUCCESS && result != ISC_R_DISABLED) {
- 			isc_uint8_t ui;
+ 			uint8_t ui;
  			result = isc_parse_uint8(&ui, r.base, 10);
  			alg = ui;
  		}
@@ -34,10 +34,10 @@ index 1afb461226..8116cab0cb 100644
  				    ns_g_lctx, ISC_LOG_ERROR,
  				    "invalid algorithm");
 diff --git a/lib/bind9/check.c b/lib/bind9/check.c
-index 1a3d534799..545e3c6a5e 100644
+index e0803d4..8023784 100644
 --- a/lib/bind9/check.c
 +++ b/lib/bind9/check.c
-@@ -298,6 +298,10 @@ disabled_algorithms(const cfg_obj_t *disabled, isc_log_t *logctx) {
+@@ -302,6 +302,10 @@ disabled_algorithms(const cfg_obj_t *disabled, isc_log_t *logctx) {
  		r.length = strlen(r.base);
  
  		tresult = dns_secalg_fromtext(&alg, &r);
@@ -49,10 +49,10 @@ index 1a3d534799..545e3c6a5e 100644
  			cfg_obj_log(cfg_listelt_value(element), logctx,
  				    ISC_LOG_ERROR, "invalid algorithm '%s'",
 diff --git a/lib/dns/rcode.c b/lib/dns/rcode.c
-index d1fa8d5870..d57a798e29 100644
+index f51d548..c49b8d1 100644
 --- a/lib/dns/rcode.c
 +++ b/lib/dns/rcode.c
-@@ -124,7 +124,6 @@
+@@ -126,7 +126,6 @@
  #endif
  
  #define SECALGNAMES \
@@ -60,7 +60,7 @@ index d1fa8d5870..d57a798e29 100644
  	DH_SECALGNAMES \
  	DSA_SECALGNAMES \
  	{ DNS_KEYALG_ECC, "ECC", 0 }, \
-@@ -176,6 +175,7 @@ static struct tbl rcodes[] = { RCODENAMES ERCODENAMES };
+@@ -178,6 +177,7 @@ static struct tbl rcodes[] = { RCODENAMES ERCODENAMES };
  static struct tbl tsigrcodes[] = { RCODENAMES TSIGRCODENAMES };
  static struct tbl certs[] = { CERTNAMES };
  static struct tbl secalgs[] = { SECALGNAMES };
@@ -68,7 +68,7 @@ index d1fa8d5870..d57a798e29 100644
  static struct tbl secprotos[] = { SECPROTONAMES };
  static struct tbl hashalgs[] = { HASHALGNAMES };
  static struct tbl dsdigests[] = { DSDIGESTNAMES };
-@@ -348,33 +348,30 @@ dns_cert_totext(dns_cert_t cert, isc_buffer_t *target) {
+@@ -358,33 +358,30 @@ dns_cert_totext(dns_cert_t cert, isc_buffer_t *target) {
  	return (dns_mnemonic_totext(cert, target, certs));
  }
  
@@ -77,7 +77,7 @@ index d1fa8d5870..d57a798e29 100644
 -	struct tbl *algs = secalgs;
 -
 -#ifndef PK11_MD5_DISABLE
--	if (isc_md5_available() == ISC_FALSE) {
+-	if (!isc_md5_available()) {
 -		while (algs->name != NULL &&
 -		       algs->value == DNS_KEYALG_RSAMD5)
 -			++algs;
@@ -97,7 +97,7 @@ index d1fa8d5870..d57a798e29 100644
 +	                               secalgs, 0xff);
 +	if (result != ISC_R_SUCCESS) {
 +		result = dns_mnemonic_fromtext(&value, source,
-+	        	                       md5_secalgs, 0xff);
++	                                       md5_secalgs, 0xff);
 +		if (result != ISC_R_SUCCESS) {
 +			return (result);
 +		} else if (!isc_md5_available()) {
