@@ -1,18 +1,18 @@
-From 0430b3ac66169eea7a74aaa8bfca50400d3497cf Mon Sep 17 00:00:00 2001
+From 9683a4d2524b870c4cee09259cb5eb7b8075a507 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Petr=20Men=C5=A1=C3=ADk?= <pemensik@redhat.com>
 Date: Tue, 18 Dec 2018 16:06:26 +0100
 Subject: [PATCH] Make absolute hostname by dns API instead of strings
 
 Duplicate all strings in dc_list. Free allocated memory on each record.
 ---
- bin/sdb_tools/zone2ldap.c | 71 +++++++++++++++++++++++++--------------
- 1 file changed, 45 insertions(+), 26 deletions(-)
+ bin/sdb_tools/zone2ldap.c | 70 +++++++++++++++++++++++++--------------
+ 1 file changed, 45 insertions(+), 25 deletions(-)
 
 diff --git a/bin/sdb_tools/zone2ldap.c b/bin/sdb_tools/zone2ldap.c
-index 76186b5..28df191 100644
+index d59936c..9ba73b8 100644
 --- a/bin/sdb_tools/zone2ldap.c
 +++ b/bin/sdb_tools/zone2ldap.c
-@@ -87,6 +87,10 @@ int get_attr_list_size (char **tmp);
+@@ -84,6 +84,10 @@ int get_attr_list_size (char **tmp);
  /* Get a DN */
  char *build_dn_from_dc_list (char **dc_list, unsigned int ttl, int flag, char *zone);
  
@@ -23,7 +23,7 @@ index 76186b5..28df191 100644
  /* Add to RR list */
  void add_to_rr_list (char *dn, char *name, char *type, char *data,
  		     unsigned int ttl, unsigned int flags);
-@@ -123,6 +127,7 @@ static char dNSTTL            []="dNSTTL";
+@@ -120,6 +124,7 @@ static char dNSTTL            []="dNSTTL";
  static char zoneName          []="zoneName";
  static char dc                []="dc";
  static char sameZone          []="@";
@@ -31,7 +31,7 @@ index 76186b5..28df191 100644
  /* LDAPMod mod_values: */
  static char *objectClasses    []= { &(topClass[0]), &(dNSZoneClass[0]), NULL };
  static char *topObjectClasses []= { &(topClass[0]), &(dcObjectClass[0]), &(dNSZoneClass[0]), NULL };
-@@ -396,6 +401,8 @@ main (int argc, char **argv)
+@@ -391,6 +396,8 @@ main (int argc, char **argv)
  	    }
  
  	}
@@ -40,7 +40,7 @@ index 76186b5..28df191 100644
      }
    else
      {
-@@ -451,12 +458,18 @@ generate_ldap (dns_name_t * dnsname, dns_rdata_t * rdata, unsigned int ttl)
+@@ -446,12 +453,18 @@ generate_ldap (dns_name_t * dnsname, dns_rdata_t * rdata, unsigned int ttl)
    char data[2048];
    char **dc_list;
    char *dn;
@@ -59,7 +59,7 @@ index 76186b5..28df191 100644
    isc_result_check (result, "dns_name_totext");
    name[isc_buffer_usedlength (&buff)] = 0;
  
-@@ -478,6 +491,7 @@ generate_ldap (dns_name_t * dnsname, dns_rdata_t * rdata, unsigned int ttl)
+@@ -473,6 +486,7 @@ generate_ldap (dns_name_t * dnsname, dns_rdata_t * rdata, unsigned int ttl)
      printf ("Adding %s (%s %s) to run queue list.\n", dn, type, data);
  
    add_to_rr_list (dn, dc_list[len], (char*)type, (char*)data, ttl, DNS_OBJECT);
@@ -67,7 +67,7 @@ index 76186b5..28df191 100644
  }
  
  
-@@ -538,12 +552,9 @@ add_to_rr_list (char *dn, char *name, char *type,
+@@ -533,12 +547,9 @@ add_to_rr_list (char *dn, char *name, char *type,
        if (tmp->attrs == (LDAPMod **) NULL)
  	fatal("calloc");
  
@@ -83,7 +83,7 @@ index 76186b5..28df191 100644
        tmp->attrs[0]->mod_op = LDAP_MOD_ADD;
        tmp->attrs[0]->mod_type = objectClass;
  
-@@ -559,9 +570,18 @@ add_to_rr_list (char *dn, char *name, char *type,
+@@ -554,9 +565,18 @@ add_to_rr_list (char *dn, char *name, char *type,
  	  return;
  	}
  
@@ -103,12 +103,11 @@ index 76186b5..28df191 100644
  
        if (tmp->attrs[1]->mod_values == (char **)NULL)
  	fatal("calloc");
-@@ -705,25 +725,16 @@ char **
- hostname_to_dn_list (char *hostname, char *zone, unsigned int flags)
+@@ -701,24 +721,16 @@ hostname_to_dn_list (char *hostname, char *zone, unsigned int flags)
  {
    char *tmp;
--  int i = 0;
-+  int i = 0, j = 0;
+   int i = 0;
++  int j = 0;
    char *hname=0L, *last=0L;
    int hlen=strlen(hostname), zlen=(strlen(zone));
  
@@ -127,11 +126,11 @@ index 76186b5..28df191 100644
        {
 -	  if( hname == 0 )
 -	      hname=strdup(hostname);
-+	  hname=strdup(hostname);
-   	  last = strdup(sameZone);
++	  hname= strdup(hostname);
+ 	  last = strdup(sameZone);
        }else
-       {	   
-@@ -731,8 +742,6 @@ hostname_to_dn_list (char *hostname, char *zone, unsigned int flags)
+       {
+@@ -726,8 +738,6 @@ hostname_to_dn_list (char *hostname, char *zone, unsigned int flags)
  	     ||( strcmp( hostname + (hlen - zlen), zone ) != 0)
  	    )
  	  {
@@ -140,7 +139,7 @@ index 76186b5..28df191 100644
  	      hname=(char*)malloc( hlen + zlen + 1);
  	      if( *zone == '.' )
  		  sprintf(hname, "%s%s", hostname, zone);
-@@ -740,8 +749,7 @@ hostname_to_dn_list (char *hostname, char *zone, unsigned int flags)
+@@ -735,8 +745,7 @@ hostname_to_dn_list (char *hostname, char *zone, unsigned int flags)
  		  sprintf(hname,"%s",zone);
  	  }else
  	  {
@@ -150,7 +149,7 @@ index 76186b5..28df191 100644
  	  }
  	  last = hname;
        }
-@@ -754,18 +762,21 @@ hostname_to_dn_list (char *hostname, char *zone, unsigned int flags)
+@@ -749,18 +758,21 @@ hostname_to_dn_list (char *hostname, char *zone, unsigned int flags)
    for (tmp = strrchr (hname, '.'); tmp != (char *) 0;
         tmp = strrchr (hname, '.'))
    {
@@ -167,7 +166,7 @@ index 76186b5..28df191 100644
 +	  dn_buffer[i++] = dot;
  	  if( tmp == hname )
  	      break;
-       }	  
+       }
    }
 +  for (j=0; j<i; j++)
 +  {
@@ -176,7 +175,7 @@ index 76186b5..28df191 100644
    if( ( last != hname ) && (tmp != hname) )
        dn_buffer[i++] = hname;
    dn_buffer[i++] = last;
-@@ -825,6 +836,14 @@ build_dn_from_dc_list (char **dc_list, unsigned int ttl, int flag, char *zone)
+@@ -820,6 +832,14 @@ build_dn_from_dc_list (char **dc_list, unsigned int ttl, int flag, char *zone)
    return dn;
  }
  
@@ -192,5 +191,5 @@ index 76186b5..28df191 100644
  /* Initialize LDAP Conn */
  void
 -- 
-2.20.1
+2.21.1
 
