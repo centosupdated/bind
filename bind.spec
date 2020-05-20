@@ -53,18 +53,18 @@
 # no more isc-config.sh and bind9-config
 
 # lib*.so.X versions of selected libraries
-%global sover_dns 1602
-%global sover_isc 1602
-%global sover_irs 1600
+%global sover_dns 1603
+%global sover_isc 1603
+%global sover_irs 1601
 %global sover_isccfg 1600
-%global sover_ns 1602
+%global sover_ns 1603
 
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.2
-Release:  4%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.16.3
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -121,7 +121,6 @@ Patch157:bind-9.11-fips-tests.patch
 Patch164:bind-9.11-rh1666814.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
-Patch172:bind-9.11-tests-pkcs11.patch
 
 Requires(post):   systemd
 Requires(preun):  systemd
@@ -435,7 +434,6 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch164 -p1 -b .rh1666814
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
-%patch172 -p1 -b .test-pkcs11
 
 %if %{with PKCS11}
 %patch135 -p1 -b .config-pkcs11
@@ -1159,6 +1157,9 @@ fi;
 
 
 %changelog
+* Wed May 20 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.3-1
+- Update to 9.16.3
+
 * Mon Apr 27 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.2-4
 - Enable PKCS#11 builds again
 
