@@ -1159,6 +1159,7 @@ fi;
 %changelog
 * Wed May 20 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.3-1
 - Update to 9.16.3
+- Make initscripts just optional dependency
 
 * Mon Apr 27 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.2-4
 - Enable PKCS#11 builds again
