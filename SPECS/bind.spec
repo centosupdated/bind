@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  16%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.3
+Release:  16%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.6
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -163,6 +163,11 @@ Patch176: bind-9.11-rh1753259.patch
 Patch177: bind-9.11-rh1743572-2.patch
 Patch178: bind-9.11-rh1781576.patch
 Patch179: bind-9.11-disab-timer-test.patch
+Patch180: bind-9.11.13-CVE-2020-8616.patch
+Patch181: bind-9.11.13-CVE-2020-8617.patch
+Patch185: bind-9.11-CVE-2020-8616-test.patch
+Patch186: bind-9.11-CVE-2020-8617-test.patch
+Patch187: bind-9.11-edns512-tcp-loops.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -519,6 +524,11 @@ are used for building ISC DHCP.
 %patch176 -p1 -b .rh1753259
 %patch177 -p1 -b .rh1743572
 %patch178 -p1 -b .rh1781576
+%patch180 -p1 -b .CVE-2020-8616
+%patch181 -p1 -b .CVE-2020-8617
+%patch185 -p1 -b .CVE-2020-8616-test
+%patch186 -p1 -b .CVE-2020-8616-test
+%patch187 -p1 -b .edns512-loops
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1500,6 +1510,16 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Wed May 27 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-16.P2.6
+- Fix EDNS512 loops on broken servers
+
+* Fri May 22 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-16.P2.5
+- Add CVE tests to codebase
+
+* Tue May 19 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-16.P2.4
+- Limit number of queries triggered by a request (CVE-2020-8616)
+- Fix invalid tsig request (CVE-2020-8617)
+
 * Wed Mar 04 2020 Miroslav Lichvar <mlichvar@redhat.com> - 32:9.11.4-16.P2.3
 - Disable atomic operations on ppc64, ppc64le, aarch64, ppc (#1779589)
 
