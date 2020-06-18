@@ -63,7 +63,7 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.3
+Version:  9.16.4
 Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
@@ -98,7 +98,7 @@ Source49: named-chroot.files
 
 # Common patches
 Patch10: bind-9.5-PIE.patch
-Patch16: bind-9.3.2-redhat_doc.patch
+Patch16: bind-9.16-redhat_doc.patch
 Patch72: bind-9.5-dlz-64bit.patch
 Patch106:bind93-rh490837.patch
 Patch112:bind97-rh645544.patch
@@ -150,6 +150,8 @@ BuildRequires:  selinux-policy
 # needed for %%{__python3} macro
 BuildRequires:  python3-devel
 BuildRequires:  python3-ply
+BuildRequires:  python3-sphinx
+BuildRequires:  doxygen
 BuildRequires:  findutils sed
 %if 0%{?fedora}
 BuildRequires:  gnupg2
@@ -429,7 +431,7 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch112 -p1 -b .rh645544
 %patch130 -p1 -b .libdb
 %patch140 -p1 -b .rh1410433
-%patch154 -p1 -b .oot-man
+#%patch154 -p1 -b .oot-man # FIXME: sphinx replace?
 %patch157 -p1 -b .fips-tests
 %patch164 -p1 -b .rh1666814
 %patch170 -p1 -b .featuretest-named
@@ -1157,6 +1159,9 @@ fi;
 
 
 %changelog
+* Thu Jun 18 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.4-1
+- Update to 9.16.4
+
 * Wed May 20 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.3-1
 - Update to 9.16.3
 - Make initscripts just optional dependency

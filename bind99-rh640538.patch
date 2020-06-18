@@ -1,44 +1,22 @@
-diff --git a/bin/dig/dig.docbook b/bin/dig/dig.docbook
-index 1079421..f11abd1 100644
---- a/bin/dig/dig.docbook
-+++ b/bin/dig/dig.docbook
-@@ -1177,6 +1177,39 @@ dig +qr www.isc.org any -x 127.0.0.1 isc.org ns +noqr
-     </para>
-   </refsection>
+diff --git a/bin/dig/dig.rst b/bin/dig/dig.rst
+index 3c899ce..3e9957b 100644
+--- a/bin/dig/dig.rst
++++ b/bin/dig/dig.rst
+@@ -616,6 +616,17 @@ like to turn off the IDN support for some reason, use parameters
+ ``+noidnin`` and ``+noidnout`` or define the IDN_DISABLE environment
+ variable.
  
-+  <refsection><info><title>RETURN CODES</title></info>
-+    <para>
-+      <command>Dig</command> return codes are:
-+      <variablelist>
-+        <varlistentry>
-+          <listitem>
-+            <para>0: Everything went well, including things like NXDOMAIN</para>
-+          </listitem>
-+        </varlistentry>
-+        <varlistentry>
-+          <listitem>
-+            <para>1: Usage error</para>
-+          </listitem>
-+        </varlistentry>
-+        <varlistentry>
-+          <listitem>
-+            <para>8: Couldn't open batch file</para>
-+          </listitem>
-+        </varlistentry>
-+        <varlistentry>
-+          <listitem>
-+            <para>9: No reply from server</para>
-+          </listitem>
-+        </varlistentry>
-+        <varlistentry>
-+          <listitem>
-+            <para>10: Internal error</para>
-+          </listitem>
-+        </varlistentry>
-+      </variablelist>
-+    </para>
-+  </refsection>
++Return codes
++~~~~~~~~~~~~
 +
-   <refsection><info><title>FILES</title></info>
++``dig`` return codes are:
++
++   0: Everything went well, including things like NXDOMAIN
++   1: Usage error
++   8: Couldn't open batch file
++   9: No reply from server
++   10: Internal error
++
+ Files
+ ~~~~~
  
-     <para><filename>/etc/resolv.conf</filename>

@@ -1,4 +1,4 @@
-From 124c9e4c0500e7589ee63376e8f860f4abc675f2 Mon Sep 17 00:00:00 2001
+From c42c0ff6f6e0e920356d99b9ed26ed52544621c2 Mon Sep 17 00:00:00 2001
 From: Petr Mensik <pemensik@redhat.com>
 Date: Fri, 18 Oct 2019 21:30:52 +0200
 Subject: [PATCH] Move USE_PKCS11 and USE_OPENSSL out of config.h
@@ -13,7 +13,7 @@ Move it as normal define to CDEFINES.
  3 files changed, 16 insertions(+), 6 deletions(-)
 
 diff --git a/bin/confgen/Makefile.in b/bin/confgen/Makefile.in
-index 1f5165a..ef3e70c 100644
+index 1b7512d..c126bf3 100644
 --- a/bin/confgen/Makefile.in
 +++ b/bin/confgen/Makefile.in
 @@ -22,7 +22,7 @@ VERSION=@BIND9_VERSION@
@@ -26,12 +26,12 @@ index 1f5165a..ef3e70c 100644
  
  ISCCFGLIBS =	../../lib/isccfg/libisccfg.@A@
 diff --git a/configure.ac b/configure.ac
-index fde41dc..e5cc3cd 100644
+index eaa6b12..2ff68a5 100644
 --- a/configure.ac
 +++ b/configure.ac
-@@ -889,10 +889,14 @@ AS_CASE([$enable_native_pkcs11],
- AC_SUBST([PKCS11_TEST])
+@@ -900,10 +900,14 @@ AC_SUBST([PKCS11_TEST])
  AC_SUBST([PKCS11_TOOLS])
+ AC_SUBST([PKCS11_MANS])
  
 +USE_PKCS11='-DUSE_PKCS11=0'
 +USE_OPENSSL='-DUSE_OPENSSL=0'
@@ -79,5 +79,5 @@ index 116e2d2..99bdf5b 100644
  		dst_hmac_key_t *hmac_key;
  	} keydata; /*%< pointer to key in crypto pkg fmt */
 -- 
-2.21.1
+2.26.2
 
