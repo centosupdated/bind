@@ -25,10 +25,12 @@
 %bcond_without UNITTEST
 %bcond_without DNSTAP
 %bcond_without LMDB
+%bcond_without DOC
 %else
 %bcond_with    UNITTEST
 %bcond_with    DNSTAP
 %bcond_with    LMDB
+%bcond_with    DOC
 %endif
 %bcond_with    TSAN
 
@@ -115,8 +117,6 @@ Patch149:bind-9.11-kyua-pkcs11.patch
 # introduced by https://source.isc.org/cgi-bin/gitweb.cgi?p=bind9.git;a=commit;h=fc9f0ac5778f78003a7acc957a23711811fec122
 Patch137:bind-9.10-use-of-strlcat.patch
 Patch140:bind-9.11-rh1410433.patch
-# Avoid conflicts with OpenSSL PKCS11 engine
-Patch154:bind-9.11-oot-manual.patch
 Patch157:bind-9.11-fips-tests.patch
 Patch164:bind-9.11-rh1666814.patch
 Patch170:bind-9.11-feature-test-named.patch
@@ -150,8 +150,6 @@ BuildRequires:  selinux-policy
 # needed for %%{__python3} macro
 BuildRequires:  python3-devel
 BuildRequires:  python3-ply
-BuildRequires:  python3-sphinx
-BuildRequires:  doxygen
 BuildRequires:  findutils sed
 %if 0%{?fedora}
 BuildRequires:  gnupg2
@@ -192,7 +190,11 @@ BuildRequires:  libmaxminddb-devel
 BuildRequires:  fstrm-devel protobuf-c-devel
 %endif
 # Needed to regenerate dig.1 manpage
-BuildRequires: docbook-style-xsl, libxslt
+%if %{with DOC}
+BuildRequires:  python3-sphinx python3-sphinx_rtd_theme
+BuildRequires:  python3-sphinx-latex latexmk texlive-xetex texlive-xindy
+BuildRequires:  doxygen
+%endif
 %if %{with TSAN}
 BuildRequires: libtsan
 %endif
@@ -416,6 +418,25 @@ BuildArch: noarch
 %description -n python3-bind
 This package provides a module which allows commands to be sent to rndc directly from Python programs.
 
+%if %{with DOC}
+%package doc
+Summary:   Documentation for BIND
+Requires:  bind-license = %{epoch}:%{version}-%{release}
+BuildArch: noarch
+
+%description doc
+BIND (Berkeley Internet Name Domain) is an implementation of the DNS
+(Domain Name System) protocols. BIND includes a DNS server (named),
+which resolves host names to IP addresses; a resolver library
+(routines for applications to use when interfacing with DNS); and
+tools for verifying that the DNS server is operating properly.
+
+This package contains BIND 9 Administrator Reference Manual
+in HTML and PDF format.
+%end
+
+%endif
+
 %prep
 %if 0%{?gpgverify:1}
 # RHEL does not yet support this verification
@@ -431,7 +452,6 @@ This package provides a module which allows commands to be sent to rndc directly
 %patch112 -p1 -b .rh645544
 %patch130 -p1 -b .libdb
 %patch140 -p1 -b .rh1410433
-#%patch154 -p1 -b .oot-man # FIXME: sphinx replace?
 %patch157 -p1 -b .fips-tests
 %patch164 -p1 -b .rh1666814
 %patch170 -p1 -b .featuretest-named
@@ -573,6 +593,10 @@ popd
 pushd bin/python
 make man
 popd
+
+%if %{with DOC}
+  make doc
+%endif
 
 %if %{with DLZ}
   pushd contrib/dlz
@@ -763,6 +787,11 @@ ln -s dnssec-verify.8.gz dnssec-verify-pkcs11.8.gz
 popd
 %endif
 
+pushd ${RPM_BUILD_ROOT}%{_mandir}/man8
+ln -s ddns-confgen.8.gz tsig-keygen.8.gz
+ln -s named-checkzone.8.gz named-compilezone.8.gz
+popd
+
 # Ghost config files:
 touch ${RPM_BUILD_ROOT}%{_localstatedir}/log/named.log
 
@@ -945,7 +974,6 @@ fi;
 %{_mandir}/man8/named-journalprint.8*
 %{_mandir}/man8/filter-aaaa.8.gz
 %doc CHANGES README named.conf.default
-%doc doc/arm/*html doc/arm/*pdf
 %doc sample/
 
 # Hide configuration
@@ -1157,10 +1185,16 @@ fi;
 %{python3_sitelib}/*.egg-info
 %{python3_sitelib}/isc/
 
+%if %{with DOC}
+%files doc
+%doc build/doc/arm/_build/html
+%doc build/doc/arm/Bv9ARM.pdf
+%endif
 
 %changelog
 * Thu Jun 18 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.4-1
 - Update to 9.16.4
+- Create separate bind-doc package with ARM
 
 * Wed May 20 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.3-1
 - Update to 9.16.3
