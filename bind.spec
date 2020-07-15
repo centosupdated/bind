@@ -56,18 +56,18 @@
 # no more isc-config.sh and bind9-config
 
 # lib*.so.X versions of selected libraries
-%global sover_dns 1603
-%global sover_isc 1603
+%global sover_dns 1605
+%global sover_isc 1605
 %global sover_irs 1601
 %global sover_isccfg 1600
-%global sover_ns 1603
+%global sover_ns 1604
 
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.4
-Release:  2%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.16.5
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -1209,6 +1209,9 @@ fi;
 %endif
 
 %changelog
+* Wed Jul 15 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.5-1
+- Update to 9.16.5
+
 * Fri Jun 19 2020 Petr Menšík <pemensik@redhat.com> - 32:9.16.4-2
 - Move html into doc/bind
 
