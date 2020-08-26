@@ -521,7 +521,6 @@ cp -frp contrib/dlz/modules build/contrib/dlz/modules
 pushd build
 LIBDIR_SUFFIX=
 export LIBDIR_SUFFIX
-export TEXMFVAR="`pwd`" # avoid using home for pdf latex files
 %configure \
   --with-python=%{__python3} \
   --with-libtool \
@@ -579,7 +578,15 @@ export TEXMFVAR="`pwd`" # avoid using home for pdf latex files
 %endif
   popd
 %endif
-make %{?_smp_mflags}
+
+%if %{with DOC}
+# avoid using home for pdf latex files
+export TEXMFVAR="`pwd`"
+export TEXMFCONFIG="`pwd`"
+fmtutil --missing -user
+%endif
+
+%make_build
 
 ### FIXME hack!!!
 ### xsltproc doesn't find properly configured files
@@ -699,7 +706,7 @@ touch ${RPM_BUILD_ROOT}/%{chroot_prefix}%{_sysconfdir}/named.conf
 #end chroot
 
 pushd build
-make DESTDIR=${RPM_BUILD_ROOT} install
+%make_install
 popd
 
 # Remove unwanted files
