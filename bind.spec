@@ -583,8 +583,8 @@ export LIBDIR_SUFFIX
 # avoid using home for pdf latex files
 export TEXMFVAR="`pwd`"
 export TEXMFCONFIG="`pwd`"
-fmtutil-user --listcfg
-fmtutil-user --missing
+fmtutil-user --listcfg || :
+fmtutil-user --missing || :
 %endif
 
 %make_build
