@@ -63,7 +63,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.13
-Release:  5%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  6%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.1
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -157,6 +157,9 @@ Patch179:bind-9.11-rh1790879.patch
 Patch180:bind-9.11.13-rwlock.patch
 Patch181:bind-9.11.13-CVE-2020-8617.patch
 Patch182:bind-9.11.13-CVE-2020-8616.patch
+Patch183:bind-9.11-CVE-2020-8616-test.patch
+Patch184:bind-9.11-CVE-2020-8617-test.patch
+Patch185:bind-9.11-rh1865785.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -513,6 +516,9 @@ are used for building ISC DHCP.
 %patch180 -p1 -b .rwlock
 %patch181 -p1 -b .CVE-2020-8617
 %patch182 -p1 -b .CVE-2020-8616
+%patch183 -p1 -b .CVE-2020-8616-test
+%patch184 -p1 -b .CVE-2020-8616-test
+%patch185 -p1 -b .rh1865785
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
@@ -1490,6 +1496,12 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Tue Aug 04 2020 Tomas Korbar <tkorbar@redhat.com> - 32:9.11.13-6.1
+- Validate configuration files with CIDRs host bits set (#1865785)
+
+* Fri May 22 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.13-5.1
+- Add CVE tests to codebase
+
 * Fri May 15 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.13-5
 - Limit number of queries triggered by a request (CVE-2020-8616)
 
