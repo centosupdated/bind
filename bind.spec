@@ -185,12 +185,6 @@ Requires(post): glibc-common
 Requires(post): grep
 Requires:       bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Requires:       bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
-Obsoletes:      bind-config < 30:9.3.2-34.fc6
-Provides:       bind-config = 30:9.3.2-34.fc6
-Obsoletes:      caching-nameserver < 31:9.4.1-7.fc8
-Provides:       caching-nameserver = 31:9.4.1-7.fc8
-Obsoletes:      dnssec-conf < 1.27-2
-Provides:       dnssec-conf = 1.27-2
 # This wild require should satisfy %%selinux_set_boolean macro only
 # in case it needs to be used
 Requires(post): ((policycoreutils-python-utils and libselinux-utils) if (selinux-policy-targeted or selinux-policy-mls))
@@ -321,8 +315,6 @@ or in the filesystem (dirdb), in addition to the standard in-memory RBT
 
 %package libs-lite
 Summary:  Libraries for working with the DNS protocol
-Obsoletes:bind-libbind-devel < 31:9.3.3-4.fc7
-Provides: bind-libbind-devel = 31:9.3.3-4.fc7
 Requires: bind-license = %{epoch}:%{version}-%{release}
 
 %description libs-lite
@@ -378,8 +370,6 @@ or maintain keys for it.
 
 %package devel
 Summary:  Header files and libraries needed for BIND DNS development
-Obsoletes:bind-libbind-devel < 31:9.3.3-4.fc7
-Provides: bind-libbind-devel = 31:9.3.3-4.fc7
 Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Requires: bind-lite-devel%{?_isa} = %{epoch}:%{version}-%{release}
 
