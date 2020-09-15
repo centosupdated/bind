@@ -874,24 +874,6 @@ fi
 %systemd_postun_with_restart named-pkcs11.service
 %endif
 
-%triggerpostun -n bind -- bind <= 32:9.5.0-20.b1
-if [ "$1" -gt 0 ]; then
-  [ -e /etc/rndc.key ] && chown root:named /etc/rndc.key
-  [ -e /etc/rndc.key ] && chmod 0640 /etc/rndc.key
-fi
-:;
-
-%triggerun -- bind < 32:9.9.0-0.6.rc1
-/sbin/chkconfig --del named >/dev/null 2>&1 || :
-/bin/systemctl try-restart named.service >/dev/null 2>&1 || :
-
-%ldconfig_scriptlets libs
-%ldconfig_scriptlets libs-lite
-
-%if %{with PKCS11}
-%ldconfig_scriptlets pkcs11-libs
-%endif
-
 # Fix permissions on existing device files on upgrade
 %define chroot_fix_devices() \
 if [ $1 -gt 1 ]; then \
@@ -903,6 +885,17 @@ if [ $1 -gt 1 ]; then \
     fi \
   done \
 fi
+
+%triggerun -- bind < 32:9.9.0-0.6.rc1
+/sbin/chkconfig --del named >/dev/null 2>&1 || :
+/bin/systemctl try-restart named.service >/dev/null 2>&1 || :
+
+%ldconfig_scriptlets libs
+%ldconfig_scriptlets libs-lite
+
+%if %{with PKCS11}
+%ldconfig_scriptlets pkcs11-libs
+%endif
 
 %post chroot
 %systemd_post named-chroot.service
