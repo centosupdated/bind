@@ -113,9 +113,6 @@ Patch136:bind-9.10-dist-native-pkcs11.patch
 # Do not use isc-pkcs11.
 Patch149:bind-9.11-kyua-pkcs11.patch
 
-# [ISC-Bugs #42525] non-portable use of strlcat in contrib/sdb/ldap/zone2ldap.c
-# introduced by https://source.isc.org/cgi-bin/gitweb.cgi?p=bind9.git;a=commit;h=fc9f0ac5778f78003a7acc957a23711811fec122
-Patch137:bind-9.10-use-of-strlcat.patch
 Patch140:bind-9.11-rh1410433.patch
 Patch157:bind-9.11-fips-tests.patch
 Patch164:bind-9.11-rh1666814.patch
@@ -449,7 +446,6 @@ cp -r lib/ns{,-pkcs11}
 %endif
 
 %patch133 -p1 -b .rh640538
-#%patch134 -p1 -b .rh669163
 
 # Sparc and s390 arches need to use -fPIE
 %ifarch sparcv9 sparc64 s390 s390x
@@ -691,7 +687,7 @@ install -m 644 %{SOURCE47} ${RPM_BUILD_ROOT}%{_unitdir}
 %else
 # Not packaged without PKCS11
 find ${RPM_BUILD_ROOT}%{_includedir}/bind9/pk11 ${RPM_BUILD_ROOT}%{_includedir}/bind9/pkcs11 \
-	 -name '*.h' \! -name site.h -delete
+  -name '*.h' \! -name site.h -delete
 
 %endif
 
