@@ -320,7 +320,7 @@ Requires: openssl-devel%{?_isa} libxml2-devel%{?_isa}
 Requires: krb5-devel%{?_isa}
 %endif
 %if %{with LMDB}
-Requires: lmdb-devel
+Requires: lmdb-devel%{?_isa}
 %endif
 %if %{with JSON}
 Requires:  json-c-devel%{?_isa}
