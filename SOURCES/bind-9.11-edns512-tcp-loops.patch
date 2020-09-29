@@ -1,4 +1,4 @@
-From b2822c93b89588bceb5213ab7c2e8c30d91e5e6c Mon Sep 17 00:00:00 2001
+From a6331686a8e3a5a2b0d1313de84978cd6d9ef65c Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Micha=C5=82=20K=C4=99pie=C5=84?= <michal@isc.org>
 Date: Thu, 31 Oct 2019 08:48:35 +0100
 Subject: [PATCH] Prevent query loops for misbehaving servers
@@ -21,14 +21,13 @@ server gets reduced to 512 bytes and it is impossible to reach it using
 TCP.
 
 (cherry picked from commit 6cd115994e0d10631172c56a7dab1ace83e946b4)
-(cherry picked from commit a6331686a8e3a5a2b0d1313de84978cd6d9ef65c)
 ---
  bin/tests/system/legacy/tests.sh | 11 +++++++++++
  lib/dns/resolver.c               | 13 +++++++++++++
  2 files changed, 24 insertions(+)
 
 diff --git a/bin/tests/system/legacy/tests.sh b/bin/tests/system/legacy/tests.sh
-index c4356f2456..7c30dcbc12 100755
+index c4356f2..7c30dcb 100755
 --- a/bin/tests/system/legacy/tests.sh
 +++ b/bin/tests/system/legacy/tests.sh
 @@ -142,6 +142,17 @@ grep "status: NOERROR" dig.out.test$n > /dev/null || ret=1
@@ -50,10 +49,10 @@ index c4356f2456..7c30dcbc12 100755
  then
      $PERL $SYSTEMTESTTOP/stop.pl . ns1
 diff --git a/lib/dns/resolver.c b/lib/dns/resolver.c
-index e13d684a4a..93ba77056e 100644
+index 0384b15..36f6b6c 100644
 --- a/lib/dns/resolver.c
 +++ b/lib/dns/resolver.c
-@@ -2744,6 +2744,19 @@ resquery_connected(isc_task_t *task, isc_event_t *event) {
+@@ -2744,10 +2744,22 @@ resquery_connected(isc_task_t *task, isc_event_t *event) {
  			 * No route to remote.
  			 */
  			isc_socket_detach(&query->tcpsocket);
@@ -73,6 +72,7 @@ index e13d684a4a..93ba77056e 100644
  			fctx_cancelquery(&query, NULL, NULL, ISC_TRUE, ISC_FALSE);
  			retry = ISC_TRUE;
  			break;
--- 
-2.21.3
-
+-
+ 		default:
+ 			FCTXTRACE3("query canceled in connected() due to "
+ 				   "unexpected event result; responding",

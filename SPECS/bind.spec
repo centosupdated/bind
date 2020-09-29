@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  16%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.6
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -163,11 +163,15 @@ Patch176: bind-9.11-rh1753259.patch
 Patch177: bind-9.11-rh1743572-2.patch
 Patch178: bind-9.11-rh1781576.patch
 Patch179: bind-9.11-disab-timer-test.patch
-Patch180: bind-9.11.13-CVE-2020-8616.patch
-Patch181: bind-9.11.13-CVE-2020-8617.patch
+Patch180: bind-9.11-rh1744081.patch
+Patch181: bind-9.11-rh1300636.patch
+Patch182: bind-9.11-rh1756201.patch
+Patch183: bind-9.11.13-CVE-2020-8616.patch
+Patch184: bind-9.11.13-CVE-2020-8617.patch
 Patch185: bind-9.11-CVE-2020-8616-test.patch
 Patch186: bind-9.11-CVE-2020-8617-test.patch
-Patch187: bind-9.11-edns512-tcp-loops.patch
+Patch187: bind-9.11-rh1832812.patch
+Patch188: bind-9.11-edns512-tcp-loops.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -524,11 +528,15 @@ are used for building ISC DHCP.
 %patch176 -p1 -b .rh1753259
 %patch177 -p1 -b .rh1743572
 %patch178 -p1 -b .rh1781576
-%patch180 -p1 -b .CVE-2020-8616
-%patch181 -p1 -b .CVE-2020-8617
+%patch180 -p1 -b .rh1744081
+%patch181 -p1 -b .rh1300636
+%patch182 -p1 -b .rh1756201
+%patch183 -p1 -b .CVE-2020-8616
+%patch184 -p1 -b .CVE-2020-8617
 %patch185 -p1 -b .CVE-2020-8616-test
 %patch186 -p1 -b .CVE-2020-8616-test
-%patch187 -p1 -b .edns512-loops
+%patch187 -p1 -b .rh1832812
+%patch188 -p1 -b .edns512-loops
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1510,24 +1518,37 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
-* Wed May 27 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-16.P2.6
+* Fri May 29 2020 Artem Egorenkov <aegorenk@redhat.com> - 32:9.11.4-26.P2
 - Fix EDNS512 loops on broken servers
 
-* Fri May 22 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-16.P2.5
+* Tue May 26 2020 Artem Egorenkov <aegorenk@redhat.com> - 32:9.11.4-25.P2
+- rebinding protection for forwarding DNS server upstream patch (#1832812)
+
+* Fri May 22 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-24.P2
 - Add CVE tests to codebase
 
-* Tue May 19 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-16.P2.4
+* Mon May 18 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-23.P2
 - Limit number of queries triggered by a request (CVE-2020-8616)
 - Fix invalid tsig request (CVE-2020-8617)
 
-* Wed Mar 04 2020 Miroslav Lichvar <mlichvar@redhat.com> - 32:9.11.4-16.P2.3
-- Disable atomic operations on ppc64, ppc64le, aarch64, ppc (#1779589)
+* Wed Mar 18 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-22.P2
+- Solve often priming queries on some forwarder (#1756201)
 
-* Sat Feb 22 2020 Tomas Korbar <tkorbar@redhat.com> - 32:9.11.4-16.P2.2
+* Mon Mar 16 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-21.P2
+- Disable atomic operations also on ppc (#1779589)
+
+* Fri Mar 13 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-20.P2
+- Do not crash when nsupdate with GSS terminated early (#1300636)
+
+* Wed Mar 11 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-19.P2
+- Allow conflicting zone files with a warning (#1744081)
+
+* Wed Mar 04 2020 Miroslav Lichvar <mlichvar@redhat.com> - 32:9.11.4-18.P2
+- Disable atomic operations on ppc64, ppc64le, aarch64 (#1779589)
+
+* Fri Feb 21 2020 Tomas Korbar <tkorbar@redhat.com> - 32:9.11.4-17.P2
+- Prevent deadlock on reload (#1781576)
 - Disable unit test timer_test on ppc64le because of its instability
-
-* Fri Feb 21 2020 Tomas Korbar <tkorbar@redhat.com> - 32:9.11.4-16.P2.1
-- Prevent deadlock on reload (#1805685)
 
 * Thu Dec 12 2019 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-16.P2
 - Finish dig query when name is too long (#1743572)
