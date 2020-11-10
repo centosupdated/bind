@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.2
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -172,6 +172,10 @@ Patch185: bind-9.11-CVE-2020-8616-test.patch
 Patch186: bind-9.11-CVE-2020-8617-test.patch
 Patch187: bind-9.11-rh1832812.patch
 Patch188: bind-9.11-edns512-tcp-loops.patch
+Patch189: bind-9.11-CVE-2020-8622.patch
+Patch190: bind-9.11-CVE-2020-8623.patch
+Patch191: bind-9.11-CVE-2020-8624.patch
+Patch192: bind98-rh1769876.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -537,6 +541,10 @@ are used for building ISC DHCP.
 %patch186 -p1 -b .CVE-2020-8616-test
 %patch187 -p1 -b .rh1832812
 %patch188 -p1 -b .edns512-loops
+%patch189 -p1 -b .CVE-2020-8622
+%patch190 -p1 -b .CVE-2020-8623
+%patch191 -p1 -b .CVE-2020-8624
+%patch192 -p1 -b .rh1769876
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1518,6 +1526,14 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Fri Oct 02 2020 Tomas Korbar <tkorbar@redhat.com> - 32:9.11.4-26.P2.2
+- Fix unsupported algorithms validation (#rh1769876)
+
+* Wed Aug 26 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.1
+- Fix tsig-request verify (CVE-2020-8622)
+- Prevent PKCS11 daemon crash on crafted packet (CVE-2020-8623)
+- Correct update-policy type subdomain to match documentation (CVE-2020-8624)
+
 * Fri May 29 2020 Artem Egorenkov <aegorenk@redhat.com> - 32:9.11.4-26.P2
 - Fix EDNS512 loops on broken servers
 
