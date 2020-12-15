@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.2
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.3
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -176,6 +176,7 @@ Patch189: bind-9.11-CVE-2020-8622.patch
 Patch190: bind-9.11-CVE-2020-8623.patch
 Patch191: bind-9.11-CVE-2020-8624.patch
 Patch192: bind98-rh1769876.patch
+Patch193: bind-9.11-rh1889902.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -545,6 +546,7 @@ are used for building ISC DHCP.
 %patch190 -p1 -b .CVE-2020-8623
 %patch191 -p1 -b .CVE-2020-8624
 %patch192 -p1 -b .rh1769876
+%patch193 -p1 -b .rh1889902
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1526,6 +1528,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Fri Nov 06 2020 Tomas Korbar <tkorbar@redhat.com> - 32:9.11.4-26.P2.3
+- Fix inline re-signing (#rh1889902)
+
 * Fri Oct 02 2020 Tomas Korbar <tkorbar@redhat.com> - 32:9.11.4-26.P2.2
 - Fix unsupported algorithms validation (#rh1769876)
 
