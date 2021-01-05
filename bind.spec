@@ -232,7 +232,9 @@ BuildRequires:  libmaxminddb-devel
 BuildRequires:  fstrm-devel protobuf-c-devel
 %endif
 # Needed to regenerate dig.1 manpage
-BuildRequires:  docbook-style-xsl, libxslt
+# Docbook5 with namespace is required.
+# Visit for details: https://gitlab.isc.org/isc-projects/bind9/-/issues/2310
+BuildRequires:  docbook5-style-xsl, libxslt
 %if %{with TSAN}
 BuildRequires: libtsan
 %endif
@@ -583,6 +585,11 @@ are used for building ISC DHCP.
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
 
+# Avoid having [FIXME: manual] on top of generated manual pages
+# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/4524
+find bin lib/lwres/man -name '*.docbook' -exec \
+  sed -e 's|<refmiscinfo>BIND9|<refmiscinfo class="manual">BIND9|' -i '{}' ';'
+
 %if %{with PKCS11}
 cp -r bin/named{,-pkcs11}
 cp -r bin/dnssec{,-pkcs11}
@@ -727,7 +734,7 @@ export LIBDIR_SUFFIX
   --with-cmocka \
 %endif
   --enable-fixed-rrset \
-  --with-docbook-xsl=%{_datadir}/sgml/docbook/xsl-stylesheets \
+  --with-docbook-xsl=%{_datadir}/sgml/docbook/xsl-ns-stylesheets \
   --enable-full-report \
 ;
 %if %{with DNSTAP}
