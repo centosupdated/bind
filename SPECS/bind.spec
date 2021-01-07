@@ -22,11 +22,10 @@
 # Legacy GeoIP support
 %bcond_with    GEOIP
 %bcond_with    DNSTAP
+%bcond_with    DOC
 %if 0%{?fedora} >= 28 || 0%{?rhel} >= 8
-%bcond_without DOC
 %bcond_without UNITTEST
 %else
-%bcond_with    DOC
 %bcond_with    UNITTEST
 %endif
 %bcond_with    TSAN
@@ -67,7 +66,7 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.11.25
+Version:  9.11.26
 Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
@@ -154,8 +153,6 @@ Patch174:bind-9.11-fips-disable.patch
 Patch175:bind-9.11-json-c.patch
 Patch177:bind-9.11-serve-stale.patch
 Patch178:bind-9.11-dhcp-time-monotonic.patch
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/4442
-Patch179:bind-9.11-nothread-task_test.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -550,10 +547,19 @@ are used for building ISC DHCP.
 %patch175 -p1 -b .json-c
 %patch177 -p1 -b .serve-stale
 %patch178 -p1 -b .time-monotonic
-%patch179 -p1 -b .nothread-task_test
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
+
+# Avoid having [FIXME: manual] on top of generated manual pages
+# Alternative approach due missing docbook5 style sheets.
+# Remove namespace, so docbook is threated as version 4.
+# Spaces should be fine.
+# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/4524
+find bin lib/lwres/man -name '*.docbook' -exec \
+  sed -e 's|<refmiscinfo>BIND9|<refmiscinfo class="manual">BIND9|' \
+      -e 's|xmlns="http://docbook.org/ns/docbook"\sversion="5.0"\s||' \
+      -i '{}' ';'
 
 %if %{with PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -1270,6 +1276,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_mandir}/man8/named-journalprint.8*
 %doc CHANGES README named.conf.default
 %doc sample/
+%if %{without DOC}
+%doc doc/arm/*.html doc/arm/*.pdf
+%endif
 
 # Hide configuration
 %defattr(0640,root,named,0750)
@@ -1585,6 +1594,9 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
+* Mon Jan 04 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.26-1
+- Update to 9.11.26
+
 * Thu Nov 26 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.25-1
 - Update to 9.11.25
 - Require libcap from devel package
