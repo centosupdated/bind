@@ -6,6 +6,6 @@
     tags:
     - classic
     repositories:
-    - repo: "https://github.com/InfrastructureServices/bind-tests.git"
+    - repo: "https://src.fedoraproject.org/tests/bind.git"
       dest: "bind-tests"
       fmf_filter: "tier: 1"
