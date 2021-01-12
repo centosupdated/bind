@@ -698,7 +698,7 @@ install -m 644 %{SOURCE49} ${RPM_BUILD_ROOT}%{_sysconfdir}/named-chroot.files
   pushd build
   pushd contrib/dlz/modules
   for DIR in filesystem ldap mysql mysqldyn sqlite3; do
-    %make_install -C $DIR libdir=%{_libdir}/bind
+    %make_install -C $DIR libdir=%{_libdir}/named
   done
   pushd ${RPM_BUILD_ROOT}/%{_libdir}/bind
     cp -s ../named/dlz_*.so .
