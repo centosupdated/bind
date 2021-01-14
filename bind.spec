@@ -365,7 +365,7 @@ Dynamic Loadable Zones LDAP module for BIND server.
 %package dlz-mysql
 Summary: BIND server mysql and mysqldyn DLZ modules
 Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
-Provides: %{name}-dlz-mysqldyn
+Provides: %{name}-dlz-mysqldyn = %{epoch}:%{version}-%{release}
 Obsoletes: %{name}-dlz-mysqldyn < 32:9.16.6-3
 
 %description dlz-mysql
@@ -431,11 +431,6 @@ in HTML and PDF format.
 %patch164 -p1 -b .rh1666814
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
-
-# Avoid having [FIXME: manual] on top of generated manual pages
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/4524
-find bin lib/lwres/man -name '*.docbook' -exec \
-  sed -e 's|<refmiscinfo>BIND9|<refmiscinfo class="manual">BIND9|' -i '{}' ';'
 
 %if %{with PKCS11}
 %patch135 -p1 -b .config-pkcs11
