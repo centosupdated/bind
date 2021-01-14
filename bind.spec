@@ -10,29 +10,27 @@
 # bcond_without is built by default, unless --without X is passed
 # bcond_with is built only when --with X is passed to build
 %bcond_with    SYSTEMTEST
-%bcond_without SDB
 %bcond_without GSSTSIG
 # it is not possible to build the package without PKCS11 sub-package
 # due to extensive changes to Makefiles
 %bcond_without PKCS11
 %bcond_without JSON
 %bcond_without DLZ
-%bcond_with    BDB
-%bcond_with    EXPORT_LIBS
-# Legacy GeoIP support
-%bcond_with    GEOIP
 # New MaxMind GeoLite support
 %bcond_without GEOIP2
-%bcond_without DOC
 %if 0%{?fedora} >= 28
 %bcond_without UNITTEST
 %bcond_without DNSTAP
 %bcond_without LMDB
+%bcond_without DOC
 %else
 %bcond_with    UNITTEST
 %bcond_with    DNSTAP
 %bcond_with    LMDB
+%bcond_with    DOC
 %endif
+# Because of issues with PDF rebuild, include only HTML pages
+%bcond_with    DOCPDF
 %bcond_with    TSAN
 
 %{?!bind_uid:  %global bind_uid  25}
@@ -40,12 +38,9 @@
 %{!?_pkgdocdir:%global _pkgdocdir %{_docdir}/%{name}-%{version}}
 %global        bind_dir          /var/named
 %global        chroot_prefix     %{bind_dir}/chroot
-%if %{with SDB}
-%global        chroot_sdb_prefix %{bind_dir}/chroot_sdb
-%endif
 %global        chroot_create_directories /dev /run/named %{_localstatedir}/{log,named,tmp} \\\
                                          %{_sysconfdir}/{crypto-policies/back-ends,pki/dnssec-keys,named} \\\
-                                         %{_libdir}/bind %{_datadir}/GeoIP
+                                         %{_libdir}/bind %{_libdir}/named %{_datadir}/GeoIP
 
 %global        selinuxbooleans   named_write_master_zones=1
 ## The order of libs is important. See lib/Makefile.in for details
@@ -56,29 +51,30 @@
 # Visit https://bugzilla.redhat.com/show_bug.cgi?id=1540300
 %undefine _strict_symbol_defs_build
 #
+# significant changes:
+# no more isc-config.sh and bind9-config
 
 # lib*.so.X versions of selected libraries
-%global sover_dns 1112
-%global sover_isc 1107
-%global sover_irs 161
-%global sover_isccfg 163
+%global sover_dns 1610
+%global sover_isc 1608
+%global sover_irs 1601
+%global sover_isccfg 1602
+%global sover_ns 1606
+
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.11.26
-Release:  3%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.16.10
+Release:  2%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
-Source:   https://ftp.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.gz
+Source0:  https://downloads.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.xz
 Source1:  named.sysconfig
-Source2:  https://ftp.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.gz.asc
+Source2:  https://downloads.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.xz.asc
 Source3:  named.logrotate
 Source4:  https://downloads.isc.org/isc/pgpkeys/codesign2019.txt
-Source7:  bind-9.3.1rc1-sdb_tools-Makefile.in
-Source8:  dnszone.schema
-Source12: README.sdb_pgsql
 Source16: named.conf
 # Refresh by command: dig @a.root-servers.net. +tcp +norec
 # or from URL
@@ -89,85 +85,39 @@ Source20: named.empty
 Source23: named.rfc1912.zones
 Source25: named.conf.sample
 Source27: named.root.key
-Source30: ldap2zone.c
-Source31: ldap2zone.1
-Source32: named-sdb.8
-Source33: zonetodb.1
-Source34: zone2sqlite.1
 Source35: bind.tmpfiles.d
 Source36: trusted-key.key
 Source37: named.service
 Source38: named-chroot.service
-Source39: named-sdb.service
-Source40: named-sdb-chroot.service
 Source41: setup-named-chroot.sh
 Source42: generate-rndc-key.sh
 Source43: named.rwtab
 Source44: named-chroot-setup.service
-Source45: named-sdb-chroot-setup.service
 Source46: named-setup-rndc.service
 Source47: named-pkcs11.service
 Source48: setup-named-softhsm.sh
 Source49: named-chroot.files
-Source50: random.data
 
 # Common patches
 Patch10: bind-9.5-PIE.patch
-Patch16: bind-9.3.2-redhat_doc.patch
+Patch16: bind-9.16-redhat_doc.patch
 Patch72: bind-9.5-dlz-64bit.patch
-Patch101:bind-96-old-api.patch
-Patch102:bind-95-rh452060.patch
 Patch106:bind93-rh490837.patch
-Patch109:bind97-rh478718.patch
 Patch112:bind97-rh645544.patch
 Patch130:bind-9.9.1-P2-dlz-libdb.patch
-Patch131:bind-9.9.1-P2-multlib-conflict.patch
 Patch133:bind99-rh640538.patch
-Patch134:bind97-rh669163.patch
+# Make PKCS11 used only for pkcs11 parts
+Patch135:bind-9.14-config-pkcs11.patch
 # Fedora specific patch to distribute native-pkcs#11 functionality
 Patch136:bind-9.10-dist-native-pkcs11.patch
-
-# [ISC-Bugs #42525] non-portable use of strlcat in contrib/sdb/ldap/zone2ldap.c
-# introduced by https://source.isc.org/cgi-bin/gitweb.cgi?p=bind9.git;a=commit;h=fc9f0ac5778f78003a7acc957a23711811fec122
-Patch137:bind-9.10-use-of-strlcat.patch
-Patch140:bind-9.11-rh1410433.patch
-Patch145:bind-9.11-rh1205168.patch
-# [ISC-Bugs #46853] commit cb616c6d5c2ece1fac37fa6e0bca2b53d4043098 ISC 4851
+# Do not use isc-pkcs11.
 Patch149:bind-9.11-kyua-pkcs11.patch
-# Avoid conflicts with OpenSSL PKCS11 engine
-Patch150:bind-9.11-engine-pkcs11.patch
-Patch153:bind-9.11-export-suffix.patch
-Patch154:bind-9.11-oot-manual.patch
-Patch155:bind-9.11-pk11.patch
-Patch156:bind-9.11-fips-code.patch
+
+Patch140:bind-9.11-rh1410433.patch
 Patch157:bind-9.11-fips-tests.patch
-# [RT #31459] commit 06a8051d2476fb526fe6960832209392c763a9af
-Patch158:bind-9.11-rt31459.patch
-# [RT #46047] commit 24172bd2eeba91441ab1c65d2717b0692309244a ISC 4724
-Patch159:bind-9.11-rt46047.patch
-# https://gitlab.isc.org/isc-projects/bind9/issues/555
-Patch161:bind-9.11-host-idn-disable.patch
-# https://gitlab.isc.org/isc-projects/bind9/commit/8a98277811e
-Patch163:bind-9.11-rh1663318.patch
-# https://gitlab.isc.org/isc-projects/bind9/issues/819
 Patch164:bind-9.11-rh1666814.patch
-# random_test fails too often by random, disable it
-Patch168:bind-9.11-unit-disable-random.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
-Patch172:bind-9.11-tests-pkcs11.patch
-Patch173:bind-9.11-rh1732883.patch
-# Make sure jsonccp-devel does not interfere
-Patch174:bind-9.11-json-c.patch
-Patch175:bind-9.11-fips-disable.patch
-Patch177: bind-9.11-serve-stale.patch
-Patch178: bind-9.11-serve-stale-dbfix.patch
-
-# SDB patches
-Patch11: bind-9.3.2b2-sdbsrc.patch
-Patch12: bind-9.10-sdb.patch
-# needs inpection
-Patch13: bind-9.3.2b1-fix_sdb_ldap.patch
 
 Requires(post):   systemd
 Requires(preun):  systemd
@@ -178,7 +128,6 @@ Requires(post): shadow-utils
 Requires(post): glibc-common
 Requires(post): grep
 Requires:       bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Requires:       bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
 # This wild require should satisfy %%selinux_set_boolean macro only
 # in case it needs to be used
 Requires(post): ((policycoreutils-python-utils and libselinux-utils) if (selinux-policy-targeted or selinux-policy-mls))
@@ -193,18 +142,18 @@ BuildRequires:  selinux-policy
 BuildRequires:  python3-devel
 BuildRequires:  python3-ply
 BuildRequires:  findutils sed
+%if 0%{?fedora}
 BuildRequires:  gnupg2
-%if %{with SDB}
-BuildRequires:  openldap-devel, libpq-devel, sqlite-devel, mariadb-connector-c-devel
 %endif
-%if %{with BDB}
-BuildRequires:  libdb-devel
+BuildRequires:  libuv-devel
+%if %{with DLZ}
+BuildRequires:  openldap-devel, libpq-devel, sqlite-devel, mariadb-connector-c-devel
 %endif
 %if %{with UNITTEST}
 # make unit dependencies
 BuildRequires:  libcmocka-devel kyua
 %endif
-%if %{with PKCS11}
+%if %{with PKCS11} && (%{with UNITTEST} || %{with SYSTEMTEST})
 BuildRequires:  softhsm
 %endif
 %if %{with SYSTEMTEST}
@@ -222,9 +171,6 @@ BuildRequires:  lmdb-devel
 %if %{with JSON}
 BuildRequires:  json-c-devel
 %endif
-%if %{with GEOIP}
-BuildRequires:  GeoIP-devel
-%endif
 %if %{with GEOIP2}
 BuildRequires:  libmaxminddb-devel
 %endif
@@ -232,15 +178,16 @@ BuildRequires:  libmaxminddb-devel
 BuildRequires:  fstrm-devel protobuf-c-devel
 %endif
 # Needed to regenerate dig.1 manpage
-# Docbook5 with namespace is required.
-# Visit for details: https://gitlab.isc.org/isc-projects/bind9/-/issues/2310
-BuildRequires:  docbook5-style-xsl, libxslt
+%if %{with DOC}
+BuildRequires:  python3-sphinx python3-sphinx_rtd_theme
+BuildRequires:  doxygen
+%endif
+%if %{with DOCPDF}
+# Because remaining issues with COPR, allow turning off PDF (re)generation
+BuildRequires:  python3-sphinx-latex latexmk texlive-xetex texlive-xindy
+%endif
 %if %{with TSAN}
 BuildRequires: libtsan
-%endif
-%if %{with DOC}
-BuildRequires:  dblatex
-BuildRequires:  doxygen
 %endif
 
 %description
@@ -293,25 +240,6 @@ Requires: bind-devel%{?_isa} = %{epoch}:%{version}-%{release}
 %description pkcs11-devel
 This a set of development files for BIND libraries (dns, isc) compiled
 with native PKCS#11 functionality.
-%endif
-
-%if %{with SDB}
-%package sdb
-Summary: BIND server with database backends and DLZ support
-Requires: systemd
-Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
-Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Requires: bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
-
-%description sdb
-BIND (Berkeley Internet Name Domain) is an implementation of the DNS
-(Domain Name System) protocols. BIND includes a DNS server (named-sdb)
-which has compiled-in SDB (Simplified Database Backend) which includes
-support for using alternative Zone Databases stored in an LDAP server
-(ldapdb), a postgreSQL database (pgsqldb), an sqlite database (sqlitedb),
-or in the filesystem (dirdb), in addition to the standard in-memory RBT
-(Red Black Tree) zone database. It also includes support for DLZ
-(Dynamic Loadable Zones)
 %endif
 
 %package libs-lite
@@ -377,13 +305,12 @@ BuildArch:noarch
 
 %description dnssec-doc
 Bind-dnssec-doc contains manual pages for bind-dnssec-utils.
-
 %package devel
 Summary:  Header files and libraries needed for BIND DNS development
-Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Provides: bind-lite-devel = %{epoch}:%{version}-%{release}
-Obsoletes: bind-lite-devel < 32:9.11.23-1
+Obsoletes: bind-lite-devel < 32:9.16.6-3
 Requires: bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Requires: openssl-devel%{?_isa} libxml2-devel%{?_isa}
 # Not required by headers, but "isc-config.sh --libs isc" requires it
 Requires: libcap-devel%{?_isa}
@@ -399,10 +326,13 @@ Requires:  json-c-devel%{?_isa}
 %if %{with DNSTAP}
 Requires:  fstrm-devel%{?_isa} protobuf-c-devel%{?_isa}
 %endif
+%if %{with GEOIP2}
+Requires:  libmaxminddb-devel%{?_isa}
 
 %description devel
 The bind-devel package contains full version of the header files and libraries
 required for development with ISC BIND 9
+%endif
 
 %package chroot
 Summary:        A chroot runtime environment for the ISC BIND DNS server, named(8)
@@ -416,34 +346,8 @@ This package contains a tree of files which can be used as a
 chroot(2) jail for the named(8) program from the BIND package.
 Based on the code from Jan "Yenya" Kasprzak <kas@fi.muni.cz>
 
-%if %{with SDB}
-%package sdb-chroot
-Summary:        A chroot runtime environment for the ISC BIND DNS server, named-sdb(8)
-Prefix:         %{chroot_sdb_prefix}
-# grep is required due to setup-named-chroot.sh script
-Requires:       grep
-Requires:       bind-sdb%{?_isa} = %{epoch}:%{version}-%{release}
-
-%description sdb-chroot
-This package contains a tree of files which can be used as a
-chroot(2) jail for the named-sdb(8) program from the BIND package.
-Based on the code from Jan "Yenya" Kasprzak <kas@fi.muni.cz>
-%endif
-
 
 %if %{with DLZ}
-%if %{with BDB}
-%package dlz-bdb
-Summary: BIND server bdb DLZ module
-Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
-
-%description dlz-bdb
-Dynamic Loadable Zones Berkeley DB module for BIND server.
-
-%end
-
-%endif
-
 %package dlz-filesystem
 Summary: BIND server filesystem DLZ module
 Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
@@ -459,18 +363,14 @@ Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
 Dynamic Loadable Zones LDAP module for BIND server.
 
 %package dlz-mysql
-Summary: BIND server mysql DLZ module
+Summary: BIND server mysql and mysqldyn DLZ modules
 Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+Provides: %{name}-dlz-mysqldyn
+Obsoletes: %{name}-dlz-mysqldyn < 32:9.16.6-3
 
 %description dlz-mysql
 Dynamic Loadable Zones MySQL module for BIND server.
-
-%package dlz-mysqldyn
-Summary: BIND server mysqldyn DLZ module
-Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
-
-%description dlz-mysqldyn
-BIND 9 DLZ MySQL module with support for dynamic DNS (DDNS)
+Contains also mysqldyn module with dynamic DNS updates (DDNS) support.
 
 %package dlz-sqlite3
 Summary: BIND server sqlite3 DLZ module
@@ -496,6 +396,7 @@ This package provides a module which allows commands to be sent to rndc directly
 %package doc
 Summary:   BIND 9 Administrator Reference Manual
 Requires:  bind-license = %{epoch}:%{version}-%{release}
+Requires:  python3-sphinx_rtd_theme
 BuildArch: noarch
 
 %description doc
@@ -511,41 +412,9 @@ in HTML and PDF format.
 
 %endif
 
-%if %{with EXPORT_LIBS}
-%package export-libs
-Summary:   ISC libs for DHCP application
-%if 0%{?fedora} >= 1
-Obsoletes: bind99-libs < 9.9.11-4
-Provides:  bind99-libs = 9.9.11-4
-# This subpackage will not use shared license, but distribute its own
-%endif
-
-%description export-libs
-BIND (Berkeley Internet Name Domain) is an implementation of the DNS
-(Domain Name System) protocols. This package set contains only export
-version of BIND libraries, that are used for building ISC DHCP.
-
-%package export-devel
-Summary:  Header files and libraries needed for BIND export libraries
-Requires: %{name}-export-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Requires: openssl-devel
-Requires: libcap-devel
-
-%if 0%{?fedora} >= 1
-Obsoletes: bind99-devel < 9.9.11-4
-# To prevent linking against wrong set of libraries,
-# do not coexist with bind99-devel
-Conflicts: bind99-devel
-%endif
-
-%description export-devel
-This package contains export version of the header files and libraries
-required for development with ISC BIND. These headers and libraries
-are used for building ISC DHCP.
-%endif
-
 %prep
-%if 0%{?gpgverify:1}
+%if 0%{?fedora}
+# RHEL does not yet support this verification
 %{gpgverify} --keyring='%{SOURCE4}' --signature='%{SOURCE2}' --data='%{SOURCE0}'
 %endif
 %setup -q -n %{name}-%{BINDVERSION}
@@ -554,36 +423,14 @@ are used for building ISC DHCP.
 %patch10 -p1 -b .PIE
 %patch16 -p1 -b .redhat_doc
 %patch72 -p1 -b .64bit
-%patch102 -p1 -b .rh452060
 %patch106 -p1 -b .rh490837
-%patch109 -p1 -b .rh478718
 %patch112 -p1 -b .rh645544
 %patch130 -p1 -b .libdb
-%patch131 -p1 -b .multlib-conflict
 %patch140 -p1 -b .rh1410433
-%patch145 -p1 -b .rh1205168
-%patch153 -p1 -b .export_suffix
-%patch154 -p1 -b .oot-man
-%patch155 -p1 -b .pk11-internal
-%patch156 -p1 -b .fips-code
 %patch157 -p1 -b .fips-tests
-%patch158 -p1 -b .rt31459
-%patch159 -p1 -b .rt46047
-%patch161 -p1 -b .host-idn-disable
-%patch163 -p1 -b .rh1663318
 %patch164 -p1 -b .rh1666814
-%patch168 -p1 -b .random_test-disable
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
-%patch172 -p1 -b .test-pkcs11
-%patch173 -p1 -b .rh1732883
-%patch174 -p1 -b .json-c
-%patch175 -p1 -b .rh1709553
-%patch177 -p1 -b .serve-stale
-%patch178 -p1 -b .rh1770492
-
-mkdir lib/dns/tests/testdata/dstrandom
-cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
 
 # Avoid having [FIXME: manual] on top of generated manual pages
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/4524
@@ -591,52 +438,25 @@ find bin lib/lwres/man -name '*.docbook' -exec \
   sed -e 's|<refmiscinfo>BIND9|<refmiscinfo class="manual">BIND9|' -i '{}' ';'
 
 %if %{with PKCS11}
+%patch135 -p1 -b .config-pkcs11
 cp -r bin/named{,-pkcs11}
 cp -r bin/dnssec{,-pkcs11}
-cp -r lib/isc{,-pkcs11}
 cp -r lib/dns{,-pkcs11}
+cp -r lib/ns{,-pkcs11}
 %patch136 -p1 -b .dist_pkcs11
 %patch149 -p1 -b .kyua-pkcs11
-%patch150 -p1 -b .engine-pkcs11
-%endif
-
-%if %{with SDB}
-%patch101 -p1 -b .old-api
-mkdir bin/named-sdb
-cp -r bin/named/* bin/named-sdb
-%patch11 -p1 -b .sdbsrc
-# SDB ldap
-cp -fp contrib/sdb/ldap/ldapdb.[ch] bin/named-sdb
-# SDB postgreSQL
-cp -fp contrib/sdb/pgsql/pgsqldb.[ch] bin/named-sdb
-# SDB sqlite
-cp -fp contrib/sdb/sqlite/sqlitedb.[ch] bin/named-sdb
-# SDB Berkeley DB - needs to be ported to DB4!
-#cp -fp contrib/sdb/bdb/bdb.[ch] bin/named_sdb
-# SDB dir
-cp -fp contrib/sdb/dir/dirdb.[ch] bin/named-sdb
-# SDB tools
-mkdir -p bin/sdb_tools
-cp -fp %{SOURCE30} bin/sdb_tools/ldap2zone.c
-cp -fp %{SOURCE7} bin/sdb_tools/Makefile.in
-#cp -fp contrib/sdb/bdb/zone2bdb.c bin/sdb_tools
-cp -fp contrib/sdb/ldap/{zone2ldap.1,zone2ldap.c} bin/sdb_tools
-cp -fp contrib/sdb/pgsql/zonetodb.c bin/sdb_tools
-cp -fp contrib/sdb/sqlite/zone2sqlite.c bin/sdb_tools
-%patch12 -p1 -b .sdb
-%patch13 -p1 -b .fix_sdb_ldap
-%patch137 -p1 -b .strlcat_fix
 %endif
 
 %patch133 -p1 -b .rh640538
-%patch134 -p1 -b .rh669163
 
 # Sparc and s390 arches need to use -fPIE
 %ifarch sparcv9 sparc64 s390 s390x
-for i in bin/named{,-sdb}/{,unix}/Makefile.in; do
+for i in bin/named/{,unix}/Makefile.in; do
   sed -i 's|fpie|fPIE|g' $i
 done
 %endif
+
+sed -e 's|"$TOP/config.guess"|"$TOP_SRCDIR/config.guess"|' -i bin/tests/system/ifconfig.sh
 :;
 
 
@@ -661,7 +481,6 @@ CFLAGS="$CFLAGS $RPM_OPT_FLAGS"
   CFLAGS+=" -O1 -fsanitize=thread -fPIE -pie"
 %endif
 export CFLAGS
-export CPPFLAGS="$CPPFLAGS -DDIG_SIGCHASE"
 export STD_CDEFINES="$CPPFLAGS"
 
 
@@ -685,36 +504,20 @@ export LIBDIR_SUFFIX
 %configure \
   --with-python=%{__python3} \
   --with-libtool \
-  --localstatedir=/var \
-  --enable-threads \
-  --enable-ipv6 \
-  --enable-filter-aaaa \
+  --localstatedir=%{_var} \
   --with-pic \
   --disable-static \
   --includedir=%{_includedir}/bind9 \
   --with-tuning=large \
   --with-libidn2 \
-  --enable-openssl-hash \
-%if %{with GEOIP}
-  --with-geoip \
-%endif
 %if %{with GEOIP2}
-  --with-geoip2 \
+  --with-maxminddb \
 %endif
 %if %{with PKCS11}
   --enable-native-pkcs11 \
   --with-pkcs11=%{_libdir}/pkcs11/libsofthsm2.so \
 %endif
-%if %{with SDB}
   --with-dlopen=yes \
-  --with-dlz-ldap=yes \
-  --with-dlz-postgres=yes \
-  --with-dlz-mysql=yes \
-  --with-dlz-filesystem=yes \
-%endif
-%if %{with BDB}
-  --with-dlz-bdb=yes \
-%endif
 %if %{with GSSTSIG}
   --with-gssapi=yes \
   --disable-isc-spnego \
@@ -725,7 +528,7 @@ export LIBDIR_SUFFIX
   --with-lmdb=no \
 %endif
 %if %{with JSON}
-  --with-libjson \
+  --without-libjson --with-json-c \
 %endif
 %if %{with DNSTAP}
   --enable-dnstap \
@@ -734,7 +537,6 @@ export LIBDIR_SUFFIX
   --with-cmocka \
 %endif
   --enable-fixed-rrset \
-  --with-docbook-xsl=%{_datadir}/sgml/docbook/xsl-ns-stylesheets \
   --enable-full-report \
 ;
 %if %{with DNSTAP}
@@ -746,14 +548,16 @@ export LIBDIR_SUFFIX
 %endif
   popd
 %endif
+
+%if %{with DOCPDF}
+# avoid using home for pdf latex files
+export TEXMFVAR="`pwd`"
+export TEXMFCONFIG="`pwd`"
+fmtutil-user --listcfg || :
+fmtutil-user --missing || :
+%endif
+
 %make_build
-
-### FIXME hack!!!
-### xsltproc doesn't find properly configured files
-### and use ones from source tree
-### copy generated files to the original location
-cp -rv doc/* ../doc/
-
 
 # Regenerate dig.1 manpage
 pushd bin/dig
@@ -764,34 +568,19 @@ make man
 popd
 
 %if %{with DOC}
-  # Because oot is not supported in docbook, copy required sources to build directory
-  pushd ..
-  find -name '*.docbook' | while read F; do install -Dvp "$F" "build/$F"; done
-  find doc -name '*.xml' | while read F; do [ -f "build/$F" ] || install -Dvp "$F" "build/$F"; done
-  popd
-  cp -upv ../doc/xsl/*.xsl doc/xsl/
-  cp -Rupv ../doc/xsl/graphics doc/xsl/
-  cp -upv ../doc/tex/notestyle.sty doc/tex/
-  cp -upv ../doc/arm/*.conf ../doc/arm/isc-logo.pdf doc/arm/
-  cp -upv ../doc/doxygen/*.html doc/doxygen
   make doc
 %endif
 
 %if %{with DLZ}
-  pushd contrib/dlz
-  pushd modules
+  pushd contrib/dlz/modules
+  for DIR in mysql mysqldyn; do
+    sed -e 's/@DLZ_DRIVER_MYSQL_INCLUDES@/$(shell mysql_config --cflags)/' \
+        -e 's/@DLZ_DRIVER_MYSQL_LIBS@/$(shell mysql_config --libs)/' \
+        $DIR/Makefile.in > $DIR/Makefile
+  done
   for DIR in filesystem ldap mysql mysqldyn sqlite3; do
     make -C $DIR CFLAGS="-fPIC -I../include $CFLAGS $LDFLAGS"
   done
-  popd
-  %if %{with BDB}
-    pushd bin/dlzbdb
-      make
-    popd
-    pushd modules
-      make -C bdbhpt CFLAGS="-fPIC -I../include $CFLAGS $LDFLAGS"
-    popd
-  %endif
   popd
 %endif
 popd # build
@@ -799,85 +588,8 @@ popd # build
 %unit_prepare_build build
 %systemtest_prepare_build build
 
-%if %{with EXPORT_LIBS}
-cp isc-config.sh.1 isc-export-config.sh.1
-
-## Create export libs ##
-mkdir -p export-libs
-pushd export-libs
-LIBDIR_SUFFIX=%{_export_dir}
-export LIBDIR_SUFFIX
-## minimal subset of options to make clients aka dhcp working
-%{configure} \
-        --with-libtool \
-        --disable-static \
-        --disable-epoll \
-        --disable-kqueue \
-        --libdir=%{_libdir}%{_export_dir} \
-        --includedir=%{_includedir}%{_export_dir}/ \
-        --disable-threads \
-        --enable-openssl-hash \
-%if %{with GSSTSIG}
-        --with-gssapi=yes \
-        --disable-isc-spnego \
-%endif
-%if %{with UNITTEST}
-        --with-cmocka \
-%endif
-        --enable-fixed-rrset \
-        --disable-rpz-nsip \
-        --disable-rpz-nsdname \
-        --without-lmdb \
-        --without-libxml2 \
-        --without-libjson \
-        --without-zlib \
-        --without-dlopen \
-        --enable-full-report
-
-## We don't want to build other libs than -export twice
-## FIXME this should be in patch instead of SED'ing
-## but do we really like/want to patch generated files?
-
-mv isc-config.sh isc-export-config.sh
-
-sed -i \
--e '/^SUBDIRS =/s/.*/SUBDIRS = make lib/i' \
--e 's/isc-config.sh/isc-export-config.sh/g' \
--e 's/bind9-config/bind9-export-config/g' \
-Makefile
-
-sed -i -e \
-"/^SUBDIRS =/s/.*/SUBDIRS = %{bind_export_libs}/i" \
-lib/Makefile
-
-for lib in %{bind_export_libs}
-do
-        find .  -name Makefile -exec sed  "s/lib${lib}\./lib${lib}-export\./g" -i {} \;
-        sed -e "s/-l${lib}\([^[:alpha:]]\)/-l${lib}-export\1/g" \
-            -e "s/lib${lib}\./lib${lib}-export\./g" \
-            -i isc-export-config.sh
-done;
-
-%make_build
-popd
-
-# export library unit tests
-%unit_prepare_build export-libs
-# Test just compiled libraries
-for lib in %{bind_export_libs}
-do
-  sed -e "s,^\s*include(.*${lib}/.*,-- use &," \
-      -i export-libs/lib/Kyuafile
-done
-
-sed -e "/^\s*include(/ d" -e 's/^-- use //' \
-    -i export-libs/lib/Kyuafile
-
-## End of export libs
-%endif
-
 %check
-%if %{with PKCS11}
+%if %{with PKCS11} && (%{with UNITTEST} || %{with SYSTEMTEST})
   # Tests require initialization of pkcs11 token
   eval "$(bash %{SOURCE48} -A "`pwd`/softhsm-tokens")"
 %endif
@@ -895,18 +607,7 @@ export TSAN_OPTIONS="log_exe_name=true log_path=ThreadSanitizer exitcode=0"
     exit $e;
   fi;
   popd
-
-  %if %{with EXPORT_LIBS}
-    pushd export-libs
-    make unit
-    e=$?
-    if [ "$e" -ne 0 ]; then
-      echo "ERROR: this build of BIND export-libs failed 'make unit'. Aborting."
-      exit $e;
-    fi;
-    popd
-  %endif
-
+## End of UNITTEST
 %endif
 
 %if %{with SYSTEMTEST}
@@ -925,7 +626,7 @@ then
   set -e
   pushd build/bin/tests
   chown -R ${USER} . # Can be unknown user
-  make test %{?_smp_mflags} 2>&1 | tee test.log
+  %make_build test 2>&1 | tee test.log
   e=$?
   popd
   [ "$CONFIGURED" = build ] && sh bin/tests/system/ifconfig.sh down
@@ -942,7 +643,7 @@ fi
 %install
 # Build directory hierarchy
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/logrotate.d
-mkdir -p ${RPM_BUILD_ROOT}%{_libdir}/bind
+mkdir -p ${RPM_BUILD_ROOT}%{_libdir}/{bind,named}
 mkdir -p ${RPM_BUILD_ROOT}%{_localstatedir}/named/{slaves,data,dynamic}
 mkdir -p ${RPM_BUILD_ROOT}%{_mandir}/{man1,man5,man8}
 mkdir -p ${RPM_BUILD_ROOT}/run/named
@@ -963,37 +664,9 @@ popd
 touch ${RPM_BUILD_ROOT}/%{chroot_prefix}%{_sysconfdir}/named.conf
 #end chroot
 
-#sdb-chroot
-%if %{with SDB}
-for D in %{chroot_create_directories}
-do
-  mkdir -p ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}${D}
-done
-
-# create symlink as it is on real filesystem
-pushd ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}%{_localstatedir}
-ln -s ../run run
-popd
-
-# these are required to prevent them being erased during upgrade of previous
-touch ${RPM_BUILD_ROOT}/%{chroot_sdb_prefix}%{_sysconfdir}/named.conf
-%endif
-#end sdb-chroot
-
 pushd build
 %make_install
 popd
-
-%if %{with EXPORT_LIBS}
-pushd export-libs
-%make_install
-mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/ld.so.conf.d
-echo "%{_libdir}/%{_export_dir}" > %{buildroot}%{_sysconfdir}/ld.so.conf.d/%{name}-export-%{_arch}.conf
-cp -fp config.h ${RPM_BUILD_ROOT}/%{_includedir}%{_export_dir}
-rm -rf ${RPM_BUILD_ROOT}/%{_includedir}%{_export_dir}/pkcs11/
-rm -f ${RPM_BUILD_ROOT}/%{_includedir}%{_export_dir}/pk11/{constants,internal,pk11,result}.h
-popd
-%endif
 
 # Remove unwanted files
 rm -f ${RPM_BUILD_ROOT}/etc/bind.keys
@@ -1005,14 +678,13 @@ install -m 644 %{SOURCE38} ${RPM_BUILD_ROOT}%{_unitdir}
 install -m 644 %{SOURCE44} ${RPM_BUILD_ROOT}%{_unitdir}
 install -m 644 %{SOURCE46} ${RPM_BUILD_ROOT}%{_unitdir}
 
-%if %{with SDB}
-install -m 644 %{SOURCE39} ${RPM_BUILD_ROOT}%{_unitdir}
-install -m 644 %{SOURCE40} ${RPM_BUILD_ROOT}%{_unitdir}
-install -m 644 %{SOURCE45} ${RPM_BUILD_ROOT}%{_unitdir}
-%endif
-
 %if %{with PKCS11}
 install -m 644 %{SOURCE47} ${RPM_BUILD_ROOT}%{_unitdir}
+%else
+# Not packaged without PKCS11
+find ${RPM_BUILD_ROOT}%{_includedir}/bind9/pk11 ${RPM_BUILD_ROOT}%{_includedir}/bind9/pkcs11 \
+  -name '*.h' \! -name site.h -delete
+
 %endif
 
 mkdir -p ${RPM_BUILD_ROOT}%{_libexecdir}
@@ -1027,29 +699,20 @@ install -m 644 %SOURCE3 ${RPM_BUILD_ROOT}/etc/logrotate.d/named
 mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
 install -m 644 %{SOURCE1} ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/named
 install -m 644 %{SOURCE49} ${RPM_BUILD_ROOT}%{_sysconfdir}/named-chroot.files
-%if %{with SDB}
-mkdir -p ${RPM_BUILD_ROOT}/etc/openldap/schema
-install -m 644 %{SOURCE8} ${RPM_BUILD_ROOT}/etc/openldap/schema/dnszone.schema
-install -m 644 %{SOURCE12} contrib/sdb/pgsql/
-%endif
 
 %if %{with DLZ}
   pushd build
-  pushd contrib/dlz
-  pushd modules
+  pushd contrib/dlz/modules
   for DIR in filesystem ldap mysql mysqldyn sqlite3; do
-    %make_install -C $DIR libdir=%{_libdir}/bind
+    %make_install -C $DIR libdir=%{_libdir}/named
   done
-  mv mysqldyn/testing/README mysqldyn/testing/README.testing
-  %if %{with BDB}
-    %make_install -C bdbhpt libdir=%{_libdir}/bind
-  %endif
+  pushd ${RPM_BUILD_ROOT}/%{_libdir}/bind
+    cp -s ../named/dlz_*.so .
   popd
-  %if %{with BDB}
-    pushd bin/dlzbdb
-      %make_install
-    popd
-  %endif
+  mkdir -p doc/{mysql,mysqldyn}
+  cp -p mysqldyn/testing/README doc/mysqldyn/README.testing
+  cp -p mysqldyn/testing/* doc/mysqldyn
+  cp -p mysql/testing/* doc/mysql
   popd
   popd
 %endif
@@ -1064,15 +727,6 @@ popd
 
 # Remove libtool .la files:
 find ${RPM_BUILD_ROOT}/%{_libdir} -name '*.la' -exec '/bin/rm' '-f' '{}' ';';
-
-
-# SDB manpages
-%if %{with SDB}
-install -m 644 %{SOURCE31} ${RPM_BUILD_ROOT}%{_mandir}/man1/ldap2zone.1
-install -m 644 %{SOURCE32} ${RPM_BUILD_ROOT}%{_mandir}/man8/named-sdb.8
-install -m 644 %{SOURCE33} ${RPM_BUILD_ROOT}%{_mandir}/man1/zonetodb.1
-install -m 644 %{SOURCE34} ${RPM_BUILD_ROOT}%{_mandir}/man1/zone2sqlite.1
-%endif
 
 # PKCS11 versions manpages
 %if %{with PKCS11}
@@ -1090,9 +744,36 @@ ln -s dnssec-verify.8.gz dnssec-verify-pkcs11.8.gz
 popd
 %endif
 
+# 9.16.4 installs even manual pages for tools not generated
+%if %{without DNSTAP}
+rm -f ${RPM_BUILD_ROOT}%{_mandir}/man1/dnstap-read.1* || true
+%endif
+%if %{without LMDB}
+rm -f ${RPM_BUILD_ROOT}%{_mandir}/man8/named-nzd2nzf.8* || true
+%endif
+
+pushd ${RPM_BUILD_ROOT}%{_mandir}/man8
+ln -s ddns-confgen.8.gz tsig-keygen.8.gz
+ln -s named-checkzone.8.gz named-compilezone.8.gz
+popd
+
 %if %{with DOC}
 mkdir -p ${RPM_BUILD_ROOT}%{_pkgdocdir}
-cp -a build/doc/arm/{*.html,*.pdf} ${RPM_BUILD_ROOT}%{_pkgdocdir}
+cp -a build/doc/arm/_build/html ${RPM_BUILD_ROOT}%{_pkgdocdir}
+rm -rf ${RPM_BUILD_ROOT}%{_pkgdocdir}/html/.{buildinfo,doctrees}
+# Share static data from original sphinx package
+for DIR in %{python3_sitelib}/sphinx_rtd_theme/static/*
+do
+  BASE=$(basename -- "$DIR")
+  BINDTHEMEDIR="${RPM_BUILD_ROOT}%{_pkgdocdir}/html/_static/$BASE"
+  if [ -d "$BINDTHEMEDIR" ]; then
+    rm -rf "$BINDTHEMEDIR"
+    ln -s "$DIR" "$BINDTHEMEDIR"
+  fi
+done
+%endif
+%if %{with DOCPDF}
+cp -a build/doc/arm/Bv9ARM.pdf ${RPM_BUILD_ROOT}%{_pkgdocdir}
 %endif
 
 # Ghost config files:
@@ -1184,20 +865,6 @@ if [ -e "%{_sysconfdir}/selinux/config" ]; then
   %selinux_unset_booleans -s mls %{selinuxbooleans}
 fi
 
-%if %{with SDB}
-%post sdb
-# Initial installation 
-%systemd_post named-sdb.service
-
-%preun sdb
-# Package removal, not upgrade
-%systemd_preun named-sdb.service
-
-%postun sdb
-# Package upgrade, not uninstall
-%systemd_postun_with_restart named-sdb.service
-%endif
-
 %if %{with PKCS11}
 %post pkcs11
 # Initial installation
@@ -1235,14 +902,6 @@ fi
 %ldconfig_scriptlets pkcs11-libs
 %endif
 
-%if %{with EXPORT_LIBS}
-%post export-libs -p /sbin/ldconfig
-%end
-
-%postun export-libs -p /sbin/ldconfig
-%end
-%endif
-
 %post chroot
 %systemd_post named-chroot.service
 %chroot_fix_devices %{chroot_prefix}
@@ -1264,31 +923,12 @@ fi;
 %systemd_postun_with_restart named-chroot.service
 
 
-%if %{with SDB}
-
-%post sdb-chroot
-%systemd_post named-sdb-chroot.service
-%chroot_fix_devices %{chroot_sdb_prefix}
-:;
-
-%posttrans sdb-chroot
-if [ -x /usr/sbin/selinuxenabled ] && /usr/sbin/selinuxenabled; then
-  [ -x /sbin/restorecon ] && /sbin/restorecon %{chroot_sdb_prefix}/dev/* > /dev/null 2>&1;
-fi;
-:;
-
-%preun sdb-chroot
-%systemd_preun named-sdb-chroot.service 
-:;
-
-%postun sdb-chroot
-# Package upgrade, not uninstall
-%systemd_postun_with_restart named-sdb-chroot.service
-
-%endif
-
 %files
-%{_libdir}/bind
+# TODO: Move from lib/bind to lib/named, as used by upstream
+%dir %{_libdir}/bind
+%dir %{_libdir}/named
+%{_libdir}/named/*.so
+%exclude %{_libdir}/named/dlz_*.so
 %config(noreplace) %verify(not md5 size mtime) %{_sysconfdir}/sysconfig/named
 %config(noreplace) %attr(0644,root,named) %{_sysconfdir}/named.root.key
 %{_tmpfilesdir}/named.conf
@@ -1299,7 +939,6 @@ fi;
 %{_sbindir}/named-checkconf
 %{_bindir}/named-rrchecker
 %{_bindir}/mdig
-%{_sbindir}/lwresd
 %{_sbindir}/named
 %{_sbindir}/rndc*
 %{_libexecdir}/generate-rndc-key.sh
@@ -1309,10 +948,10 @@ fi;
 %{_mandir}/man5/rndc.conf.5*
 %{_mandir}/man8/rndc.8*
 %{_mandir}/man8/named.8*
-%{_mandir}/man8/lwresd.8*
 %{_mandir}/man8/named-checkconf.8*
 %{_mandir}/man8/rndc-confgen.8*
 %{_mandir}/man8/named-journalprint.8*
+%{_mandir}/man8/filter-aaaa.8.gz
 %doc CHANGES README named.conf.default
 %doc sample/
 
@@ -1342,28 +981,10 @@ fi;
 %defattr(-,named,named,-)
 %dir /run/named
 
-%if %{with SDB}
-%files sdb
-%{_unitdir}/named-sdb.service
-%{_mandir}/man1/zone2ldap.1*
-%{_mandir}/man1/ldap2zone.1*
-%{_mandir}/man1/zonetodb.1*
-%{_mandir}/man1/zone2sqlite.1*
-%{_mandir}/man8/named-sdb.8*
-%doc contrib/sdb/ldap/README.ldap contrib/sdb/ldap/INSTALL.ldap contrib/sdb/pgsql/README.sdb_pgsql
-%dir %{_sysconfdir}/openldap/schema
-%config(noreplace) %{_sysconfdir}/openldap/schema/dnszone.schema
-%{_sbindir}/named-sdb
-%{_sbindir}/zone2ldap
-%{_sbindir}/ldap2zone
-%{_sbindir}/zonetodb
-%{_sbindir}/zone2sqlite
-%endif
-
 %files libs
-%{_libdir}/libbind9.so.161*
-%{_libdir}/libisccc.so.161*
-%{_libdir}/liblwres.so.161*
+%{_libdir}/libbind9.so.1600*
+%{_libdir}/libisccc.so.1600*
+%{_libdir}/libns.so.%{sover_ns}*
 
 %files libs-lite
 %{_libdir}/libdns.so.%{sover_dns}*
@@ -1384,9 +1005,7 @@ fi;
 %{_bindir}/arpaname
 %{_sbindir}/ddns-confgen
 %{_sbindir}/tsig-keygen
-%{_sbindir}/genrandom
 %{_sbindir}/nsec3hash
-%{_sbindir}/isc-hmac-fixup
 %{_sbindir}/named-checkzone
 %{_sbindir}/named-compilezone
 %if %{with DNSTAP}
@@ -1405,9 +1024,7 @@ fi;
 %{_mandir}/man1/arpaname.1*
 %{_mandir}/man8/ddns-confgen.8*
 %{_mandir}/man8/tsig-keygen.8*
-%{_mandir}/man8/genrandom.8*
 %{_mandir}/man8/nsec3hash.8*
-%{_mandir}/man8/isc-hmac-fixup.8*
 %{_mandir}/man8/named-checkzone.8*
 %{_mandir}/man8/named-compilezone.8*
 %{_sysconfdir}/trusted-key.key
@@ -1427,13 +1044,7 @@ fi;
 %files devel
 %{_libdir}/libbind9.so
 %{_libdir}/libisccc.so
-%{_libdir}/liblwres.so
-%{_includedir}/bind9/lwres
-%{_mandir}/man1/isc-config.sh.1*
-%{_mandir}/man1/bind9-config.1*
-%{_mandir}/man3/lwres*
-%{_bindir}/isc-config.sh
-%{_bindir}/bind9-config
+%{_libdir}/libns.so
 %{_libdir}/libdns.so
 %{_libdir}/libirs.so
 %{_libdir}/libisc.so
@@ -1442,6 +1053,7 @@ fi;
 %{_includedir}/bind9/config.h
 %{_includedir}/bind9/bind9
 %{_includedir}/bind9/isccc
+%{_includedir}/bind9/ns
 %{_includedir}/bind9/dns
 %{_includedir}/bind9/dst
 %{_includedir}/bind9/irs
@@ -1486,44 +1098,6 @@ fi;
 %dir %{chroot_prefix}/run/named
 %{chroot_prefix}%{_localstatedir}/run
 
-%if %{with SDB}
-%files sdb-chroot
-%config(noreplace) %{_sysconfdir}/named-chroot.files
-%{_unitdir}/named-sdb-chroot.service
-%{_unitdir}/named-sdb-chroot-setup.service
-%{_libexecdir}/setup-named-chroot.sh
-%defattr(0664,root,named,-)
-%ghost %dev(c,1,3) %verify(not mtime) %{chroot_sdb_prefix}/dev/null
-%ghost %dev(c,1,8) %verify(not mtime) %{chroot_sdb_prefix}/dev/random
-%ghost %dev(c,1,9) %verify(not mtime) %{chroot_sdb_prefix}/dev/urandom
-%ghost %dev(c,1,5) %verify(not mtime) %{chroot_sdb_prefix}/dev/zero
-%defattr(0640,root,named,0750)
-%dir %{chroot_sdb_prefix}
-%dir %{chroot_sdb_prefix}/dev
-%dir %{chroot_sdb_prefix}%{_sysconfdir}
-%dir %{chroot_sdb_prefix}%{_sysconfdir}/named
-%dir %{chroot_sdb_prefix}%{_sysconfdir}/pki
-%dir %{chroot_sdb_prefix}%{_sysconfdir}/pki/dnssec-keys
-%dir %{chroot_sdb_prefix}%{_sysconfdir}/crypto-policies
-%dir %{chroot_sdb_prefix}%{_sysconfdir}/crypto-policies/back-ends
-%dir %{chroot_sdb_prefix}%{_localstatedir}
-%dir %{chroot_sdb_prefix}/run
-%ghost %config(noreplace) %{chroot_sdb_prefix}%{_sysconfdir}/named.conf
-%defattr(0660,root,named,01770)
-%dir %{chroot_sdb_prefix}%{_localstatedir}/named
-%defattr(-,root,root,-)
-%dir %{chroot_sdb_prefix}/usr
-%dir %{chroot_sdb_prefix}/%{_libdir}
-%dir %{chroot_sdb_prefix}/%{_libdir}/bind
-%dir %{chroot_sdb_prefix}/%{_datadir}/GeoIP
-%defattr(0660,named,named,0770)
-%dir %{chroot_sdb_prefix}%{_localstatedir}/tmp
-%dir %{chroot_sdb_prefix}%{_localstatedir}/log
-%defattr(-,named,named,-)
-%dir %{chroot_sdb_prefix}/run/named
-%{chroot_sdb_prefix}%{_localstatedir}/run
-%endif
-
 %if %{with PKCS11}
 %files pkcs11
 %{_sbindir}/named-pkcs11
@@ -1542,76 +1116,32 @@ fi;
 
 %files pkcs11-libs
 %{_libdir}/libdns-pkcs11.so.%{sover_dns}*
-%{_libdir}/libisc-pkcs11.so.%{sover_isc}*
+%{_libdir}/libns-pkcs11.so.%{sover_ns}*
 
 %files pkcs11-devel
 %{_includedir}/bind9/pk11/*.h
 %exclude %{_includedir}/bind9/pk11/site.h
 %{_includedir}/bind9/pkcs11
 %{_libdir}/libdns-pkcs11.so
-%{_libdir}/libisc-pkcs11.so
-%endif
-
-%if %{with EXPORT_LIBS}
-%files export-libs
-%dir %{_libdir}/%{_export_dir}
-%{_libdir}/%{_export_dir}/libdns-export.so.%{sover_dns}*
-%{_libdir}/%{_export_dir}/libirs-export.so.%{sover_irs}*
-%{_libdir}/%{_export_dir}/libisc-export.so.%{sover_isc}*
-%{_libdir}/%{_export_dir}/libisccfg-export.so.%{sover_isccfg}*
-%config(noreplace) %{_sysconfdir}/ld.so.conf.d/%{name}-export-%{_arch}.conf
-# This subpackage has to distribute its own license. Do not conflict with
-# other subpackages of different version
-%license COPYRIGHT
-
-%files export-devel
-%{_libdir}/%{_export_dir}/libdns-export.so
-%{_libdir}/%{_export_dir}/libirs-export.so
-%{_libdir}/%{_export_dir}/libisc-export.so
-%{_libdir}/%{_export_dir}/libisccfg-export.so
-%dir %{_includedir}/%{_export_dir}
-%{_includedir}/%{_export_dir}/dns
-%{_includedir}/%{_export_dir}/dst
-%{_includedir}/%{_export_dir}/irs
-%{_includedir}/%{_export_dir}/isc
-%dir %{_includedir}/%{_export_dir}/pk11
-%{_includedir}/%{_export_dir}/pk11/site.h
-%{_includedir}/%{_export_dir}/isccfg
-%{_includedir}/%{_export_dir}/config.h
-%{_mandir}/man1/isc-export-config.sh.1*
-%{_mandir}/man1/bind9-export-config.1*
-%attr(0755,root,root) %{_bindir}/isc-export-config.sh
-%{_bindir}/bind9-export-config
-%endif
-
-%if %{with DLZ} && %{with BDB}
-%files dlz-bdb
-%{_sbindir}/dlzbdb
-%{_libdir}/bind/dlz_bdbhpt_dynamic.so
-%doc contrib/dlz/modules/bdbhpt/testing/*
-%doc contrib/dlz/modules/bdbhpt/README*
-
+%{_libdir}/libns-pkcs11.so
 %endif
 
 %if %{with DLZ}
 %files dlz-filesystem
-%{_libdir}/bind/dlz_filesystem_dynamic.so
+%{_libdir}/{named,bind}/dlz_filesystem_dynamic.so
 
 %files dlz-mysql
-%{_libdir}/bind/dlz_mysql_dynamic.so
-%doc contrib/dlz/modules/mysql/testing/*
-
-%files dlz-mysqldyn
-%{_libdir}/bind/dlz_mysqldyn_mod.so
-%doc contrib/dlz/modules/mysqldyn/testing/*
-%doc contrib/dlz/modules/mysqldyn/README*
+%{_libdir}/{named,bind}/dlz_mysql_dynamic.so
+%doc build/contrib/dlz/modules/doc/mysql
+%{_libdir}/{named,bind}/dlz_mysqldyn_mod.so
+%doc build/contrib/dlz/modules/doc/mysqldyn
 
 %files dlz-ldap
-%{_libdir}/bind/dlz_ldap_dynamic.so
+%{_libdir}/{named,bind}/dlz_ldap_dynamic.so
 %doc contrib/dlz/modules/ldap/testing/*
 
 %files dlz-sqlite3
-%{_libdir}/bind/dlz_sqlite3_dynamic.so
+%{_libdir}/{named,bind}/dlz_sqlite3_dynamic.so
 %doc contrib/dlz/modules/sqlite3/testing/*
 
 %endif
@@ -1623,11 +1153,18 @@ fi;
 %if %{with DOC}
 %files doc
 %dir %{_pkgdocdir}
-%doc %{_pkgdocdir}/*.html
-%doc %{_pkgdocdir}/*.pdf
+%doc %{_pkgdocdir}/html
+%endif
+%if %{with DOCPDF}
+%doc %{_pkgdocdir}/Bv9ARM.pdf
 %endif
 
 %changelog
+* Thu Jan 14 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.10-2
+- Update to 9.16.10
+- Remove bind-sdb package
+- https://fedoraproject.org/wiki/Changes/BIND9.16
+
 * Wed Jan 13 08:55:11 CET 2021 Adrian Reber <adrian@lisas.de> - 32:9.11.26-3
 - Rebuilt for protobuf 3.14
 
@@ -1701,7 +1238,7 @@ fi;
 * Tue Jan 28 2020 Fedora Release Engineering <releng@fedoraproject.org> - 32:9.11.14-5
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_32_Mass_Rebuild
 
-* Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.14-4
+ * Wed Jan 08 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.14-4
 - Remove libmaxminddb-devel from devel package dependencies
 
 * Fri Jan 03 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.14-3

@@ -1,65 +1,43 @@
-From a76716d5d039947d6fe2cd49a151b16a29e12d42 Mon Sep 17 00:00:00 2001
+From 8b0a284d551d24ec2323713a5641b783b6e1baaa Mon Sep 17 00:00:00 2001
 From: Petr Mensik <pemensik@redhat.com>
-Date: Mon, 4 Jan 2021 12:55:49 +0100
+Date: Fri, 19 Jun 2020 18:48:23 +0200
 Subject: [PATCH] .rh640538
----
- bin/dig/dig.docbook | 43 +++++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 43 insertions(+)
 
-diff --git a/bin/dig/dig.docbook b/bin/dig/dig.docbook
-index 8ccf207..6d16d37 100644
---- a/bin/dig/dig.docbook
-+++ b/bin/dig/dig.docbook
-@@ -1336,6 +1336,49 @@ dig +qr www.isc.org any -x 127.0.0.1 isc.org ns +noqr
-     </para>
-   </refsection>
+---
+ bin/dig/dig.rst | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/bin/dig/dig.rst b/bin/dig/dig.rst
+index 3c899ce..46c9885 100644
+--- a/bin/dig/dig.rst
++++ b/bin/dig/dig.rst
+@@ -616,6 +616,26 @@ like to turn off the IDN support for some reason, use parameters
+ ``+noidnin`` and ``+noidnout`` or define the IDN_DISABLE environment
+ variable.
  
-+  <refsection><info><title>RETURN CODES</title></info>
++Return Codes
++~~~~~~~~~~~~
 +
-+    <para>
-+      <command>Dig</command> return codes are:
++``dig`` return codes are:
 +
-+      <variablelist>
-+	<varlistentry>
-+	  <term>0</term>
-+	  <listitem>
-+	    <para>Everything went well, including things like NXDOMAIN.</para>
-+	  </listitem>
-+	</varlistentry>
-+	<varlistentry>
-+	  <term>1</term>
-+	  <listitem>
-+	    <para>Usage error.</para>
-+	  </listitem>
-+	</varlistentry>
++``0``
++   Response received, including NXDOMAIN status
 +
-+	<varlistentry>
-+	  <term>8</term>
-+	  <listitem>
-+	    <para>Could not open batch file.</para>
-+	  </listitem>
-+	</varlistentry>
-+	<varlistentry>
-+	  <term>9</term>
-+	  <listitem>
-+	    <para>No reply from server.
-+	    </para>
-+	  </listitem>
-+	</varlistentry>
-+	<varlistentry>
-+	  <term>10</term>
-+	  <listitem>
-+	    <para>Internal error.
-+	    </para>
-+	  </listitem>
-+	</varlistentry>
-+      </variablelist>
-+    </para>
-+  </refsection>
++``1``
++   Usage error
 +
-   <refsection><info><title>FILES</title></info>
++``8``
++   Couldn't open batch file
++
++``9``
++   No reply from server
++
++``10``
++   Internal error
++
+ Files
+ ~~~~~
  
-     <para><filename>/etc/resolv.conf</filename>
 -- 
 2.26.2
 
