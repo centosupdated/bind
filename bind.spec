@@ -118,6 +118,8 @@ Patch157:bind-9.11-fips-tests.patch
 Patch164:bind-9.11-rh1666814.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
+# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/4582
+Patch172:bind-9.16-unit-tests-multicore.patch
 
 Requires(post):   systemd
 Requires(preun):  systemd
@@ -431,6 +433,7 @@ in HTML and PDF format.
 %patch164 -p1 -b .rh1666814
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
+%patch172 -p1 -b .multicore
 
 %if %{with PKCS11}
 %patch135 -p1 -b .config-pkcs11
@@ -1157,6 +1160,7 @@ fi;
 %changelog
 * Thu Jan 21 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.11-1
 - Update to 9.16.11 (#1827602)
+- Avoid unit test failures on machines with many cores
 
 * Thu Jan 14 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.10-2
 - Update to 9.16.10
