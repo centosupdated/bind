@@ -55,18 +55,18 @@
 # no more isc-config.sh and bind9-config
 
 # lib*.so.X versions of selected libraries
-%global sover_dns 1610
-%global sover_isc 1608
+%global sover_dns 1611
+%global sover_isc 1609
 %global sover_irs 1601
-%global sover_isccfg 1602
-%global sover_ns 1606
+%global sover_isccfg 1603
+%global sover_ns 1607
 
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.10
-Release:  2%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.16.11
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -74,7 +74,7 @@ Source0:  https://downloads.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}
 Source1:  named.sysconfig
 Source2:  https://downloads.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.xz.asc
 Source3:  named.logrotate
-Source4:  https://downloads.isc.org/isc/pgpkeys/codesign2019.txt
+Source4:  https://downloads.isc.org/isc/pgpkeys/codesign2021.txt
 Source16: named.conf
 # Refresh by command: dig @a.root-servers.net. +tcp +norec
 # or from URL
@@ -1155,6 +1155,9 @@ fi;
 %endif
 
 %changelog
+* Thu Jan 21 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.11-1
+- Update to 9.16.11 (#1827602)
+
 * Thu Jan 14 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.10-2
 - Update to 9.16.10
 - Remove bind-sdb package
