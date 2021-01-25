@@ -1,0 +1,7 @@
+--- !Policy
+product_versions:
+  - fedora-*
+decision_context: bodhi_update_push_stable
+rules:
+  - !PassingTestCaseRule {test_case_name: update.server_freeipa_replication_master}
+# fedora-ci.koji-build.tier0.functional is not yet stable, cannot enable it
