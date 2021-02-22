@@ -19,7 +19,8 @@
 # New MaxMind GeoLite support
 %bcond_without GEOIP2
 %if 0%{?fedora} >= 28
-%bcond_without UNITTEST
+# Disabled temporarily until kyua is fixed on rawhide, bug #1926779
+%bcond_with UNITTEST
 %bcond_without DNSTAP
 %bcond_without LMDB
 %bcond_without DOC
