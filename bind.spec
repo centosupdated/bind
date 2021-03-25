@@ -54,20 +54,15 @@
 #
 # significant changes:
 # no more isc-config.sh and bind9-config
-
-# lib*.so.X versions of selected libraries
-%global sover_dns 1611
-%global sover_isc 1609
-%global sover_irs 1601
-%global sover_isccfg 1603
-%global sover_ns 1607
+# lib*.so.X versions of selected libraries no longer provided,
+# lib*-%%{version}-RH.so is provided as an internal implementation detail
 
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.11
-Release:  6%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.16.13
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -119,10 +114,6 @@ Patch157:bind-9.11-fips-tests.patch
 Patch164:bind-9.11-rh1666814.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/4582
-Patch172:bind-9.16-unit-tests-multicore.patch
-# https://gitlab.isc.org/isc-projects/bind9/commit/b04cb88462863d762093760ffcfe1946200e30f5
-Patch173:bind-9.16-CVE-2020-8625.patch
 
 Requires(post):   systemd
 Requires(preun):  systemd
@@ -208,7 +199,6 @@ Summary: Bind with native PKCS#11 functionality for crypto
 Requires: systemd
 Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
 Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Requires: bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
 Requires: bind-pkcs11-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Recommends: softhsm
 
@@ -247,18 +237,11 @@ This a set of development files for BIND libraries (dns, isc) compiled
 with native PKCS#11 functionality.
 %endif
 
-%package libs-lite
-Summary:  Libraries for working with the DNS protocol
-Requires: bind-license = %{epoch}:%{version}-%{release}
-
-%description libs-lite
-Contains lite version of BIND suite libraries which are used by various
-programs to work with DNS protocol.
-
 %package libs
 Summary: Libraries used by the BIND DNS packages
 Requires: bind-license = %{epoch}:%{version}-%{release}
-Requires: bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
+Provides: bind-libs-lite = %{epoch}:%{version}-%{release}
+Obsoletes: bind-libs-lite < 32:9.16.13
 
 %description libs
 Contains heavyweight version of BIND suite libraries used by both named DNS
@@ -273,7 +256,6 @@ Contains license of the BIND DNS suite.
 
 %package utils
 Summary: Utilities for querying DNS name servers
-Requires: bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
 Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
 # For compatibility with Debian package
 Provides: dnsutils = %{epoch}:%{version}-%{release}
@@ -290,7 +272,7 @@ servers.
 
 %package dnssec-utils
 Summary: DNSSEC keys and zones management utilities
-Requires: bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Recommends: bind-utils
 Requires: python3-bind = %{epoch}:%{version}-%{release}
 Requires: bind-dnssec-doc = %{epoch}:%{version}-%{release}
@@ -310,14 +292,13 @@ BuildArch:noarch
 
 %description dnssec-doc
 Bind-dnssec-doc contains manual pages for bind-dnssec-utils.
+
 %package devel
-Summary:  Header files and libraries needed for BIND DNS development
+Summary:  Header files and libraries needed for bind-dyndb-ldap
 Provides: bind-lite-devel = %{epoch}:%{version}-%{release}
 Obsoletes: bind-lite-devel < 32:9.16.6-3
-Requires: bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
 Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Requires: openssl-devel%{?_isa} libxml2-devel%{?_isa}
-# Not required by headers, but "isc-config.sh --libs isc" requires it
 Requires: libcap-devel%{?_isa}
 %if %{with GSSTSIG}
 Requires: krb5-devel%{?_isa}
@@ -336,7 +317,8 @@ Requires:  libmaxminddb-devel%{?_isa}
 
 %description devel
 The bind-devel package contains full version of the header files and libraries
-required for development with ISC BIND 9
+required for building bind-dyndb-ldap. Upstream no longer supports nor recommends
+bind libraries for third party applications.
 %endif
 
 %package chroot
@@ -436,8 +418,6 @@ in HTML and PDF format.
 %patch164 -p1 -b .rh1666814
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
-%patch172 -p1 -b .multicore
-%patch173 -p1 -b .CVE-2020-8625
 
 %if %{with PKCS11}
 %patch135 -p1 -b .config-pkcs11
@@ -487,7 +467,7 @@ export STD_CDEFINES="$CPPFLAGS"
 
 
 sed -i -e \
-'s/RELEASEVER=\(.*\)/RELEASEVER=\1-RedHat-%{version}-%{release}/' \
+'s/RELEASEVER=\(.*\)/RELEASEVER=\1-RH/' \
 version
 
 libtoolize -c -f; aclocal -I libtool.m4 --force; autoconf -f
@@ -904,7 +884,6 @@ fi
 /bin/systemctl try-restart named.service >/dev/null 2>&1 || :
 
 %ldconfig_scriptlets libs
-%ldconfig_scriptlets libs-lite
 
 %if %{with PKCS11}
 %ldconfig_scriptlets pkcs11-libs
@@ -990,15 +969,13 @@ fi;
 %dir /run/named
 
 %files libs
-%{_libdir}/libbind9.so.1600*
-%{_libdir}/libisccc.so.1600*
-%{_libdir}/libns.so.%{sover_ns}*
-
-%files libs-lite
-%{_libdir}/libdns.so.%{sover_dns}*
-%{_libdir}/libirs.so.%{sover_irs}*
-%{_libdir}/libisc.so.%{sover_isc}*
-%{_libdir}/libisccfg.so.%{sover_isccfg}*
+%{_libdir}/libbind9-%{version}*.so
+%{_libdir}/libisccc-%{version}*.so
+%{_libdir}/libns-%{version}*.so
+%{_libdir}/libdns-%{version}*.so
+%{_libdir}/libirs-%{version}*.so
+%{_libdir}/libisc-%{version}*.so
+%{_libdir}/libisccfg-%{version}*.so
 
 %files license
 %{!?_licensedir:%global license %%doc}
@@ -1123,8 +1100,8 @@ fi;
 %{_mandir}/man8/dnssec*-pkcs11.8*
 
 %files pkcs11-libs
-%{_libdir}/libdns-pkcs11.so.%{sover_dns}*
-%{_libdir}/libns-pkcs11.so.%{sover_ns}*
+%{_libdir}/libdns-pkcs11-%{version}*.so
+%{_libdir}/libns-pkcs11-%{version}*.so
 
 %files pkcs11-devel
 %{_includedir}/bind9/pk11/*.h
@@ -1168,6 +1145,12 @@ fi;
 %endif
 
 %changelog
+* Thu Mar 25 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.13-1
+- Update to 9.16.13
+- Changed displayed version just to include -RH suffix, not release
+- Version is now part of library names, soname versions are no longer provided
+- Removed bind-libs-lite subpackage
+
 * Tue Mar 02 2021 Zbigniew Jędrzejewski-Szmek <zbyszek@in.waw.pl> - 32:9.16.11-6
 - Rebuilt for updated systemd-rpm-macros
   See https://pagure.io/fesco/issue/2583.

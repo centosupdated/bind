@@ -1,4 +1,4 @@
-From 8b0a284d551d24ec2323713a5641b783b6e1baaa Mon Sep 17 00:00:00 2001
+From d3c58d860737f0f70eff05edad77e0b2a90d4cb9 Mon Sep 17 00:00:00 2001
 From: Petr Mensik <pemensik@redhat.com>
 Date: Fri, 19 Jun 2020 18:48:23 +0200
 Subject: [PATCH] .rh640538
@@ -8,11 +8,11 @@ Subject: [PATCH] .rh640538
  1 file changed, 20 insertions(+)
 
 diff --git a/bin/dig/dig.rst b/bin/dig/dig.rst
-index 3c899ce..46c9885 100644
+index bef52ba..9f16607 100644
 --- a/bin/dig/dig.rst
 +++ b/bin/dig/dig.rst
-@@ -616,6 +616,26 @@ like to turn off the IDN support for some reason, use parameters
- ``+noidnin`` and ``+noidnout`` or define the IDN_DISABLE environment
+@@ -615,6 +615,26 @@ To turn off IDN support, use the parameters
+ ``+noidnin`` and ``+noidnout``, or define the ``IDN_DISABLE`` environment
  variable.
  
 +Return Codes
