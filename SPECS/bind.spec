@@ -15,13 +15,15 @@
 # it is not possible to build the package without PKCS11 sub-package
 # due to extensive changes to Makefiles
 %bcond_without PKCS11
-%bcond_without DEVEL
+%bcond_without JSON
 %bcond_with    LMDB
+%bcond_without DNSTAP
 %bcond_with    DLZ
 %bcond_without EXPORT_LIBS
 %bcond_without BDB
 # Legacy GeoIP support
 %bcond_with    GEOIP
+%bcond_with    DOC
 %if 0%{?fedora} >= 28 || 0%{?rhel} >= 8
 %bcond_without UNITTEST
 %else
@@ -37,6 +39,7 @@
 
 %{?!bind_uid:  %global bind_uid  25}
 %{?!bind_gid:  %global bind_gid  25}
+%{!?_pkgdocdir:%global _pkgdocdir %{_docdir}/%{name}-%{version}}
 %global        bind_dir          /var/named
 %global        chroot_prefix     %{bind_dir}/chroot
 %if %{with SDB}
@@ -56,18 +59,18 @@
 #
 
 # lib*.so.X versions of selected libraries
-%global sover_dns 1110
-%global sover_isc 1105
+%global sover_dns 1112
+%global sover_isc 1107
 %global sover_irs 161
 %global sover_isccfg 163
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.11.20
+Version:  9.11.26
 Release:  3%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
-Url:      http://www.isc.org/products/BIND/
+Url:      https://www.isc.org/downloads/bind/
 #
 Source:   https://ftp.isc.org/isc/bind9/%{BINDVERSION}/bind-%{BINDVERSION}.tar.gz
 Source1:  named.sysconfig
@@ -137,10 +140,6 @@ Patch154:bind-9.11-oot-manual.patch
 Patch155:bind-9.11-pk11.patch
 Patch156:bind-9.11-fips-code.patch
 Patch157:bind-9.11-fips-tests.patch
-# commit 66ba2fdad583d962a1f4971c85d58381f0849e4d
-# commit b105ccee68ccc3c18e6ea530063b3c8e5a42571c
-# commit 083461d3329ff6f2410745848a926090586a9846
-Patch158:bind-9.11-rh1624100.patch
 Patch159:bind-9.11-host-idn-disable.patch
 Patch164:bind-9.11-fips-code-includes.patch
 # [RT #31459] commit 06a8051d2476fb526fe6960832209392c763a9af
@@ -155,6 +154,7 @@ Patch174:bind-9.11-fips-disable.patch
 Patch175:bind-9.11-json-c.patch
 Patch177:bind-9.11-serve-stale.patch
 Patch178:bind-9.11-dhcp-time-monotonic.patch
+Patch179:bind-9.11-CVE-2020-8625.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -213,14 +213,20 @@ BuildRequires:  krb5-devel
 %if %{with LMDB}
 BuildRequires:  lmdb-devel
 %endif
+%if %{with JSON}
+BuildRequires:  json-c-devel
+%endif
 %if %{with GEOIP}
 BuildRequires:  GeoIP-devel
 %endif
 %if %{with GEOIP2}
 BuildRequires:  libmaxminddb-devel
 %endif
+%if %{with DNSTAP}
+BuildRequires:  fstrm-devel protobuf-c-devel
+%endif
 # Needed to regenerate dig.1 manpage
-BuildRequires: docbook-style-xsl, libxslt
+BuildRequires:  docbook-style-xsl, libxslt
 %if %{with TSAN}
 BuildRequires: libtsan
 %endif
@@ -337,7 +343,6 @@ network addresses.
 You should install bind-utils if you need to get information from DNS name
 servers.
 
-%if %{with DEVEL}
 %package devel
 Summary:  Header files and libraries needed for BIND DNS development
 Obsoletes:bind-libbind-devel < 31:9.3.3-4.fc7
@@ -348,12 +353,25 @@ Requires: bind-lite-devel%{?_isa} = %{epoch}:%{version}-%{release}
 %description devel
 The bind-devel package contains full version of the header files and libraries
 required for development with ISC BIND 9
-%endif
 
 %package lite-devel
 Summary:  Lite version of header files and libraries needed for BIND DNS development
 Requires: bind-libs-lite%{?_isa} = %{epoch}:%{version}-%{release}
 Requires: openssl-devel%{?_isa} libxml2-devel%{?_isa}
+# Not required by headers, but "isc-config.sh --libs isc" requires it
+Requires: libcap-devel%{?_isa}
+%if %{with GSSTSIG}
+Requires: krb5-devel%{?_isa}
+%endif
+%if %{with LMDB}
+Requires: lmdb-devel%{?_isa}
+%endif
+%if %{with JSON}
+Requires:  json-c-devel%{?_isa}
+%endif
+%if %{with DNSTAP}
+Requires:  fstrm-devel%{?_isa} protobuf-c-devel%{?_isa}
+%endif
 
 %description lite-devel
 The bind-lite-devel package contains lite version of the header
@@ -447,6 +465,25 @@ BuildArch: noarch
 %description -n python3-bind
 This package provides a module which allows commands to be sent to rndc directly from Python programs.
 
+%if %{with DOC}
+%package doc
+Summary:   BIND 9 Administrator Reference Manual
+Requires:  bind-license = %{epoch}:%{version}-%{release}
+BuildArch: noarch
+
+%description doc
+BIND (Berkeley Internet Name Domain) is an implementation of the DNS
+(Domain Name System) protocols. BIND includes a DNS server (named),
+which resolves host names to IP addresses; a resolver library
+(routines for applications to use when interfacing with DNS); and
+tools for verifying that the DNS server is operating properly.
+
+This package contains BIND 9 Administrator Reference Manual
+in HTML and PDF format.
+%end
+
+%endif
+
 %if %{with EXPORT_LIBS}
 %package export-libs
 Summary:   ISC libs for DHCP application
@@ -502,7 +539,6 @@ are used for building ISC DHCP.
 %patch155 -p1 -b .pk11-internal
 %patch156 -p1 -b .fips-code
 %patch157 -p1 -b .fips-tests
-%patch158 -p1 -b .rh1624100
 %patch159 -p1 -b .host-idn-disable
 %patch164 -p1 -b .fips-includes
 %patch165 -p1 -b .rt31459
@@ -513,9 +549,20 @@ are used for building ISC DHCP.
 %patch175 -p1 -b .json-c
 %patch177 -p1 -b .serve-stale
 %patch178 -p1 -b .time-monotonic
+%patch179 -p1 -b .CVE-2020-8625
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
+
+# Avoid having [FIXME: manual] on top of generated manual pages
+# Alternative approach due missing docbook5 style sheets.
+# Remove namespace, so docbook is threated as version 4.
+# Spaces should be fine.
+# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/4524
+find bin lib/lwres/man -name '*.docbook' -exec \
+  sed -e 's|<refmiscinfo>BIND9|<refmiscinfo class="manual">BIND9|' \
+      -e 's|xmlns="http://docbook.org/ns/docbook"\sversion="5.0"\s||' \
+      -i '{}' ';'
 
 %if %{with PKCS11}
 cp -r bin/named{,-pkcs11}
@@ -645,6 +692,14 @@ export LIBDIR_SUFFIX
 %else
   --with-lmdb=no \
 %endif
+%if %{with JSON}
+  --with-libjson \
+%endif
+%if %{with DNSTAP}
+  --enable-dnstap \
+%else
+  --disable-dnstap \
+%endif
 %if %{with UNITTEST}
   --with-cmocka \
 %endif
@@ -652,6 +707,15 @@ export LIBDIR_SUFFIX
   --with-docbook-xsl=%{_datadir}/sgml/docbook/xsl-stylesheets \
   --enable-full-report \
 ;
+%if %{with DNSTAP}
+  pushd lib
+  SRCLIB="../../../lib"
+  (cd dns && ln -s ${SRCLIB}/dns/dnstap.proto)
+%if %{with PKCS11}
+  (cd dns-pkcs11 && ln -s ${SRCLIB}/dns-pkcs11/dnstap.proto)
+%endif
+  popd
+%endif
 make %{?_smp_mflags}
 
 ### FIXME hack!!!
@@ -668,6 +732,11 @@ popd
 pushd bin/python
 make man
 popd
+
+%if %{with DOC}
+  # Does not work. Use upstream generated documentation instead.
+  # make doc
+%endif
 
 %if %{with DLZ}
   pushd contrib/dlz
@@ -954,14 +1023,6 @@ popd
 # Remove libtool .la files:
 find ${RPM_BUILD_ROOT}/%{_libdir} -name '*.la' -exec '/bin/rm' '-f' '{}' ';';
 
-# Remove -devel files out of buildroot if not needed
-%if !%{with DEVEL}
-rm -f ${RPM_BUILD_ROOT}/%{_libdir}/bind9/*so
-rm -rf ${RPM_BUILD_ROOT}/%{_includedir}/bind9
-rm -f ${RPM_BUILD_ROOT}/%{_mandir}/man1/isc-config.sh.1*
-rm -f ${RPM_BUILD_ROOT}/%{_mandir}/man3/lwres*
-rm -f ${RPM_BUILD_ROOT}/%{_bindir}/isc-config.sh
-%endif
 
 # SDB manpages
 %if %{with SDB}
@@ -985,6 +1046,11 @@ ln -s dnssec-settime.8.gz dnssec-settime-pkcs11.8.gz
 ln -s dnssec-signzone.8.gz dnssec-signzone-pkcs11.8.gz
 ln -s dnssec-verify.8.gz dnssec-verify-pkcs11.8.gz
 popd
+%endif
+
+%if %{with DOC}
+mkdir -p ${RPM_BUILD_ROOT}%{_pkgdocdir}
+cp -a doc/arm/*.html doc/arm/*.pdf ${RPM_BUILD_ROOT}%{_pkgdocdir}
 %endif
 
 # Ghost config files:
@@ -1212,8 +1278,10 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_mandir}/man8/rndc-confgen.8*
 %{_mandir}/man8/named-journalprint.8*
 %doc CHANGES README named.conf.default
-%doc doc/arm/*html doc/arm/*pdf
 %doc sample/
+%if %{without DOC}
+%doc doc/arm/*.html doc/arm/*.pdf
+%endif
 
 # Hide configuration
 %defattr(0640,root,named,0750)
@@ -1292,8 +1360,16 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_sbindir}/isc-hmac-fixup
 %{_sbindir}/named-checkzone
 %{_sbindir}/named-compilezone
+%if %{with DNSTAP}
+%{_bindir}/dnstap-read
+%{_mandir}/man1/dnstap-read.1*
+%endif
 %if %{with LMDB}
 %{_sbindir}/named-nzd2nzf
+%endif
+%if %{with DNSTAP}
+%{_bindir}/dnstap-read
+%{_mandir}/man1/dnstap-read.1*
 %endif
 %{_mandir}/man1/host.1*
 %{_mandir}/man1/nsupdate.1*
@@ -1317,7 +1393,6 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 %{_sysconfdir}/trusted-key.key
 
-%if %{with DEVEL}
 %files devel
 %{_libdir}/libbind9.so
 %{_libdir}/libisccc.so
@@ -1331,7 +1406,6 @@ rm -rf ${RPM_BUILD_ROOT}
 %{_mandir}/man3/lwres*
 %{_bindir}/isc-config.sh
 %{_bindir}/bind9-config
-%endif
 
 %files lite-devel
 %{_libdir}/libdns.so
@@ -1519,8 +1593,41 @@ rm -rf ${RPM_BUILD_ROOT}
 %{python3_sitelib}/*.egg-info
 %{python3_sitelib}/isc/
 
+%if %{with DOC}
+%files doc
+%dir %{_pkgdocdir}
+%doc %{_pkgdocdir}/*.html
+%doc %{_pkgdocdir}/*.pdf
+%endif
 
 %changelog
+* Mon Feb 15 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.26-3
+- Fix off-by-one bug in ISC SPNEGO implementation (CVE-2020-8625)
+
+* Tue Jan 05 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.26-2
+- Add DNSTAP support (#1854148), new dnstap-read tool
+- Add JSON support in statistics-channel (#1899257)
+
+* Mon Jan 04 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.26-1
+- Update to 9.11.26
+
+* Thu Nov 26 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.25-1
+- Update to 9.11.25
+- Require libcap from devel package
+- Fix crash on NTA recheck failure (#1893761)
+
+* Fri Sep 25 2020 Tomas Korbar <tkorbar@redhat.com> - 32:9.11.20-6
+- Do not ignore RPZ wildcard passthru (#1876492)
+
+* Tue Aug 18 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.20-5
+- Fix tsig-request verify (CVE-2020-8622)
+- Prevent PKCS11 daemon crash on crafted packet (CVE-2020-8623)
+- Correct update-policy type subdomain to match documentation (CVE-2020-8624)
+- Include available test
+
+* Wed Jul 22 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.20-4
+- Prevent crash on dstlib initialization failure (#1859454)
+
 * Fri Jun 19 2020 Petr Menšík <pemensik@redhat.com> - 32:9.11.20-3
 - Add remaining require to bind package (#1633169)
 
