@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.4
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.5
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -178,6 +178,7 @@ Patch191: bind-9.11-CVE-2020-8624.patch
 Patch192: bind98-rh1769876.patch
 Patch193: bind-9.11-rh1889902.patch
 Patch194: bind-9.11-CVE-2020-8625.patch
+Patch195: bind-9.11-CVE-2021-25215.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -549,6 +550,7 @@ are used for building ISC DHCP.
 %patch192 -p1 -b .rh1769876
 %patch193 -p1 -b .rh1889902
 %patch194 -p1 -b .CVE-2020-8625
+%patch195 -p1 -b .CVE-2021-25215
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1530,6 +1532,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Tue Apr 27 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.5
+- Possible assertion failure on DNAME processing (CVE-2021-25215)
+
 * Mon Feb 15 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.4
 - Fix off-by-one bug in ISC SPNEGO implementation (CVE-2020-8625)
 
