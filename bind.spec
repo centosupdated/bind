@@ -61,7 +61,7 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.13
+Version:  9.16.15
 Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
@@ -114,8 +114,6 @@ Patch157:bind-9.11-fips-tests.patch
 Patch164:bind-9.11-rh1666814.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/4840
-Patch172:bind-9.16-isc-constructor.h
 
 Requires(post):   systemd
 Requires(preun):  systemd
@@ -420,7 +418,6 @@ in HTML and PDF format.
 %patch164 -p1 -b .rh1666814
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
-%patch172 -p1 -b .isc-constructor
 
 %if %{with PKCS11}
 %patch135 -p1 -b .config-pkcs11
@@ -505,7 +502,6 @@ export LIBDIR_SUFFIX
   --with-dlopen=yes \
 %if %{with GSSTSIG}
   --with-gssapi=yes \
-  --disable-isc-spnego \
 %endif
 %if %{with LMDB}
   --with-lmdb=yes \
@@ -1142,6 +1138,9 @@ fi;
 %endif
 
 %changelog
+* Thu Apr 29 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.15-1
+- Update to 9.16.15
+
 * Thu Mar 25 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.13-1
 - Update to 9.16.13
 - Changed displayed version just to include -RH suffix, not release
