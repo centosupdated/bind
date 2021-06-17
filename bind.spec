@@ -61,8 +61,8 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.16
-Release:  2%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Version:  9.16.17
+Release:  1%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -109,7 +109,6 @@ Patch136:bind-9.10-dist-native-pkcs11.patch
 # Do not use isc-pkcs11.
 Patch149:bind-9.11-kyua-pkcs11.patch
 
-Patch140:bind-9.11-rh1410433.patch
 Patch157:bind-9.11-fips-tests.patch
 Patch164:bind-9.11-rh1666814.patch
 Patch170:bind-9.11-feature-test-named.patch
@@ -413,7 +412,6 @@ in HTML and PDF format.
 %patch106 -p1 -b .rh490837
 %patch112 -p1 -b .rh645544
 %patch130 -p1 -b .libdb
-%patch140 -p1 -b .rh1410433
 %patch157 -p1 -b .fips-tests
 %patch164 -p1 -b .rh1666814
 %patch170 -p1 -b .featuretest-named
@@ -1138,6 +1136,9 @@ fi;
 %endif
 
 %changelog
+* Thu Jun 17 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.17-1
+- Update to 9.16.17
+
 * Fri Jun 04 2021 Python Maint <python-maint@redhat.com> - 32:9.16.16-2
 - Rebuilt for Python 3.10
 
