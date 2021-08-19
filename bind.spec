@@ -53,7 +53,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.16.20
-Release:  1%{?dist}
+Release:  2%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -104,6 +104,8 @@ Patch157:bind-9.11-fips-tests.patch
 Patch164:bind-9.11-rh1666814.patch
 Patch170:bind-9.11-feature-test-named.patch
 Patch171:bind-9.11-tests-variants.patch
+# https://gitlab.isc.org/isc-projects/bind9/-/issues/2872
+Patch172:bind-9.16-nodelock-count.patch
 
 %{?systemd_ordering}
 Requires:       coreutils
@@ -404,6 +406,7 @@ in HTML and PDF format.
 %patch164 -p1 -b .rh1666814
 %patch170 -p1 -b .featuretest-named
 %patch171 -p1 -b .test-variant
+%patch172 -p1 -b .node-count
 
 %if %{with PKCS11}
 %patch135 -p1 -b .config-pkcs11
@@ -1127,6 +1130,9 @@ fi;
 %endif
 
 %changelog
+* Thu Aug 19 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.20-2
+- Fix map file format regression
+
 * Tue Aug 17 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.20-1
 - Update to 9.16.20
 
