@@ -68,7 +68,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.26
-Release:  3%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
+Release:  6%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -155,6 +155,13 @@ Patch175:bind-9.11-json-c.patch
 Patch177:bind-9.11-serve-stale.patch
 Patch178:bind-9.11-dhcp-time-monotonic.patch
 Patch179:bind-9.11-CVE-2020-8625.patch
+Patch180:bind-9.11-CVE-2021-25215.patch
+# https://gitlab.isc.org/isc-projects/bind9/commit/dfadbc9d7b485b1af62d77ad6c309792bbaabfdf
+Patch181:bind-9.11-CVE-2021-25214.patch
+# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/4533/diffs?commit_id=25150c15e7cfa73289f04470e2e699ebb7c28fef
+Patch182:bind-9.11-rh1935152.patch
+# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5253
+Patch183:bind-9.11-rh1980757.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -550,6 +557,10 @@ are used for building ISC DHCP.
 %patch177 -p1 -b .serve-stale
 %patch178 -p1 -b .time-monotonic
 %patch179 -p1 -b .CVE-2020-8625
+%patch180 -p1 -b .CVE-2021-25215
+%patch181 -p1 -b .CVE-2021-25214
+%patch182 -p1 -b .rh1935152
+%patch183 -p1 -b .rh1980757
 
 mkdir lib/dns/tests/testdata/dstrandom
 cp -a %{SOURCE50} lib/dns/tests/testdata/dstrandom/random.data
@@ -1161,7 +1172,7 @@ fi
 %triggerin -- selinux-policy < 3.14.1-44
 # Failsafe for upgrades, set to new default
 if [ -x "%{_sbindir}/selinuxenabled" -a -x "%{_sbindir}/setsebool" ] && %{_sbindir}/selinuxenabled; then
-	"%{_sbindir}/setsebool" -P named_write_master_zones=1
+    "%{_sbindir}/setsebool" -P named_write_master_zones=1
 fi
 %end
 
@@ -1601,6 +1612,17 @@ rm -rf ${RPM_BUILD_ROOT}
 %endif
 
 %changelog
+* Fri Jul 09 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.26-6
+- Use random entropy to generate unique TKEY identifiers (#1980916)
+
+* Fri May 07 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.26-5
+- Fix possible assertion failure isc_refcount_current == 0 in free_rbtdb
+  (#1953056)
+
+* Tue Apr 27 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.26-4
+- Possible assertion failure on DNAME processing (CVE-2021-25215)
+- Insufficient IXFR checks could lead to assertion failure (CVE-2021-25214)
+
 * Mon Feb 15 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.26-3
 - Fix off-by-one bug in ISC SPNEGO implementation (CVE-2020-8625)
 
