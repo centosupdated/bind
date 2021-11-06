@@ -53,7 +53,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.16.22
-Release:  1%{?dist}
+Release:  2%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -1122,6 +1122,9 @@ fi;
 %endif
 
 %changelog
+* Sat Nov 06 2021 Adrian Reber <adrian@lisas.de> - 32:9.16.22-2
+- Rebuilt for protobuf 3.19.0
+
 * Wed Oct 27 2021 Petr Menšík <pemensik@redhat.com> - 32:9.16.22-1
 - Update to 9.16.22
 
