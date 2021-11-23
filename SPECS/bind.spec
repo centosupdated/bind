@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.7
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.8
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -181,6 +181,7 @@ Patch194: bind-9.11-CVE-2020-8625.patch
 Patch195: bind-9.11-CVE-2021-25215.patch
 # https://gitlab.isc.org/isc-projects/bind9/commit/dfadbc9d7b485b1af62d77ad6c309792bbaabfdf
 Patch196: bind-9.11-CVE-2021-25214.patch
+Patch197: bind-9.11-rh2011220.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -554,6 +555,7 @@ are used for building ISC DHCP.
 %patch194 -p1 -b .CVE-2020-8625
 %patch195 -p1 -b .CVE-2021-25215
 %patch196 -p1 -b .CVE-2021-25214
+%patch197 -p1 -b .rh2011220
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1535,6 +1537,9 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Thu Oct 14 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.8
+- Prevent a race after zone load (#2011220)
+
 * Tue Jul 13 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.7
 - Apply again patch 172, got removed by mistake
 
