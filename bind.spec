@@ -99,7 +99,6 @@ Patch20: bind-9.5-dlz-64bit.patch
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5601
 Patch21: bind93-rh490837.patch
 Patch22: bind-9.11-fips-tests.patch
-Patch23: bind97-rh645544.patch
 Patch24: bind-9.9.1-P2-dlz-libdb.patch
 
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/2689
