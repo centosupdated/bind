@@ -1,6 +1,0 @@
-PURPOSE of /CoreOS/tests/Sanity/Master-server-chrooted
-Description: Run basic empty named-chroot service and try to resolve localhost on it
-Author: Petr Mensik <pemensik@redhat.com>
-
-Check also clean package both when running and finished.
-https://bugzilla.redhat.com/show_bug.cgi?id=1592873
