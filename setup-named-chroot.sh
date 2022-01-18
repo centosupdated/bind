@@ -10,7 +10,7 @@ usage()
   echo 'Usage: setup-named-chroot.sh ROOTDIR <on|off> [chroot.files]'
 }
 
-if ! [ "$#" -ge 2 -a "$#" -le 3 ]; then
+if ! [ "$#" -ge 2 ] && [ "$#" -le 3 ]; then
   echo 'Wrong number of arguments'
   usage
   exit 1
@@ -34,9 +34,9 @@ dev_create()
   DEVNAME="$ROOTDIR/dev/$1"
   shift
   if ! [ -e "$DEVNAME" ]; then
-    /bin/mknod -m 0664 "$DEVNAME" $@
+    /bin/mknod -m 0664 "$DEVNAME" "$@"
     /bin/chgrp named "$DEVNAME"
-    if [ -x /usr/sbin/selinuxenabled -a -x /sbin/restorecon ]; then
+    if [ -x /usr/sbin/selinuxenabled ] && [ -x /sbin/restorecon ]; then
       /usr/sbin/selinuxenabled && /sbin/restorecon "$DEVNAME" > /dev/null || :
     fi
   fi
@@ -78,7 +78,7 @@ mount_chroot_conf()
       else
         # Mount source is a directory. Mount it only if directory in chroot is
         # empty.
-        if [ -e "$all" ] && [ `ls -1A $ROOTDIR$all | wc -l` -eq 0 ]; then
+        if [ -e "$all" ] && [ `ls -1A "$ROOTDIR$all" | wc -l` -eq 0 ]; then
           mount --bind --make-private "$all" "$ROOTDIR$all"
         fi
       fi
