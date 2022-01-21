@@ -52,8 +52,8 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.24
-Release:  3%{?dist}
+Version:  9.16.25
+Release:  1%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -102,9 +102,6 @@ Patch149:bind-9.11-kyua-pkcs11.patch
 Patch157:bind-9.11-fips-tests.patch
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/2689
 Patch164:bind-9.11-rh1666814.patch
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5665
-Patch165:bind-9.16-openldap-2.6.patch
-Patch166:bind-9.16-openldap-2.6-all.patch
 
 %{?systemd_ordering}
 Requires:       coreutils
@@ -403,8 +400,6 @@ in HTML and PDF format.
 %patch130 -p1 -b .libdb
 %patch157 -p1 -b .fips-tests
 %patch164 -p1 -b .rh1666814
-%patch165 -p1 -b .rh2032704
-%patch166 -p1 -b .rh2032704-2
 
 %if %{with PKCS11}
 %patch135 -p1 -b .config-pkcs11
@@ -1127,6 +1122,9 @@ fi;
 %endif
 
 %changelog
+* Fri Jan 21 2022 Petr Menšík <pemensik@redhat.com> - 32:9.16.25-1
+- Update to 9.16.25 (#2042504)
+
 * Wed Jan 19 2022 Fedora Release Engineering <releng@fedoraproject.org> - 32:9.16.24-3
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_36_Mass_Rebuild
 
