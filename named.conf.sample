@@ -159,17 +159,17 @@ view "internal"
 	*/
 
 	zone "my.internal.zone" { 
-		type master;
+		type primary;
 		file "my.internal.zone.db";
 	};
 	zone "my.slave.internal.zone" {
-		type slave;
+		type secondary;
 		file "slaves/my.slave.internal.zone.db";
 		masters { /* put master nameserver IPs here */ 127.0.0.1; } ;
 		// put slave zones in the slaves/ directory so named can update them
 	};	
 	zone "my.ddns.internal.zone" {
-		type master;
+		type primary;
 		allow-update { key ddns_key; };
 		file "dynamic/my.ddns.internal.zone.db";
 		// put dynamically updateable zones in the slaves/ directory so named can update them
@@ -202,7 +202,7 @@ view "external"
         // contain entries for just your web and mail servers:
 
 	zone "my.external.zone" { 
-		type master;
+		type primary;
 		file "my.external.zone.db";
 	};
 };
