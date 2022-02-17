@@ -52,8 +52,8 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.25
-Release:  3%{?dist}
+Version:  9.16.26
+Release:  1%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -102,8 +102,6 @@ Patch149:bind-9.11-kyua-pkcs11.patch
 Patch157:bind-9.11-fips-tests.patch
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/2689
 Patch164:bind-9.11-rh1666814.patch
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5757
-Patch165:bind-9.16-pthread-dlz.patch
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5795
 Patch167:bind-9.16-hp-workers-rh2048235.patch
 Patch168:bind-9.16-hp-workers-rh2048235-dyndb.patch
@@ -405,7 +403,6 @@ in HTML and PDF format.
 %patch130 -p1 -b .libdb
 %patch157 -p1 -b .fips-tests
 %patch164 -p1 -b .rh1666814
-%patch165 -p1 -b .pthread-dlz
 %patch167 -p1 -b .rh2048235
 %patch168 -p1 -b .rh2048235-dyndb
 
@@ -1130,6 +1127,9 @@ fi;
 %endif
 
 %changelog
+* Thu Feb 17 2022 Petr Menšík <pemensik@redhat.com> - 32:9.16.26-1
+- Update to 9.16.26 (#2055120)
+
 * Fri Feb 11 2022 Petr Menšík <pemensik@redhat.com> - 32:9.16.25-3
 - Allow reservation of extra hp threads (#2048235)
 
