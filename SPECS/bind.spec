@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.8
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.9
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -182,6 +182,7 @@ Patch195: bind-9.11-CVE-2021-25215.patch
 # https://gitlab.isc.org/isc-projects/bind9/commit/dfadbc9d7b485b1af62d77ad6c309792bbaabfdf
 Patch196: bind-9.11-CVE-2021-25214.patch
 Patch197: bind-9.11-rh2011220.patch
+Patch198: bind-9.11-rh1935152.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -556,6 +557,7 @@ are used for building ISC DHCP.
 %patch195 -p1 -b .CVE-2021-25215
 %patch196 -p1 -b .CVE-2021-25214
 %patch197 -p1 -b .rh2011220
+%patch198 -p1 -b .rh1935152
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1537,6 +1539,10 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Mon Jan 24 2022 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.9
+- Fix possible assertion failure isc_refcount_current == 0 in free_rbtdb
+  (#1935152)
+
 * Thu Oct 14 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.8
 - Prevent a race after zone load (#2011220)
 
@@ -1548,6 +1554,7 @@ rm -rf ${RPM_BUILD_ROOT}
 
 * Tue Apr 27 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.5
 - Possible assertion failure on DNAME processing (CVE-2021-25215)
+
 
 * Mon Feb 15 2021 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.4
 - Fix off-by-one bug in ISC SPNEGO implementation (CVE-2020-8625)
