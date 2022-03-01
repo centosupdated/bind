@@ -53,7 +53,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.16.26
-Release:  1%{?dist}
+Release:  2%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -103,9 +103,8 @@ Patch24: bind-9.9.1-P2-dlz-libdb.patch
 
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/2689
 Patch25:bind-9.11-rh1666814.patch
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5795
-Patch26:bind-9.16-hp-workers-rh2048235.patch
-Patch27:bind-9.16-hp-workers-rh2048235-dyndb.patch
+# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5905
+Patch26: bind-9.16-locked-isc-queue.patch
 
 %{?systemd_ordering}
 Requires:       coreutils
@@ -465,6 +464,7 @@ export LIBDIR_SUFFIX
   --includedir=%{_includedir}/bind9 \
   --with-tuning=large \
   --with-libidn2 \
+  --disable-lock-free-queue \
 %if %{with GEOIP2}
   --with-maxminddb \
 %endif
@@ -1115,6 +1115,9 @@ fi;
 %endif
 
 %changelog
+* Tue Mar 01 2022 Petr Menšík <pemensik@redhat.com> - 32:9.16.26-2
+- Switch to locked queue (#2048235)
+
 * Thu Feb 17 2022 Petr Menšík <pemensik@redhat.com> - 32:9.16.26-1
 - Update to 9.16.26 (#2055120)
 
