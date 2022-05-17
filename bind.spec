@@ -53,7 +53,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.16.28
-Release:  1%{?dist}
+Release:  2%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -105,6 +105,9 @@ Patch24: bind-9.9.1-P2-dlz-libdb.patch
 Patch25:bind-9.11-rh1666814.patch
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5905
 Patch26: bind-9.16-locked-isc-queue.patch
+# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5273
+Patch27: bind-9.16-resolv.conf-options-timeout.patch
+Patch28: bind-9.16-resolv.conf-options-timeout-test.patch
 
 %{?systemd_ordering}
 Requires:       coreutils
@@ -1115,6 +1118,9 @@ fi;
 %endif
 
 %changelog
+* Tue May 17 2022 Petr Menšík <pemensik@redhat.com> - 32:9.16.28-2
+- Parse again timeout and attempts from resolv.conf (#2087156)
+
 * Wed Apr 20 2022 Petr Menšík <pemensik@redhat.com> - 32:9.16.28-1
 - Update to 9.16.28 (#2076941)
 
