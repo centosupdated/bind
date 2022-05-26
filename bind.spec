@@ -107,6 +107,8 @@ Patch26: bind-9.16-locked-isc-queue.patch
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5273
 Patch27: bind-9.16-resolv.conf-options-timeout.patch
 Patch28: bind-9.16-resolv.conf-options-timeout-test.patch
+# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/6352
+Patch29: bind-9.16-rhbz2088125.patch
 
 %{?systemd_ordering}
 Requires:       coreutils
@@ -1119,6 +1121,7 @@ fi;
 %changelog
 * Thu May 26 2022 Petr Menšík <pemensik@redhat.com> - 32:9.16.29-1
 - Update to 9.16.29 (#2087920)
+- Fix netmgr_test fails on s390x (#2088125)
 
 * Tue May 17 2022 Petr Menšík <pemensik@redhat.com> - 32:9.16.28-2
 - Parse again timeout and attempts from resolv.conf (#2087156)
