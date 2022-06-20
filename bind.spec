@@ -51,8 +51,8 @@
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.29
-Release:  2%{?dist}
+Version:  9.16.30
+Release:  1%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -102,13 +102,9 @@ Patch24: bind-9.9.1-P2-dlz-libdb.patch
 
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/2689
 Patch25:bind-9.11-rh1666814.patch
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5905
-Patch26: bind-9.16-locked-isc-queue.patch
 # https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5273
 Patch27: bind-9.16-resolv.conf-options-timeout.patch
 Patch28: bind-9.16-resolv.conf-options-timeout-test.patch
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/6352
-Patch29: bind-9.16-rhbz2088125.patch
 
 %{?systemd_ordering}
 Requires:       coreutils
@@ -468,7 +464,6 @@ export LIBDIR_SUFFIX
   --includedir=%{_includedir}/bind9 \
   --with-tuning=large \
   --with-libidn2 \
-  --disable-lock-free-queue \
 %if %{with GEOIP2}
   --with-maxminddb \
 %endif
@@ -1119,6 +1114,9 @@ fi;
 %endif
 
 %changelog
+* Mon Jun 20 2022 Petr Menšík <pemensik@redhat.com> - 32:9.16.30-1
+- Update to 9.16.30 (#2097312)
+
 * Mon Jun 13 2022 Python Maint <python-maint@redhat.com> - 32:9.16.29-2
 - Rebuilt for Python 3.11
 
