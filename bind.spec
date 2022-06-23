@@ -263,6 +263,7 @@ Summary: DNSSEC keys and zones management utilities
 Requires: %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Recommends: %{name}-utils
 Requires: %{name}-dnssec-doc = %{epoch}:%{version}-%{release}
+Obsoletes: python3-%{name} < 32:9.18.0
 %upname_compat %{upname}-dnssec-utils
 
 %description dnssec-utils
@@ -1070,6 +1071,7 @@ fi;
 %changelog
 * Wed Jul 20 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.4-2
 - Stop enabling selinux booleans on every upgrade
+- Deprecate python3-bind for smooth upgrade
 
 * Wed Jul 20 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.4-1
 - Update to 9.18.4 (#2057493)
