@@ -16,8 +16,6 @@
 /etc/named
 /usr/lib64/bind
 /usr/lib/bind
-/usr/lib64/named
-/usr/lib/named
 /usr/share/GeoIP
 /run/named
 /proc/sys/net/ipv4/ip_local_port_range

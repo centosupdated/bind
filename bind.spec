@@ -9,15 +9,19 @@
 %bcond_without GSSTSIG
 # it is not possible to build the package without PKCS11 sub-package
 # due to extensive changes to Makefiles
-%bcond_without PKCS11
+%bcond_with PKCS11 # TODO: Remove
 %bcond_without JSON
+# FIXME: Not ready. Should it be worked on?
 %bcond_without DLZ
 # New MaxMind GeoLite support
 %bcond_without GEOIP2
+# Disabled temporarily until kyua is fixed on rawhide, bug #1926779
 %bcond_without UNITTEST
 %bcond_without DNSTAP
 %bcond_without LMDB
 %bcond_without DOC
+# Because of issues with PDF rebuild, include only HTML pages
+# Current error: unable top find isc-logo.pdf
 %if 0%{?fedora}
 # RHEL and ELN do not have all required packages
 %bcond_without DOCPDF
@@ -47,18 +51,26 @@
 # lib*.so.X versions of selected libraries no longer provided,
 # lib*-%%{version}-RH.so is provided as an internal implementation detail
 
+# Upstream package name
+%global upname bind
+%define upname_compat() \
+%if "%{name}" != "%{upname}" \
+Provides: %1 = %{epoch}:%{version}-%{release} \
+Obsoletes: %1 < 32:9.17.0 \
+Conflicts: %1 \
+%endif
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.16.30
+Version:  9.18.4
 Release:  2%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
-Source0:  https://downloads.isc.org/isc/bind9/%{version}/bind-%{version}.tar.xz
+Source0:  https://downloads.isc.org/isc/bind9/%{version}/%{upname}-%{version}.tar.xz
 Source1:  named.sysconfig
-Source2:  https://downloads.isc.org/isc/bind9/%{version}/bind-%{version}.tar.xz.asc
+Source2:  https://downloads.isc.org/isc/bind9/%{version}/%{upname}-%{version}.tar.xz.asc
 Source3:  named.logrotate
 Source4:  https://downloads.isc.org/isc/pgpkeys/codesign2021.txt
 Source16: named.conf
@@ -84,27 +96,11 @@ Source47: named-pkcs11.service
 Source48: setup-named-softhsm.sh
 Source49: named-chroot.files
 
-# Make PKCS11 used only for pkcs11 parts
-Patch1:  bind-9.14-config-pkcs11.patch
-# Fedora specific patch to distribute native-pkcs#11 functionality
-Patch2:  bind-9.10-dist-native-pkcs11.patch
-# Do not use isc-pkcs11.
-Patch3:  bind-9.11-kyua-pkcs11.patch
-
 # Common patches
-Patch18: bind-9.5-PIE.patch
-Patch19: bind-9.16-redhat_doc.patch
-Patch20: bind-9.5-dlz-64bit.patch
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5601
-Patch21: bind93-rh490837.patch
+# FIXME: Is this still required?
+Patch10: bind-9.5-PIE.patch
+Patch16: bind-9.16-redhat_doc.patch
 Patch22: bind-9.11-fips-tests.patch
-Patch24: bind-9.9.1-P2-dlz-libdb.patch
-
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/2689
-Patch25:bind-9.11-rh1666814.patch
-# https://gitlab.isc.org/isc-projects/bind9/-/merge_requests/5273
-Patch27: bind-9.16-resolv.conf-options-timeout.patch
-Patch28: bind-9.16-resolv.conf-options-timeout-test.patch
 
 %{?systemd_ordering}
 Requires:       coreutils
@@ -112,22 +108,23 @@ Requires(pre):  shadow-utils
 Requires(post): shadow-utils
 Requires(post): glibc-common
 Requires(post): grep
-Requires:       bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
+Requires:       %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
 # This wild require should satisfy %%selinux_set_boolean macro only
 # in case it needs to be used
 Requires(post): ((policycoreutils-python-utils and libselinux-utils) if (selinux-policy-targeted or selinux-policy-mls))
 Requires(post): ((selinux-policy and selinux-policy-base) if (selinux-policy-targeted or selinux-policy-mls))
-Recommends:     bind-utils bind-dnssec-utils
+Recommends:     %{name}-utils %{name}-dnssec-utils
+%upname_compat %{upname}
+
 BuildRequires:  gcc, make
 BuildRequires:  openssl-devel, libtool, autoconf, pkgconfig, libcap-devel
 BuildRequires:  libidn2-devel, libxml2-devel
 BuildRequires:  systemd-rpm-macros
 BuildRequires:  selinux-policy
-# needed for %%{__python3} macro
-BuildRequires:  python3-devel
-BuildRequires:  python3-ply
 BuildRequires:  findutils sed
+BuildRequires:  libnghttp2-devel
 %if 0%{?fedora}
+BuildRequires:  jemalloc-devel
 BuildRequires:  gnupg2
 %endif
 BuildRequires:  libuv-devel
@@ -136,7 +133,7 @@ BuildRequires:  openldap-devel, libpq-devel, sqlite-devel, mariadb-connector-c-d
 %endif
 %if %{with UNITTEST}
 # make unit dependencies
-BuildRequires:  libcmocka-devel kyua
+BuildRequires:  libcmocka-devel
 %endif
 %if %{with PKCS11} && (%{with UNITTEST} || %{with SYSTEMTEST})
 BuildRequires:  softhsm
@@ -185,9 +182,9 @@ tools for verifying that the DNS server is operating properly.
 %if %{with PKCS11}
 %package pkcs11
 Summary: Bind with native PKCS#11 functionality for crypto
-Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
-Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Requires: bind-pkcs11-libs%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}-pkcs11-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Recommends: softhsm
 
 %description pkcs11
@@ -195,21 +192,27 @@ This is a version of BIND server built with native PKCS#11 functionality.
 It is important to have SoftHSM v2+ installed and some token initialized.
 For other supported HSM modules please check the BIND documentation.
 
+# TODO: Those utils can be used also without pkcs11 variant, but are not?
 %package pkcs11-utils
 Summary: Bind tools with native PKCS#11 for using DNSSEC
-Requires: bind-pkcs11-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Obsoletes: bind-pkcs11 < 32:9.9.4-16.P2
-Requires: bind-dnssec-doc = %{epoch}:%{version}-%{release}
+Obsoletes: %{name}-pkcs11 < 32:9.9.4-16.P2
+Requires: %{name}-dnssec-doc = %{epoch}:%{version}-%{release}
+%if %{with PKCS11}
+Requires: %{name}-pkcs11-libs%{?_isa} = %{epoch}:%{version}-%{release}
+%endif
 
 %description pkcs11-utils
 This is a set of PKCS#11 utilities that when used together create rsa
-keys in a PKCS11 keystore. Also utilities for working with DNSSEC
+keys in a PKCS11 keystore.
+%if %{with PKCS11}
+Also utilities for working with DNSSEC
 compiled with native PKCS#11 functionality are included.
+%endif
 
 %package pkcs11-libs
 Summary: Bind libraries compiled with native PKCS#11
-Requires: bind-license = %{epoch}:%{version}-%{release}
-Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}-license = %{epoch}:%{version}-%{release}
+Requires: %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description pkcs11-libs
 This is a set of BIND libraries (dns, isc) compiled with native PKCS#11
@@ -217,8 +220,8 @@ functionality.
 
 %package pkcs11-devel
 Summary: Development files for Bind libraries compiled with native PKCS#11
-Requires: bind-pkcs11-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Requires: bind-devel%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}-pkcs11-libs%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}-devel%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description pkcs11-devel
 This a set of development files for BIND libraries (dns, isc) compiled
@@ -227,13 +230,13 @@ with native PKCS#11 functionality.
 
 %package libs
 Summary: Libraries used by the BIND DNS packages
-Requires: bind-license = %{epoch}:%{version}-%{release}
-Provides: bind-libs-lite = %{epoch}:%{version}-%{release}
-Obsoletes: bind-libs-lite < 32:9.16.13
+Requires: %{name}-license = %{epoch}:%{version}-%{release}
+Provides: %{name}-libs-lite = %{epoch}:%{version}-%{release}
+Obsoletes: %{name}-libs-lite < 32:9.16.13
 
 %description libs
 Contains heavyweight version of BIND suite libraries used by both named DNS
-server and utilities in bind-utils package.
+server and utilities in %{name}-utils package.
 
 %package license
 Summary:  License of the BIND DNS suite
@@ -244,9 +247,10 @@ Contains license of the BIND DNS suite.
 
 %package utils
 Summary: Utilities for querying DNS name servers
-Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
 # For compatibility with Debian package
 Provides: dnsutils = %{epoch}:%{version}-%{release}
+%upname_compat %{upname}-utils
 
 %description utils
 Bind-utils contains a collection of utilities for querying DNS (Domain
@@ -255,37 +259,37 @@ hosts. These tools will provide you with the IP addresses for given
 host names, as well as other information about registered domains and
 network addresses.
 
-You should install bind-utils if you need to get information from DNS name
+You should install %{name}-utils if you need to get information from DNS name
 servers.
 
 %package dnssec-utils
 Summary: DNSSEC keys and zones management utilities
-Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
-Recommends: bind-utils
-Requires: python3-bind = %{epoch}:%{version}-%{release}
-Requires: bind-dnssec-doc = %{epoch}:%{version}-%{release}
+Requires: %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
+Recommends: %{name}-utils
+Requires: %{name}-dnssec-doc = %{epoch}:%{version}-%{release}
+%upname_compat %{upname}-dnssec-utils
 
 %description dnssec-utils
-Bind-dnssec-utils contains a collection of utilities for editing
+%{name}-dnssec-utils contains a collection of utilities for editing
 DNSSEC keys and BIND zone files. These tools provide generation,
 revocation and verification of keys and DNSSEC signatures in zone files.
 
-You should install bind-dnssec-utils if you need to sign a DNS zone
+You should install %{name}-dnssec-utils if you need to sign a DNS zone
 or maintain keys for it.
 
 %package dnssec-doc
 Summary: Manual pages of DNSSEC utilities
-Requires: bind-license = %{epoch}:%{version}-%{release}
+Requires: %{name}-license = %{epoch}:%{version}-%{release}
 BuildArch:noarch
 
 %description dnssec-doc
-Bind-dnssec-doc contains manual pages for bind-dnssec-utils.
+%{name}-dnssec-doc contains manual pages for %{name}-dnssec-utils.
 
 %package devel
 Summary:  Header files and libraries needed for bind-dyndb-ldap
-Provides: bind-lite-devel = %{epoch}:%{version}-%{release}
-Obsoletes: bind-lite-devel < 32:9.16.6-3
-Requires: bind-libs%{?_isa} = %{epoch}:%{version}-%{release}
+Provides: %{name}-lite-devel = %{epoch}:%{version}-%{release}
+Obsoletes: %{name}-lite-devel < 32:9.16.6-3
+Requires: %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Requires: openssl-devel%{?_isa} libxml2-devel%{?_isa}
 Requires: libcap-devel%{?_isa}
 %if %{with GSSTSIG}
@@ -305,7 +309,7 @@ Requires:  libmaxminddb-devel%{?_isa}
 %endif
 
 %description devel
-The bind-devel package contains full version of the header files and libraries
+The %{name}-devel package contains full version of the header files and libraries
 required for building bind-dyndb-ldap. Upstream no longer supports nor recommends
 bind libraries for third party applications.
 
@@ -314,7 +318,7 @@ Summary:        A chroot runtime environment for the ISC BIND DNS server, named(
 Prefix:         %{chroot_prefix}
 # grep is required due to setup-named-chroot.sh script
 Requires:       grep
-Requires:       bind%{?_isa} = %{epoch}:%{version}-%{release}
+Requires:       %{name}%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description chroot
 This package contains a tree of files which can be used as a
@@ -325,21 +329,21 @@ Based on the code from Jan "Yenya" Kasprzak <kas@fi.muni.cz>
 %if %{with DLZ}
 %package dlz-filesystem
 Summary: BIND server filesystem DLZ module
-Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description dlz-filesystem
 Dynamic Loadable Zones filesystem module for BIND server.
 
 %package dlz-ldap
 Summary: BIND server ldap DLZ module
-Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description dlz-ldap
 Dynamic Loadable Zones LDAP module for BIND server.
 
 %package dlz-mysql
 Summary: BIND server mysql and mysqldyn DLZ modules
-Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}%{?_isa} = %{epoch}:%{version}-%{release}
 Provides: %{name}-dlz-mysqldyn = %{epoch}:%{version}-%{release}
 Obsoletes: %{name}-dlz-mysqldyn < 32:9.16.6-3
 
@@ -349,28 +353,16 @@ Contains also mysqldyn module with dynamic DNS updates (DDNS) support.
 
 %package dlz-sqlite3
 Summary: BIND server sqlite3 DLZ module
-Requires: bind%{?_isa} = %{epoch}:%{version}-%{release}
+Requires: %{name}%{?_isa} = %{epoch}:%{version}-%{release}
 
 %description dlz-sqlite3
 Dynamic Loadable Zones sqlite3 module for BIND server.
 %endif
 
-
-%package -n python3-bind
-Summary:   A module allowing rndc commands to be sent from Python programs
-Requires:  bind-license = %{epoch}:%{version}-%{release}
-Requires:  python3 python3-ply %{?py3_dist:%py3_dist ply}
-BuildArch: noarch
-%{?python_provide:%python_provide python3-bind}
-%{?python_provide:%python_provide python3-isc}
-
-%description -n python3-bind
-This package provides a module which allows commands to be sent to rndc directly from Python programs.
-
 %if %{with DOC}
 %package doc
 Summary:   BIND 9 Administrator Reference Manual
-Requires:  bind-license = %{epoch}:%{version}-%{release}
+Requires:  %{name}-license = %{epoch}:%{version}-%{release}
 Requires:  python3-sphinx_rtd_theme
 BuildArch: noarch
 
@@ -392,25 +384,15 @@ in HTML and PDF format.
 # RHEL does not yet support this verification
 %{gpgverify} --keyring='%{SOURCE4}' --signature='%{SOURCE2}' --data='%{SOURCE0}'
 %endif
-%autosetup -n %{name}-%{version} -N
-%autopatch -p1 -m 18
-%if %{with PKCS11}
-%autopatch -p1 -m 1 -M 1
-cp -r bin/named{,-pkcs11}
-cp -r bin/dnssec{,-pkcs11}
-cp -r lib/dns{,-pkcs11}
-cp -r lib/ns{,-pkcs11}
-%autopatch -p1 -m 2 -M 17
-%endif
+%autosetup -n %{upname}-%{version} -p1
 
 # Sparc and s390 arches need to use -fPIE
 %ifarch sparcv9 sparc64 s390 s390x
-for i in bin/named/{,unix}/Makefile.in; do
+for i in bin/named/Makefile.am; do
   sed -i 's|fpie|fPIE|g' $i
 done
 %endif
 
-sed -e 's|"$TOP/config.guess"|"$TOP_SRCDIR/config.guess"|' -i bin/tests/system/ifconfig.sh
 :;
 
 
@@ -420,15 +402,12 @@ sed -e 's|"$TOP/config.guess"|"$TOP_SRCDIR/config.guess"|' -i bin/tests/system/i
 
 # normal and pkcs11 unit tests
 %define unit_prepare_build() \
-  cp -uv Kyuafile "%{1}/" \
   find lib -name 'K*.key' -exec cp -uv '{}' "%{1}/{}" ';' \
-  find lib -name 'Kyuafile' -exec cp -uv '{}' "%{1}/{}" ';' \
   find lib -name 'testdata' -type d -exec cp -Tav '{}' "%{1}/{}" ';' \
   find lib -name 'testkeys' -type d -exec cp -Tav '{}' "%{1}/{}" ';' \
 
 %define systemtest_prepare_build() \
   cp -Tuav bin/tests "%{1}/bin/tests/" \
-  cp -uv version "%{1}" \
 
 CFLAGS="$CFLAGS $RPM_OPT_FLAGS"
 %if %{with TSAN}
@@ -439,10 +418,10 @@ export STD_CDEFINES="$CPPFLAGS"
 
 
 sed -i -e \
-'s/RELEASEVER=\(.*\)/RELEASEVER=\1-RH/' \
-version
+'s/([bind_VERSION_EXTRA],\s*\([^)]*\))/([bind_VERSION_EXTRA], \1-RH)/' \
+configure.ac
 
-libtoolize -c -f; aclocal -I libtool.m4 --force; autoconf -f
+autoreconf --force --install
 
 mkdir build
 
@@ -456,8 +435,6 @@ pushd build
 LIBDIR_SUFFIX=
 export LIBDIR_SUFFIX
 %configure \
-  --with-python=%{__python3} \
-  --with-libtool \
   --localstatedir=%{_var} \
   --with-pic \
   --disable-static \
@@ -471,7 +448,6 @@ export LIBDIR_SUFFIX
   --enable-native-pkcs11 \
   --with-pkcs11=%{_libdir}/pkcs11/libsofthsm2.so \
 %endif
-  --with-dlopen=yes \
 %if %{with GSSTSIG}
   --with-gssapi=yes \
 %endif
@@ -481,7 +457,7 @@ export LIBDIR_SUFFIX
   --with-lmdb=no \
 %endif
 %if %{with JSON}
-  --without-libjson --with-json-c \
+  --with-json-c \
 %endif
 %if %{with DNSTAP}
   --enable-dnstap \
@@ -496,9 +472,6 @@ export LIBDIR_SUFFIX
   pushd lib
   SRCLIB="../../../lib"
   (cd dns && ln -s ${SRCLIB}/dns/dnstap.proto)
-%if %{with PKCS11}
-  (cd dns-pkcs11 && ln -s ${SRCLIB}/dns-pkcs11/dnstap.proto)
-%endif
   popd
 %endif
 
@@ -512,27 +485,14 @@ fmtutil-user --missing || :
 
 %make_build
 
-# Regenerate dig.1 manpage
-pushd bin/dig
-make man
-popd
-pushd bin/python
-make man
-popd
-
 %if %{with DOC}
   make doc
 %endif
 
 %if %{with DLZ}
   pushd contrib/dlz/modules
-  for DIR in mysql mysqldyn; do
-    sed -e 's/@DLZ_DRIVER_MYSQL_INCLUDES@/$(shell mysql_config --cflags)/' \
-        -e 's/@DLZ_DRIVER_MYSQL_LIBS@/$(shell mysql_config --libs)/' \
-        $DIR/Makefile.in > $DIR/Makefile
-  done
   for DIR in filesystem ldap mysql mysqldyn sqlite3; do
-    make -C $DIR CFLAGS="-fPIC -I../include $CFLAGS $LDFLAGS"
+    make -C $DIR CFLAGS="-fPIC -I../include $CFLAGS $LDFLAGS -DPTHREADS=1" LDFLAGS="$LDFLAGS"
   done
   popd
 %endif
@@ -639,11 +599,6 @@ install -m 644 %{SOURCE46} ${RPM_BUILD_ROOT}%{_unitdir}
 
 %if %{with PKCS11}
 install -m 644 %{SOURCE47} ${RPM_BUILD_ROOT}%{_unitdir}
-%else
-# Not packaged without PKCS11
-find ${RPM_BUILD_ROOT}%{_includedir}/bind9/pk11 ${RPM_BUILD_ROOT}%{_includedir}/bind9/pkcs11 \
-  -name '*.h' \! -name site.h -delete
-
 %endif
 
 mkdir -p ${RPM_BUILD_ROOT}%{_libexecdir}
@@ -659,14 +614,22 @@ mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig
 install -m 644 %{SOURCE1} ${RPM_BUILD_ROOT}%{_sysconfdir}/sysconfig/named
 install -m 644 %{SOURCE49} ${RPM_BUILD_ROOT}%{_sysconfdir}/named-chroot.files
 
+pushd ${RPM_BUILD_ROOT}%{_sbindir}
+# Compatibility with previous major versions, only for selected binaries
+for BIN in named-checkconf named-checkzone named-compilezone
+do
+  ln -s ../bin/$BIN $BIN
+done
+popd
+
 %if %{with DLZ}
   pushd build
   pushd contrib/dlz/modules
   for DIR in filesystem ldap mysql mysqldyn sqlite3; do
-    %make_install -C $DIR libdir=%{_libdir}/named
+    %make_install -C $DIR libdir=%{_libdir}/bind
   done
-  pushd ${RPM_BUILD_ROOT}/%{_libdir}/bind
-    cp -s ../named/dlz_*.so .
+  pushd ${RPM_BUILD_ROOT}/%{_libdir}/named
+    cp -s ../bind/dlz_*.so .
   popd
   mkdir -p doc/{mysql,mysqldyn}
   cp -p mysqldyn/testing/README doc/mysqldyn/README.testing
@@ -675,9 +638,6 @@ install -m 644 %{SOURCE49} ${RPM_BUILD_ROOT}%{_sysconfdir}/named-chroot.files
   popd
   popd
 %endif
-
-# Install isc/errno2result.h header
-install -m 644 lib/isc/unix/errno2result.h ${RPM_BUILD_ROOT}%{_includedir}/bind9/isc
 
 # Remove libtool .la files:
 find ${RPM_BUILD_ROOT}/%{_libdir} -name '*.la' -exec '/bin/rm' '-f' '{}' ';';
@@ -708,15 +668,15 @@ rm -f ${RPM_BUILD_ROOT}%{_mandir}/man8/named-nzd2nzf.8* || true
 
 pushd ${RPM_BUILD_ROOT}%{_mandir}/man8
 ln -s ddns-confgen.8.gz tsig-keygen.8.gz
-ln -s named-checkzone.8.gz named-compilezone.8.gz
+popd
+pushd ${RPM_BUILD_ROOT}%{_mandir}/man1
+ln -s named-checkzone.1.gz named-compilezone.1.gz
 popd
 
 %if %{with DOC}
 mkdir -p ${RPM_BUILD_ROOT}%{_pkgdocdir}
 cp -a build/doc/arm/_build/html ${RPM_BUILD_ROOT}%{_pkgdocdir}
 rm -rf ${RPM_BUILD_ROOT}%{_pkgdocdir}/html/.{buildinfo,doctrees}
-# Backward compatible link to 9.11 documentation
-(cd ${RPM_BUILD_ROOT}%{_pkgdocdir} && ln -s html/index.html Bv9ARM.html)
 # Share static data from original sphinx package
 for DIR in %{python3_sitelib}/sphinx_rtd_theme/static/*
 do
@@ -729,7 +689,7 @@ do
 done
 %endif
 %if %{with DOCPDF}
-cp -a build/doc/arm/Bv9ARM.pdf ${RPM_BUILD_ROOT}%{_pkgdocdir}
+cp -p build/doc/arm/_build/latex/Bv9ARM.pdf ${RPM_BUILD_ROOT}%{_pkgdocdir}
 %endif
 
 # Ghost config files:
@@ -795,7 +755,7 @@ else
     /sbin/usermod -s /sbin/nologin named
   fi
   # Checkconf will parse out comments
-  if /usr/sbin/named-checkconf -p /etc/named.conf 2>/dev/null | grep -q named.iscdlv.key
+  if /usr/bin/named-checkconf -p /etc/named.conf 2>/dev/null | grep -q named.iscdlv.key
   then
     echo "Replacing obsolete named.iscdlv.key with named.root.key..."
     if cp -Rf --preserve=all --remove-destination /etc/named.conf /etc/named.conf.rpmbackup; then
@@ -880,10 +840,10 @@ fi;
 
 %files
 # TODO: Move from lib/bind to lib/named, as used by upstream
+# FIXME: current build targets filters into %%_libdir/bind again?
 %dir %{_libdir}/bind
+%{_libdir}/bind/filter*.so
 %dir %{_libdir}/named
-%{_libdir}/named/*.so
-%exclude %{_libdir}/named/dlz_*.so
 %config(noreplace) %verify(not md5 size mtime) %{_sysconfdir}/sysconfig/named
 %config(noreplace) %attr(0644,root,named) %{_sysconfdir}/named.root.key
 %config(noreplace) %{_sysconfdir}/logrotate.d/named
@@ -891,12 +851,13 @@ fi;
 %{_sysconfdir}/rwtab.d/named
 %{_unitdir}/named.service
 %{_unitdir}/named-setup-rndc.service
-%{_sbindir}/named-journalprint
-%{_sbindir}/named-checkconf
+%{_bindir}/named-journalprint
+%{_bindir}/named-checkconf
 %{_bindir}/named-rrchecker
 %{_bindir}/mdig
 %{_sbindir}/named
 %{_sbindir}/rndc*
+%{_sbindir}/named-checkconf
 %{_libexecdir}/generate-rndc-key.sh
 %{_mandir}/man1/mdig.1*
 %{_mandir}/man1/named-rrchecker.1*
@@ -904,11 +865,11 @@ fi;
 %{_mandir}/man5/rndc.conf.5*
 %{_mandir}/man8/rndc.8*
 %{_mandir}/man8/named.8*
-%{_mandir}/man8/named-checkconf.8*
+%{_mandir}/man1/named-checkconf.1*
 %{_mandir}/man8/rndc-confgen.8*
-%{_mandir}/man8/named-journalprint.8*
-%{_mandir}/man8/filter-aaaa.8.gz
-%doc CHANGES README named.conf.default
+%{_mandir}/man1/named-journalprint.1*
+%{_mandir}/man8/filter-*.8.gz
+%doc CHANGES README.md named.conf.default
 %doc sample/
 
 # Hide configuration
@@ -958,7 +919,9 @@ fi;
 %{_bindir}/arpaname
 %{_sbindir}/ddns-confgen
 %{_sbindir}/tsig-keygen
-%{_sbindir}/nsec3hash
+%{_bindir}/nsec3hash
+%{_bindir}/named-checkzone
+%{_bindir}/named-compilezone
 %{_sbindir}/named-checkzone
 %{_sbindir}/named-compilezone
 %if %{with DNSTAP}
@@ -966,8 +929,8 @@ fi;
 %{_mandir}/man1/dnstap-read.1*
 %endif
 %if %{with LMDB}
-%{_sbindir}/named-nzd2nzf
-%{_mandir}/man8/named-nzd2nzf.8*
+%{_bindir}/named-nzd2nzf
+%{_mandir}/man1/named-nzd2nzf.1*
 %endif
 %{_mandir}/man1/host.1*
 %{_mandir}/man1/nsupdate.1*
@@ -977,21 +940,21 @@ fi;
 %{_mandir}/man1/arpaname.1*
 %{_mandir}/man8/ddns-confgen.8*
 %{_mandir}/man8/tsig-keygen.8*
-%{_mandir}/man8/nsec3hash.8*
-%{_mandir}/man8/named-checkzone.8*
-%{_mandir}/man8/named-compilezone.8*
+%{_mandir}/man1/nsec3hash.1*
+%{_mandir}/man1/named-checkzone.1*
+%{_mandir}/man1/named-compilezone.1*
 %{_sysconfdir}/trusted-key.key
 
 %files dnssec-utils
-%{_sbindir}/dnssec*
+%{_bindir}/dnssec*
 %if %{with PKCS11}
 %exclude %{_sbindir}/dnssec*pkcs11
 %endif
 
 %files dnssec-doc
-%{_mandir}/man8/dnssec*.8*
+%{_mandir}/man1/dnssec*.1*
 %if %{with PKCS11}
-%exclude %{_mandir}/man8/dnssec*-pkcs11.8*
+%exclude %{_mandir}/man1/dnssec*-pkcs11.1*
 %endif
 
 %files devel
@@ -1010,8 +973,6 @@ fi;
 %{_includedir}/bind9/dst
 %{_includedir}/bind9/irs
 %{_includedir}/bind9/isc
-%dir %{_includedir}/bind9/pk11
-%{_includedir}/bind9/pk11/site.h
 %{_includedir}/bind9/isccfg
 
 %files chroot
@@ -1059,22 +1020,21 @@ fi;
 %{_libexecdir}/setup-named-softhsm.sh
 
 %files pkcs11-utils
-%{_sbindir}/dnssec*pkcs11
-%{_sbindir}/pkcs11-destroy
-%{_sbindir}/pkcs11-keygen
-%{_sbindir}/pkcs11-list
-%{_sbindir}/pkcs11-tokens
-%{_mandir}/man8/pkcs11*.8*
-%{_mandir}/man8/dnssec*-pkcs11.8*
+%{_bindir}/pkcs11-destroy
+%{_bindir}/pkcs11-keygen
+%{_bindir}/pkcs11-list
+%{_bindir}/pkcs11-tokens
+%{_mandir}/man1/pkcs11-*.1*
+%if %{with PKCS11}
+%{_bindir}/dnssec*pkcs11
+%{_mandir}/man1/dnssec*-pkcs11.1*
+%endif
 
 %files pkcs11-libs
 %{_libdir}/libdns-pkcs11-%{version}*.so
 %{_libdir}/libns-pkcs11-%{version}*.so
 
 %files pkcs11-devel
-%{_includedir}/bind9/pk11/*.h
-%exclude %{_includedir}/bind9/pk11/site.h
-%{_includedir}/bind9/pkcs11
 %{_libdir}/libdns-pkcs11.so
 %{_libdir}/libns-pkcs11.so
 %endif
@@ -1099,14 +1059,9 @@ fi;
 
 %endif
 
-%files -n python3-bind
-%{python3_sitelib}/*.egg-info
-%{python3_sitelib}/isc/
-
 %if %{with DOC}
 %files doc
 %dir %{_pkgdocdir}
-%doc %{_pkgdocdir}/Bv9ARM.html
 %doc %{_pkgdocdir}/html
 %endif
 %if %{with DOCPDF}
@@ -1114,6 +1069,9 @@ fi;
 %endif
 
 %changelog
+* Wed Jul 20 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.4-1
+- Update to 9.18.4 (#2057493)
+
 * Wed Jul 20 2022 Fedora Release Engineering <releng@fedoraproject.org> - 32:9.16.30-2
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_37_Mass_Rebuild
 
