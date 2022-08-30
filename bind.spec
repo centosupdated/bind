@@ -60,8 +60,8 @@ Conflicts: %1 \
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
 License:  MPLv2.0
-Version:  9.18.5
-Release:  2%{?dist}
+Version:  9.18.6
+Release:  1%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -938,6 +938,9 @@ fi;
 %endif
 
 %changelog
+* Tue Aug 30 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.6-1
+- Update to 9.18.6 (#2119132)
+
 * Thu Aug 04 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.5-2
 - Use multiple threads on unit tests, but 16 at most
 
