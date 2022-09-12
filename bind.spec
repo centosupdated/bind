@@ -14,6 +14,8 @@
 %bcond_without GEOIP2
 # Disabled temporarily until kyua is fixed on rawhide, bug #1926779
 %bcond_without UNITTEST
+# Do not set CI environment, include more unit tests, even less stable
+%bcond_with    UNITTEST_ALL
 %bcond_without DNSTAP
 %bcond_without LMDB
 %bcond_without DOC
@@ -102,6 +104,8 @@ Patch22: bind-9.11-fips-tests.patch
 Patch23: bind-9.18-pkcs11-engine-init.patch
 Patch24: bind-9.18-pkcs11-engine-compat-api.patch
 Patch25: bind-9.18-pkcs11-engine-remove-deadcode.patch
+# https://bugzilla.redhat.com/show_bug.cgi?id=2122010
+Patch26: bind-9.18-unittest-netmgr-unstable.patch
 
 %{?systemd_ordering}
 Requires:       coreutils
@@ -457,7 +461,9 @@ export TSAN_OPTIONS="log_exe_name=true log_path=ThreadSanitizer exitcode=0"
   pushd build
   CPUS=$(lscpu -p=cpu,core | grep -v '^#' | wc -l)
   THREADS="$CPUS"
+%if %{without UNITTEST_ALL}
   export CI=true
+%endif
   if [ "$CPUS" -gt 16 ]; then
     ORIGFILES=$(ulimit -n)
     THREADS=16
@@ -950,6 +956,7 @@ fi;
 %changelog
 * Tue Sep 06 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.6-3
 - Return OpenSSL engine implementation for pkcs11 interface (#2122841)
+- Skip problematic netmgr unit tests (#2122010)
 
 * Thu Sep 01 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.6-2
 - Always show error details for failed unittests (#2122010)
