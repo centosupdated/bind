@@ -222,7 +222,7 @@ Summary: DNSSEC keys and zones management utilities
 Requires: %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Recommends: %{name}-utils
 Obsoletes: python3-%{name} < 32:9.18.0
-Obsoletes: %{name}-dnssec-doc < 32:9.18.4
+Obsoletes: %{name}-dnssec-doc < 32:9.18.4-2
 %upname_compat %{upname}-dnssec-utils
 
 %description dnssec-utils
@@ -957,6 +957,7 @@ fi;
 * Tue Sep 06 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.6-3
 - Return OpenSSL engine implementation for pkcs11 interface (#2122841)
 - Skip problematic netmgr unit tests (#2122010)
+- Properly obsolete bind-dnssec-doc
 
 * Thu Sep 01 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.6-2
 - Always show error details for failed unittests (#2122010)
