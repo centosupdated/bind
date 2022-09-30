@@ -959,6 +959,7 @@ fi;
 %changelog
 * Fri Sep 30 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.7-3
 - Update License to SPDX identifier
+- Enable automatic restart on crashes
 
 * Sat Sep 24 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.7-2
 - Build ARM documentation also with older sphinx on RHEL9
