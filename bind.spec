@@ -61,9 +61,9 @@ Conflicts: %1 \
 
 Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) server
 Name:     bind
-License:  MPLv2.0
+License:  MPL-2.0
 Version:  9.18.7
-Release:  2%{?dist}
+Release:  3%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
@@ -957,6 +957,9 @@ fi;
 %endif
 
 %changelog
+* Fri Sep 30 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.7-3
+- Update License to SPDX identifier
+
 * Sat Sep 24 2022 Petr Menšík <pemensik@redhat.com> - 32:9.18.7-2
 - Build ARM documentation also with older sphinx on RHEL9
 
