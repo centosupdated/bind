@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.9
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.10
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -183,6 +183,8 @@ Patch195: bind-9.11-CVE-2021-25215.patch
 Patch196: bind-9.11-CVE-2021-25214.patch
 Patch197: bind-9.11-rh2011220.patch
 Patch198: bind-9.11-rh1935152.patch
+Patch200: bind-9.16-CVE-2022-38177.patch
+Patch201: bind-9.16-CVE-2022-38178.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -558,6 +560,8 @@ are used for building ISC DHCP.
 %patch196 -p1 -b .CVE-2021-25214
 %patch197 -p1 -b .rh2011220
 %patch198 -p1 -b .rh1935152
+%patch200 -p1 -b .CVE-2022-38177
+%patch201 -p1 -b .CVE-2022-38178
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1539,6 +1543,10 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Thu Sep 22 2022 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.10
+- Fix memory leak in ECDSA verify processing (CVE-2022-38177)
+- Fix memory leak in EdDSA verify processing (CVE-2022-38178)
+
 * Mon Jan 24 2022 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.9
 - Fix possible assertion failure isc_refcount_current == 0 in free_rbtdb
   (#1935152)
