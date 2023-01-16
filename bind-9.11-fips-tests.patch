@@ -1,4 +1,4 @@
-From f7d0320466815001b0fdf85f85a436f39463287e Mon Sep 17 00:00:00 2001
+From 3446425cf03f2b5a7cbf6af47bd167f72e4135aa Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Petr=20Men=C5=A1=C3=ADk?= <pemensik@redhat.com>
 Date: Thu, 2 Aug 2018 23:46:45 +0200
 Subject: [PATCH] FIPS tests changes
@@ -74,9 +74,6 @@ Use DEFAULT_HMAC configured variable
  .../system/allow-query/ns2/named32.conf.in    |  2 +-
  .../system/allow-query/ns2/named40.conf.in    |  4 +-
  bin/tests/system/allow-query/tests.sh         | 18 ++---
- bin/tests/system/catz/ns1/named.conf.in       |  2 +-
- bin/tests/system/catz/ns2/named1.conf.in      |  2 +-
- bin/tests/system/catz/ns2/named2.conf.in      |  2 +-
  bin/tests/system/checkconf/bad-tsig.conf      |  2 +-
  bin/tests/system/checkconf/good.conf          |  2 +-
  bin/tests/system/cookie/ns1/named.conf.in     |  2 +-
@@ -99,7 +96,7 @@ Use DEFAULT_HMAC configured variable
  bin/tests/system/tsig/tests.sh                | 67 ++++++++++++-------
  bin/tests/system/upforwd/ns1/named.conf.in    |  2 +-
  bin/tests/system/upforwd/tests.sh             |  2 +-
- 39 files changed, 164 insertions(+), 113 deletions(-)
+ 36 files changed, 161 insertions(+), 110 deletions(-)
  create mode 100644 bin/tests/system/tsig/ns1/rndc5.conf.in
 
 diff --git a/bin/tests/system/acl/ns2/named1.conf.in b/bin/tests/system/acl/ns2/named1.conf.in
@@ -523,43 +520,6 @@ index 01a13cf..3711c63 100644
  grep 'status: REFUSED' dig.out.ns2.$n > /dev/null || ret=1
  grep 'EDE: 18 (Prohibited)' dig.out.ns2.$n > /dev/null || ret=1
  grep '^a.keydisallow.example' dig.out.ns2.$n > /dev/null && ret=1
-diff --git a/bin/tests/system/catz/ns1/named.conf.in b/bin/tests/system/catz/ns1/named.conf.in
-index 3a8e401..052ae3f 100644
---- a/bin/tests/system/catz/ns1/named.conf.in
-+++ b/bin/tests/system/catz/ns1/named.conf.in
-@@ -122,7 +122,7 @@ view "ch" ch {
- 
- key tsig_key. {
- 	secret "LSAnCU+Z";
--	algorithm hmac-md5;
-+	algorithm @DEFAULT_HMAC@;
- };
- 
- key next_key. {
-diff --git a/bin/tests/system/catz/ns2/named1.conf.in b/bin/tests/system/catz/ns2/named1.conf.in
-index 23383ed..5a7babd 100644
---- a/bin/tests/system/catz/ns2/named1.conf.in
-+++ b/bin/tests/system/catz/ns2/named1.conf.in
-@@ -165,7 +165,7 @@ view "ch" ch {
- 
- key tsig_key. {
- 	secret "LSAnCU+Z";
--	algorithm hmac-md5;
-+	algorithm @DEFAULT_HMAC@;
- };
- 
- key next_key. {
-diff --git a/bin/tests/system/catz/ns2/named2.conf.in b/bin/tests/system/catz/ns2/named2.conf.in
-index 62b76a6..cd5f2b9 100644
---- a/bin/tests/system/catz/ns2/named2.conf.in
-+++ b/bin/tests/system/catz/ns2/named2.conf.in
-@@ -122,5 +122,5 @@ view "ch" ch {
- 
- key tsig_key. {
- 	secret "LSAnCU+Z";
--	algorithm hmac-md5;
-+	algorithm @DEFAULT_HMAC@;
- };
 diff --git a/bin/tests/system/checkconf/bad-tsig.conf b/bin/tests/system/checkconf/bad-tsig.conf
 index 4af25b0..9f202d5 100644
 --- a/bin/tests/system/checkconf/bad-tsig.conf
@@ -574,10 +534,10 @@ index 4af25b0..9f202d5 100644
  };
  
 diff --git a/bin/tests/system/checkconf/good.conf b/bin/tests/system/checkconf/good.conf
-index 154bf75..e7a05cd 100644
+index 93939ff..3f78622 100644
 --- a/bin/tests/system/checkconf/good.conf
 +++ b/bin/tests/system/checkconf/good.conf
-@@ -283,6 +283,6 @@ dyndb "name" "library.so" {
+@@ -280,6 +280,6 @@ dyndb "name" "library.so" {
  	system;
  };
  key "mykey" {
@@ -610,7 +570,7 @@ index f1b817a..e457062 100644
 +	algorithm @DEFAULT_HMAC@;
  };
 diff --git a/bin/tests/system/feature-test.c b/bin/tests/system/feature-test.c
-index 3435c91..aaaa264 100644
+index b1adaed..3942df6 100644
 --- a/bin/tests/system/feature-test.c
 +++ b/bin/tests/system/feature-test.c
 @@ -17,6 +17,7 @@
@@ -621,7 +581,7 @@ index 3435c91..aaaa264 100644
  #include <isc/net.h>
  #include <isc/print.h>
  #include <isc/util.h>
-@@ -133,6 +134,19 @@ main(int argc, char **argv) {
+@@ -143,6 +144,19 @@ main(int argc, char **argv) {
  #endif
  	}
  
@@ -667,7 +627,7 @@ index 5cab276..c0492e1 100644
  };
  
 diff --git a/bin/tests/system/notify/tests.sh b/bin/tests/system/notify/tests.sh
-index 95158a4..9b9aa0a 100644
+index 706b7fc..2565ab4 100644
 --- a/bin/tests/system/notify/tests.sh
 +++ b/bin/tests/system/notify/tests.sh
 @@ -179,7 +179,7 @@ test_start "checking notify to multiple views using tsig"
@@ -748,7 +708,7 @@ index 50056dc..a4a1a3f 100644
  $TSIGKEYGEN -a hmac-sha224 sha224-key > ns1/sha224.key
  $TSIGKEYGEN -a hmac-sha256 sha256-key > ns1/sha256.key
 diff --git a/bin/tests/system/nsupdate/tests.sh b/bin/tests/system/nsupdate/tests.sh
-index 0bb9d00..ecbc0df 100755
+index d612a22..9f18e57 100755
 --- a/bin/tests/system/nsupdate/tests.sh
 +++ b/bin/tests/system/nsupdate/tests.sh
 @@ -841,7 +841,12 @@ fi
@@ -801,7 +761,7 @@ index 3078e90..fd97ca2 100644
  
  controls {
 diff --git a/bin/tests/system/rndc/setup.sh b/bin/tests/system/rndc/setup.sh
-index 4dd6fa7..1b79263 100644
+index 5f638ef..85d6b73 100644
 --- a/bin/tests/system/rndc/setup.sh
 +++ b/bin/tests/system/rndc/setup.sh
 @@ -47,7 +47,7 @@ make_key () {
@@ -814,7 +774,7 @@ index 4dd6fa7..1b79263 100644
  make_key 3 ${EXTRAPORT3} hmac-sha224
  make_key 4 ${EXTRAPORT4} hmac-sha256
 diff --git a/bin/tests/system/rndc/tests.sh b/bin/tests/system/rndc/tests.sh
-index a66ca15..6ebf78c 100644
+index e68428c..acbeb52 100644
 --- a/bin/tests/system/rndc/tests.sh
 +++ b/bin/tests/system/rndc/tests.sh
 @@ -350,15 +350,19 @@ if [ $ret != 0 ]; then echo_i "failed"; fi
@@ -1022,5 +982,5 @@ index a6de312..ebcadb1 100644
  update add updated.example. 600 A 10.10.10.1
  update add updated.example. 600 TXT Foo
 -- 
-2.37.3
+2.39.0
 
