@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.10
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.13
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -185,6 +185,9 @@ Patch197: bind-9.11-rh2011220.patch
 Patch198: bind-9.11-rh1935152.patch
 Patch200: bind-9.16-CVE-2022-38177.patch
 Patch201: bind-9.16-CVE-2022-38178.patch
+Patch202: bind-9.11-CVE-2022-2795.patch
+Patch203: bind-9.11-CVE-2021-25220-test.patch
+Patch204: bind-9.11-CVE-2021-25220.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -562,6 +565,9 @@ are used for building ISC DHCP.
 %patch198 -p1 -b .rh1935152
 %patch200 -p1 -b .CVE-2022-38177
 %patch201 -p1 -b .CVE-2022-38178
+%patch202 -p1 -b .CVE-2022-2795
+%patch203 -p1 -b .CVE-2021-25220-test
+%patch204 -p1 -b .CVE-2021-25220
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1543,6 +1549,16 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Wed Dec 14 2022 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.13
+- Tighten cache protection against record from forwarders (CVE-2021-25220)
+
+* Wed Dec 14 2022 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.12
+- Include test of forwarders (CVE-2021-25220)
+
+* Thu Sep 29 2022 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.11
+- Prevent excessive resource use while processing large delegations.
+  (CVE-2022-2795)
+
 * Thu Sep 22 2022 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.10
 - Fix memory leak in ECDSA verify processing (CVE-2022-38177)
 - Fix memory leak in EdDSA verify processing (CVE-2022-38178)
