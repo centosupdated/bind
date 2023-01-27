@@ -1,4 +1,4 @@
-From 3446425cf03f2b5a7cbf6af47bd167f72e4135aa Mon Sep 17 00:00:00 2001
+From 196642ce544dbffcaa4f8651f2abbb3ff16af278 Mon Sep 17 00:00:00 2001
 From: =?UTF-8?q?Petr=20Men=C5=A1=C3=ADk?= <pemensik@redhat.com>
 Date: Thu, 2 Aug 2018 23:46:45 +0200
 Subject: [PATCH] FIPS tests changes
@@ -534,10 +534,10 @@ index 4af25b0..9f202d5 100644
  };
  
 diff --git a/bin/tests/system/checkconf/good.conf b/bin/tests/system/checkconf/good.conf
-index 93939ff..3f78622 100644
+index f8d0408..bef7174 100644
 --- a/bin/tests/system/checkconf/good.conf
 +++ b/bin/tests/system/checkconf/good.conf
-@@ -280,6 +280,6 @@ dyndb "name" "library.so" {
+@@ -281,6 +281,6 @@ dyndb "name" "library.so" {
  	system;
  };
  key "mykey" {
@@ -546,7 +546,7 @@ index 93939ff..3f78622 100644
  	secret "qwertyuiopasdfgh";
  };
 diff --git a/bin/tests/system/cookie/ns1/named.conf.in b/bin/tests/system/cookie/ns1/named.conf.in
-index 1304303..e9c28c6 100644
+index 025f8d0..20ebca3 100644
 --- a/bin/tests/system/cookie/ns1/named.conf.in
 +++ b/bin/tests/system/cookie/ns1/named.conf.in
 @@ -18,7 +18,7 @@ key rndc_key {
@@ -652,10 +652,10 @@ index 706b7fc..2565ab4 100644
  	grep "test string" "$fnb" > /dev/null &&
  	grep "test string" "$fnc" > /dev/null &&
 diff --git a/bin/tests/system/nsupdate/ns1/named.conf.in b/bin/tests/system/nsupdate/ns1/named.conf.in
-index 2b67360..a734584 100644
+index b502ea7..461f256 100644
 --- a/bin/tests/system/nsupdate/ns1/named.conf.in
 +++ b/bin/tests/system/nsupdate/ns1/named.conf.in
-@@ -39,7 +39,7 @@ controls {
+@@ -40,7 +40,7 @@ controls {
  };
  
  key altkey {
@@ -665,7 +665,7 @@ index 2b67360..a734584 100644
  };
  
 diff --git a/bin/tests/system/nsupdate/ns2/named.conf.in b/bin/tests/system/nsupdate/ns2/named.conf.in
-index c85eef5..428b6b1 100644
+index 43137fe..be0b6b4 100644
 --- a/bin/tests/system/nsupdate/ns2/named.conf.in
 +++ b/bin/tests/system/nsupdate/ns2/named.conf.in
 @@ -34,7 +34,7 @@ controls {
@@ -708,7 +708,7 @@ index 50056dc..a4a1a3f 100644
  $TSIGKEYGEN -a hmac-sha224 sha224-key > ns1/sha224.key
  $TSIGKEYGEN -a hmac-sha256 sha256-key > ns1/sha256.key
 diff --git a/bin/tests/system/nsupdate/tests.sh b/bin/tests/system/nsupdate/tests.sh
-index d612a22..9f18e57 100755
+index 9b80dd4..6671104 100755
 --- a/bin/tests/system/nsupdate/tests.sh
 +++ b/bin/tests/system/nsupdate/tests.sh
 @@ -841,7 +841,12 @@ fi
@@ -969,7 +969,7 @@ index c2b57dd..ea744f8 100644
  };
  
 diff --git a/bin/tests/system/upforwd/tests.sh b/bin/tests/system/upforwd/tests.sh
-index a6de312..ebcadb1 100644
+index 1d11bdf..456f9c5 100644
 --- a/bin/tests/system/upforwd/tests.sh
 +++ b/bin/tests/system/upforwd/tests.sh
 @@ -80,7 +80,7 @@ if [ $ret != 0 ] ; then echo_i "failed"; status=`expr $status + $ret`; fi
@@ -977,10 +977,10 @@ index a6de312..ebcadb1 100644
  echo_i "updating zone (signed) ($n)"
  ret=0
 -$NSUPDATE -y update.example:c3Ryb25nIGVub3VnaCBmb3IgYSBtYW4gYnV0IG1hZGUgZm9yIGEgd29tYW4K -- - <<EOF || ret=1
-+$NSUPDATE -y hmac-sha256:update.example:c3Ryb25nIGVub3VnaCBmb3IgYSBtYW4gYnV0IG1hZGUgZm9yIGEgd29tYW4K -- - <<EOF || ret=1
++$NSUPDATE -y ${DEFAULT_HMAC}:update.example:c3Ryb25nIGVub3VnaCBmb3IgYSBtYW4gYnV0IG1hZGUgZm9yIGEgd29tYW4K -- - <<EOF || ret=1
+ local 10.53.0.1
  server 10.53.0.3 ${PORT}
  update add updated.example. 600 A 10.10.10.1
- update add updated.example. 600 TXT Foo
 -- 
 2.39.0
 
