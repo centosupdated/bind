@@ -1,4 +1,7 @@
 summary: Test plan with all beakerlib tests
+component: bind
+environment+:
+    PACKAGE: bind
 discover:
     how: fmf
     url: https://src.fedoraproject.org/tests/bind.git
