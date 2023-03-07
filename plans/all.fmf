@@ -1,5 +1,4 @@
 summary: Test plan with all beakerlib tests
-component: bind
 environment+:
     PACKAGE: bind
 discover:

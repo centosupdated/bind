@@ -1,5 +1,4 @@
 summary: Public (Fedora) Tier1 beakerlib tests
-component: bind
 environment+:
     PACKAGE: bind
 discover:
