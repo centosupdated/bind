@@ -6,3 +6,5 @@ discover:
     url: https://src.fedoraproject.org/tests/bind.git
 execute:
     how: tmt
+context:
+    component: bind

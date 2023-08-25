@@ -7,3 +7,5 @@ discover:
     filter: 'tier: 1'
 execute:
     how: tmt
+context:
+    component: bind
