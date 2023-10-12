@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.14
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.15
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -189,6 +189,7 @@ Patch202: bind-9.11-CVE-2022-2795.patch
 Patch203: bind-9.11-CVE-2021-25220-test.patch
 Patch204: bind-9.11-CVE-2021-25220.patch
 Patch205: bind-9.11-CVE-2023-2828.patch
+Patch206: bind-9.11-CVE-2023-3341.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -570,6 +571,7 @@ are used for building ISC DHCP.
 %patch203 -p1 -b .CVE-2021-25220-test
 %patch204 -p1 -b .CVE-2021-25220
 %patch205 -p1 -b .CVE-2023-2828
+%patch206 -p1 -b .CVE-2023-3341
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1551,7 +1553,10 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
-* Mon Jul 03 2023 Stepan Broz <sbroz@redhat.com> - 2:9.11.4-26.P2.14
+* Mon Sep 25 2023 Stepan Broz <sbroz@redhat.com> - 32:9.11.4-26.P2.15
+- Limit the amount of recursion possible in control channel (CVE-2023-3341)
+
+* Mon Jul 03 2023 Stepan Broz <sbroz@redhat.com> - 32:9.11.4-26.P2.14
 - Prevent the cache going over the configured limit (CVE-2023-2828)
 
 * Wed Dec 14 2022 Petr Menšík <pemensik@redhat.com> - 32:9.11.4-26.P2.13
