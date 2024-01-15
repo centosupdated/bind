@@ -76,7 +76,7 @@ License:  MPL-2.0 AND ISC AND MIT AND BSD-3-Clause AND BSD-2-Clause
 # ./lib/isc/string.c BSD-3-clause and/or MPL-2.0
 # ./lib/isc/tm.c BSD-2-clause and/or MPL-2.0
 # ./lib/isccfg/parser.c BSD-2-clause and/or MPL-2.0
-Version:  9.18.20
+Version:  9.18.21
 Release:  1%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
@@ -964,6 +964,9 @@ fi;
 %endif
 
 %changelog
+* Mon Jan 15 2024 Petr Menšík <pemensik@redhat.com> - 32:9.18.21-1
+- Update to 9.18.21 (#2255407)
+
 * Thu Nov 16 2023 Petr Menšík <pemensik@redhat.com> - 32:9.18.20-1
 - Update to 9.18.20 (#2249835)
 
