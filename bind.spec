@@ -114,8 +114,6 @@ Patch10: bind-9.5-PIE.patch
 Patch16: bind-9.16-redhat_doc.patch
 # https://bugzilla.redhat.com/show_bug.cgi?id=2122010
 Patch26: bind-9.18-unittest-netmgr-unstable.patch
-# https://bugzilla.redhat.com/show_bug.cgi?id=2240253
-Patch27: bind-9.18-tests-rbtdb_test-i686.patch
 
 %{?systemd_ordering}
 Requires:       coreutils
