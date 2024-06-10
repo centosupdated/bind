@@ -64,7 +64,7 @@ Summary:  The Berkeley Internet Name Domain (BIND) DNS (Domain Name System) serv
 Name:     bind
 License:  MPLv2.0
 Version:  9.11.4
-Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.15
+Release:  26%{?PATCHVER:.%{PATCHVER}}%{?PREVER:.%{PREVER}}%{?dist}.16
 Epoch:    32
 Url:      http://www.isc.org/products/BIND/
 #
@@ -190,6 +190,10 @@ Patch203: bind-9.11-CVE-2021-25220-test.patch
 Patch204: bind-9.11-CVE-2021-25220.patch
 Patch205: bind-9.11-CVE-2023-2828.patch
 Patch206: bind-9.11-CVE-2023-3341.patch
+Patch207: bind-9.11.4-CVE-2023-50387.patch
+Patch208: bind-9.11.4-missing-DBC-checks.patch
+Patch209: bind-9.11.4-CVE-2023-4408.patch
+Patch210: bind-9.11.4-CVE-2023-2828-fixup.patch
 
 # SDB patches
 Patch11: bind-9.3.2b2-sdbsrc.patch
@@ -572,6 +576,10 @@ are used for building ISC DHCP.
 %patch204 -p1 -b .CVE-2021-25220
 %patch205 -p1 -b .CVE-2023-2828
 %patch206 -p1 -b .CVE-2023-3341
+%patch207 -p1 -b .CVE-2023-50387+50868
+%patch208 -p1 -b .DBC-checks
+%patch209 -p1 -b .CVE-2023-4408
+%patch210 -p1 -b .CVE-2023-2828-fixup
 
 # Override upstream builtin keys
 cp -fp %{SOURCE29} bind.keys
@@ -1553,6 +1561,13 @@ rm -rf ${RPM_BUILD_ROOT}
 
 
 %changelog
+* Tue Apr 16 2024 Stepan Broz <sbroz@redhat.com> - 32:9.11.4-26.P2.16
+- Prevent increased CPU consumption in DNSSEC validator (CVE-2023-50387
+  CVE-2023-50868)
+- Add missing design by contract tests to dns_catz*
+- Speed up parsing of DNS messages with many different names (CVE-2023-4408)
+- Do not use header_prev in expire_lru_headers
+
 * Mon Sep 25 2023 Stepan Broz <sbroz@redhat.com> - 32:9.11.4-26.P2.15
 - Limit the amount of recursion possible in control channel (CVE-2023-3341)
 
